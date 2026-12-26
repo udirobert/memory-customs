@@ -1,0 +1,17 @@
+# Pre-commit hooks for Memory Customs.
+# Secrets scanning is mandatory: this repo must never commit API keys,
+# Sprite tokens, connector credentials, or private keys.
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (secret scan, staged changes)
+        entry: gitleaks protect --staged --verbose
+        language: system
+        pass_filenames: false
+      - id: gitleaks-history
+        name: "gitleaks (full-repo scan on demand: pre-commit run gitleaks-history --hook-stage manual)"
+        entry: gitleaks git --redact -v
+        language: system
+        pass_filenames: false
+        stages: [manual]
