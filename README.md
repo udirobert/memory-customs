@@ -1,37 +1,81 @@
-# Memory Customs
-
-**Pre-window workspace.** No functional implementation exists yet. Build work is
-intentionally deferred until the Fly.io Hack-mas window opens.
+# Memory Customs — Hack-mas 2026 entry
 
 > A personal memory agent where nothing becomes long-term memory without a
 > signed injection scan, exact evidence, deterministic policy, and owner
 > approval.
 
-Memory Customs is powered by [Elcaro](https://github.com/udirobert/elcaro),
-but it is a separate Hack-mas project. The boundary is deliberate:
+**Boundary:** *Elcaro decides what an agent may read. Memory Customs decides
+what an agent may remember.*
 
-- **Elcaro decides what an agent may read.**
-- **Memory Customs decides what an agent may remember.**
+Live demo: https://memory-customs-b3xki.sprites.app (public, synthetic data only)
 
-## Planned demo
+## Prior art and build-window disclosure
 
-1. A synthetic voice note or pasted message becomes evidence-bound memory
-   candidates.
-2. The owner approves one candidate and rejects another.
-3. A fresh session recalls only approved memory with provenance.
-4. A hostile instruction is quarantined and never becomes memory.
-5. A contradiction creates review work instead of silently overwriting memory.
+Memory Customs uses [Elcaro](https://github.com/udirobert/elcaro), a
+pre-existing open-source indirect-prompt-injection scanner, as a scanning
+dependency. Elcaro was **not** built during Hack-mas and no part of this
+submission claims otherwise. Everything in this repository — the memory
+runtime, Sprite deployment, connector wiring, control room, fixtures, and
+docs — was built during the Hack-mas window (2026-12-26 → 2027-01-01).
+Planning documents dated before the window are disclosed as such; see
+`docs/PRIOR_ART.md`.
 
-## Current status
+## Architecture
 
-This repository has been initialized so implementation can start quickly when
-the Hack-mas window opens. It currently contains planning documents and empty
-project directories only. See:
+```
+text / voice / email input
+   │
+   ▼ scan-first boundary (text scanned before any model sees it;
+     voice transcribed by Deepgram then scanned)
+Elcaro verdict + Ed25519 signature + content hash   ← quarantined? stop here
+   │
+candidate extraction (model proposes; never writes)
+   │
+deterministic validator — exact evidence span in scanned text,
+   no secrets/credentials, no imperatives, no third-party directives
+   │
+owner approval queue — approve / edit / reject / contradiction review
+   │
+SQLite canonical ledger on persistent Sprite disk   ← source of truth
+   ├── Pinecone  — derived semantic recall index (rebuildable)
+   ├── Box       — redacted evidence/receipt exports
+   └── control room + JSON API — audit, recall, pending queue, attack drill
+```
 
-- [Full Hack-mas plan](docs/HACKMAS_PLAN.md)
-- [Build-window checklist](docs/BUILD_WINDOW.md)
-- [Architecture plan](docs/ARCHITECTURE.md)
-- [UNO TANK follow-on plan](docs/UNO_TANK.md)
-- [Prior-art disclosure](docs/PRIOR_ART.md)
-- [Fly rule-clarification draft](docs/FLY_CLARIFICATION.md)
-- [First-commit plan](scaffold/FIRST_COMMIT_PLAN.md)
+Policy invariants: quarantined input never reaches extraction; instructions
+never become standing memory; every candidate quotes an exact evidence span;
+secrets never persist; contradictions create review work, never silent
+overwrite; recall always shows provenance; anonymous users write only to the
+`demo` namespace.
+
+## API
+
+`GET /health` · `GET /` (control room) · `POST /intake/text` ·
+`POST /intake/audio` · `GET /memory/pending` ·
+`POST /memory/candidates/{id}/approve` · `POST /memory/candidates/{id}/reject` ·
+`POST /memory/query` · `GET /memory` · `GET /events` ·
+`POST /demo/attack` · `POST /automation/digest`
+
+Owner-namespace writes require `X-Owner-Token`. Anonymous traffic is confined
+to the `demo` namespace and rate-limited.
+
+## Connectors
+
+Via the Sprites API gateway (credentials injected server-side, never on the
+Sprite): Pinecone (derived index), Box (receipt exports), Deepgram (voice
+notes), plus a model provider for extraction/recall. Smoke evidence:
+`deploy/sprites/connector-smoke.json`.
+
+## Develop
+
+```bash
+uv sync --extra dev
+uv run pytest -q
+uv run ruff check
+uvicorn memory_customs.app:app --port 8080   # MC_DB_PATH, MC_OWNER_TOKEN env
+```
+
+## Security posture
+
+Synthetic demo data only. No real personal data, no anonymous uploads, no
+outbound actions. See `AGENTS.md` for the contest rules this repo follows.

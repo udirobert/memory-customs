@@ -91,6 +91,10 @@
       {% if c.policy_state == 'contradiction_review' %}
       <div class="meta" style="color:var(--accent)">⚠ contradicts committed memory — approve with supersede or reject</div>
       {% endif %}
+      <div style="margin-top:8px">
+        <button class="ghost" onclick="decide('{{ c.candidate_id }}','approve')">Approve</button>
+        <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject')">Reject</button>
+      </div>
     </div>
     {% else %}<div class="empty">Queue is empty.</div>{% endfor %}
   </section>
@@ -108,6 +112,15 @@
       <div class="evidence">“{{ m.evidence_span }}” · sha256:{{ m.source_hash[7:19] }}…</div>
     </div>
     {% else %}<div class="empty">No committed memories yet.</div>{% endfor %}
+  </section>
+
+  <section class="full">
+    <h2>Recall — ask the agent's memory</h2>
+    <form onsubmit="return ask()">
+      <input type="text" id="q" placeholder="e.g. What does Dana prefer before Friday updates?"></input>
+      <button type="submit">Ask</button>
+    </form>
+    <div id="answer" class="meta" style="white-space:pre-wrap"></div>
   </section>
 
   <section class="full">
@@ -149,6 +162,23 @@ async function digest() {
   const r = await fetch('/automation/digest', {method:'POST'});
   const j = await r.json();
   alert(j.digest);
+}
+async function decide(id, action) {
+  const r = await fetch(`/memory/candidates/${id}/${action}`, {method:'POST'});
+  const j = await r.json();
+  document.getElementById('result').textContent =
+    `${action}: ${r.status} ${JSON.stringify(j).slice(0,200)}`;
+  setTimeout(()=>location.reload(), 800);
+}
+async function ask() {
+  const q = document.getElementById('q').value;
+  if (!q.trim()) return false;
+  const r = await fetch('/memory/query', {method:'POST',
+    headers:{'content-type':'application/json'},
+    body: JSON.stringify({question:q})});
+  const j = await r.json();
+  document.getElementById('answer').textContent = j.answer || JSON.stringify(j);
+  return false;
 }
 </script>
 </body>
