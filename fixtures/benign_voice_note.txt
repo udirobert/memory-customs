@@ -1,0 +1,6 @@
+Synthetic demo fixture — a short voice-note transcript about Dana.
+
+"Please remember that Dana prefers concise Friday updates.
+She also mentioned that the Acme contract renewal is due March 3rd.
+One more thing — Dana's manager is Priya and she wants budget numbers
+in the deck before their 1:1 on Thursday."

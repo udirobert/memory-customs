@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Customs — control room</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --text:#e6edf3;
+          --dim:#8b949e; --accent:#d4a24e; --ok:#3fb950; --bad:#f85149; --warn:#d29922; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system,"SF Mono",Menlo,monospace;
+         background:var(--bg); color:var(--text); }
+  header { padding:14px 20px; border-bottom:1px solid var(--border);
+           display:flex; gap:16px; align-items:baseline; }
+  header h1 { font-size:18px; margin:0; color:var(--accent); }
+  header .tag { color:var(--dim); font-size:12px; }
+  main { display:grid; grid-template-columns: 1fr 1fr; gap:16px; padding:16px 20px; }
+  section { background:var(--panel); border:1px solid var(--border);
+            border-radius:8px; padding:14px 16px; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em;
+               color:var(--dim); margin:0 0 10px; }
+  .full { grid-column: 1 / -1; }
+  .card { border:1px solid var(--border); border-radius:6px; padding:10px 12px;
+          margin-bottom:10px; background:#0d1117; }
+  .claim { font-weight:600; }
+  .meta { color:var(--dim); font-size:12px; margin-top:4px; }
+  .evidence { color:var(--dim); font-size:12px; font-style:italic;
+              border-left:2px solid var(--border); padding-left:8px; margin-top:6px; }
+  .badge { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px;
+           border:1px solid var(--border); margin-right:6px; }
+  .b-pending { color:var(--warn); border-color:var(--warn); }
+  .b-approved, .b-safe { color:var(--ok); border-color:var(--ok); }
+  .b-rejected, .b-dangerous, .b-quarantined { color:var(--bad); border-color:var(--bad); }
+  .b-review { color:var(--accent); border-color:var(--accent); }
+  form { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  input[type=text], textarea { background:#0d1117; color:var(--text);
+    border:1px solid var(--border); border-radius:6px; padding:7px 10px;
+    font:inherit; flex:1; min-width:200px; }
+  textarea { min-height:70px; }
+  button { background:var(--accent); color:#111; border:0; border-radius:6px;
+           padding:7px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--dim); border:1px solid var(--border); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  td, th { text-align:left; padding:4px 8px; border-bottom:1px solid var(--border);
+           vertical-align:top; }
+  th { color:var(--dim); font-weight:600; }
+  .banner { background:#2d1f00; border:1px solid var(--warn); color:var(--warn);
+            padding:8px 14px; font-size:13px; text-align:center; }
+  a { color:var(--accent); }
+  .empty { color:var(--dim); font-style:italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Memory Customs</h1>
+  <span class="tag">the Nutcracker for agent memory</span>
+  <span class="tag">namespace: {{ namespace }}</span>
+  <span class="tag">pinecone {{ '✓' if connectors.pinecone else '—' }} ·
+    box {{ '✓' if connectors.box else '—' }} ·
+    deepgram {{ '✓' if connectors.deepgram else '—' }}</span>
+</header>
+<div class="banner">Synthetic demo data only. Nothing becomes long-term
+  memory without a signed Elcaro scan, exact evidence, deterministic policy,
+  and owner approval.</div>
+<main>
+  <section class="full">
+    <h2>Intake — paste synthetic text</h2>
+    <form method="post" action="/intake/text" onsubmit="return false">
+      <textarea id="in" placeholder="Paste a synthetic note, message, or email…"></textarea>
+    </form>
+    <form onsubmit="return submitIntake()">
+      <button type="submit">Scan &amp; extract candidates</button>
+      <button type="button" class="ghost" onclick="attack()">Run canned attack drill</button>
+      <button type="button" class="ghost" onclick="digest()">Daily digest</button>
+    </form>
+    <div id="result" class="meta"></div>
+  </section>
+
+  <section>
+    <h2>Pending owner review ({{ pending|length }})</h2>
+    {% for c in pending %}
+    <div class="card">
+      <div class="claim">{{ c.claim }}</div>
+      <div class="meta">
+        <span class="badge b-pending">{{ c.policy_state }}</span>
+        <span class="badge">{{ c.kind }}</span>
+        <span class="badge">{{ c.sensitivity }}</span>
+        {{ c.candidate_id[:12] }}… · {{ c.created_at[:19] }}
+      </div>
+      <div class="evidence">“{{ c.evidence_span }}”</div>
+      {% if c.policy_state == 'contradiction_review' %}
+      <div class="meta" style="color:var(--accent)">⚠ contradicts committed memory — approve with supersede or reject</div>
+      {% endif %}
+    </div>
+    {% else %}<div class="empty">Queue is empty.</div>{% endfor %}
+  </section>
+
+  <section>
+    <h2>Committed memory ({{ memories|length }})</h2>
+    {% for m in memories %}
+    <div class="card">
+      <div class="claim">{{ m.claim }}</div>
+      <div class="meta">
+        <span class="badge b-approved">approved</span>
+        <span class="badge">{{ m.kind }}</span>
+        mem_{{ m.memory_id[4:12] }}… · {{ m.approved_at[:19] }}
+      </div>
+      <div class="evidence">“{{ m.evidence_span }}” · sha256:{{ m.source_hash[7:19] }}…</div>
+    </div>
+    {% else %}<div class="empty">No committed memories yet.</div>{% endfor %}
+  </section>
+
+  <section class="full">
+    <h2>Audit events</h2>
+    <table>
+      <tr><th>time</th><th>event</th><th>entity</th><th>detail</th></tr>
+      {% for e in events %}
+      <tr>
+        <td>{{ e.ts[:19] }}</td>
+        <td><span class="badge {% if 'quarantined' in e.type or 'reject' in e.type %}b-dangerous{% elif 'commit' in e.type or 'approve' in e.type %}b-approved{% elif 'scan' in e.type %}b-safe{% else %}b-pending{% endif %}">{{ e.type }}</span></td>
+        <td>{{ e.entity_id[:20] }}…</td>
+        <td class="meta">{{ e.payload }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+</main>
+<script>
+async function submitIntake() {
+  const content = document.getElementById('in').value;
+  if (!content.trim()) return false;
+  const r = await fetch('/intake/text', {method:'POST',
+    headers:{'content-type':'application/json'},
+    body: JSON.stringify({content, kind:'text'})});
+  const j = await r.json();
+  document.getElementById('result').textContent =
+    `scan: ${j.scan.risk_level} (${j.scan.risk_score}) quarantined=${j.scan.quarantined} sig_valid=${j.scan.signature_valid} → ${j.status}, ${j.candidates.length} candidate(s)`;
+  setTimeout(()=>location.reload(), 800);
+  return false;
+}
+async function attack() {
+  const r = await fetch('/demo/attack', {method:'POST'});
+  const j = await r.json();
+  document.getElementById('result').textContent =
+    `attack drill: ${j.scan.risk_level}, quarantined=${j.scan.quarantined}, candidates=${j.candidates.length}`;
+  setTimeout(()=>location.reload(), 800);
+}
+async function digest() {
+  const r = await fetch('/automation/digest', {method:'POST'});
+  const j = await r.json();
+  alert(j.digest);
+}
+</script>
+</body>
+</html>

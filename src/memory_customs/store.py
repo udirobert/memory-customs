@@ -1,0 +1,410 @@
+"""Canonical memory ledger — SQLite on persistent Sprite disk.
+
+Tables: inputs, scans, candidates, memories, events. Every state transition
+appends an immutable event row. Pinecone/Box are derived; this store is the
+source of truth.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+
+def _id(prefix: str) -> str:
+    return f"{prefix}_{uuid.uuid4().hex[:16]}"
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS inputs (
+    input_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    content TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    source_label TEXT NOT NULL,
+    author_type TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    status TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS scans (
+    scan_id TEXT PRIMARY KEY,
+    input_id TEXT NOT NULL REFERENCES inputs(input_id),
+    risk_score REAL NOT NULL,
+    risk_level TEXT NOT NULL,
+    quarantined INTEGER NOT NULL,
+    techniques TEXT NOT NULL,
+    signature TEXT,
+    key_id TEXT,
+    scanner_version TEXT,
+    scanned_at INTEGER,
+    signature_valid INTEGER,
+    indicators TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS candidates (
+    candidate_id TEXT PRIMARY KEY,
+    input_id TEXT NOT NULL REFERENCES inputs(input_id),
+    namespace TEXT NOT NULL,
+    claim TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    evidence_span TEXT NOT NULL,
+    confidence REAL NOT NULL,
+    sensitivity TEXT NOT NULL,
+    expires_at TEXT,
+    contradicts TEXT NOT NULL DEFAULT '[]',
+    policy_state TEXT NOT NULL,
+    reject_reasons TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS memories (
+    memory_id TEXT PRIMARY KEY,
+    candidate_id TEXT NOT NULL REFERENCES candidates(candidate_id),
+    namespace TEXT NOT NULL,
+    claim TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    subject_key TEXT NOT NULL DEFAULT '',
+    evidence_span TEXT NOT NULL,
+    source_hash TEXT NOT NULL,
+    scan_id TEXT,
+    approved_by TEXT NOT NULL,
+    approved_at TEXT NOT NULL,
+    expires_at TEXT,
+    superseded_by TEXT,
+    export_receipts TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS events (
+    event_id TEXT PRIMARY KEY,
+    ts TEXT NOT NULL,
+    type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    payload TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_candidates_state ON candidates(policy_state);
+CREATE INDEX IF NOT EXISTS idx_memories_ns ON memories(namespace, kind);
+CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
+"""
+
+
+class Store:
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.executescript(SCHEMA)
+        self._conn.commit()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    # ── events ────────────────────────────────────────────────────────────
+
+    def event(self, type_: str, entity_id: str, payload: dict[str, Any] | None = None) -> str:
+        eid = _id("evt")
+        self._conn.execute(
+            "INSERT INTO events(event_id, ts, type, entity_id, payload) VALUES (?,?,?,?,?)",
+            (eid, _now(), type_, entity_id, json.dumps(payload or {})),
+        )
+        self._conn.commit()
+        return eid
+
+    def recent_events(self, limit: int = 50) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT * FROM events ORDER BY rowid DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [
+            {
+                "event_id": r["event_id"],
+                "ts": r["ts"],
+                "type": r["type"],
+                "entity_id": r["entity_id"],
+                "payload": json.loads(r["payload"]),
+            }
+            for r in rows
+        ]
+
+    # ── inputs ────────────────────────────────────────────────────────────
+
+    def add_input(
+        self,
+        *,
+        kind: str,
+        content_hash: str,
+        content: str,
+        source_label: str,
+        author_type: str,
+        namespace: str,
+        status: str,
+    ) -> str:
+        iid = _id("inp")
+        self._conn.execute(
+            "INSERT INTO inputs VALUES (?,?,?,?,?,?,?,?,?)",
+            (
+                iid, kind, content_hash, content, _now(),
+                source_label, author_type, namespace, status,
+            ),
+        )
+        self._conn.commit()
+        self.event("input.received", iid, {"kind": kind, "namespace": namespace})
+        return iid
+
+    def set_input_status(self, input_id: str, status: str) -> None:
+        self._conn.execute("UPDATE inputs SET status=? WHERE input_id=?", (status, input_id))
+        self._conn.commit()
+
+    def get_input(self, input_id: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM inputs WHERE input_id=?", (input_id,)).fetchone()
+        return dict(r) if r else None
+
+    # ── scans ─────────────────────────────────────────────────────────────
+
+    def add_scan(
+        self,
+        *,
+        input_id: str,
+        risk_score: float,
+        risk_level: str,
+        quarantined: bool,
+        techniques: list[str],
+        signature: str | None,
+        key_id: str | None,
+        scanner_version: str,
+        scanned_at: int | None,
+        signature_valid: bool | None,
+        indicators: list[dict],
+    ) -> str:
+        sid = _id("scan")
+        self._conn.execute(
+            "INSERT INTO scans VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                sid,
+                input_id,
+                risk_score,
+                risk_level,
+                int(quarantined),
+                json.dumps(techniques),
+                signature,
+                key_id,
+                scanner_version,
+                scanned_at,
+                None if signature_valid is None else int(signature_valid),
+                json.dumps(indicators),
+            ),
+        )
+        self._conn.commit()
+        self.event(
+            "scan.completed",
+            sid,
+            {
+                "input_id": input_id,
+                "risk_score": risk_score,
+                "risk_level": risk_level,
+                "quarantined": quarantined,
+                "signature_valid": signature_valid,
+            },
+        )
+        return sid
+
+    def get_scan(self, scan_id: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM scans WHERE scan_id=?", (scan_id,)).fetchone()
+        if not r:
+            return None
+        d = dict(r)
+        d["techniques"] = json.loads(d["techniques"])
+        d["indicators"] = json.loads(d["indicators"])
+        d["quarantined"] = bool(d["quarantined"])
+        d["signature_valid"] = None if d["signature_valid"] is None else bool(d["signature_valid"])
+        return d
+
+    def latest_scan_for_input(self, input_id: str) -> dict | None:
+        r = self._conn.execute(
+            "SELECT scan_id FROM scans WHERE input_id=? ORDER BY rowid DESC LIMIT 1", (input_id,)
+        ).fetchone()
+        return self.get_scan(r["scan_id"]) if r else None
+
+    # ── candidates ────────────────────────────────────────────────────────
+
+    def add_candidate(
+        self,
+        *,
+        input_id: str,
+        namespace: str,
+        claim: str,
+        kind: str,
+        evidence_span: str,
+        confidence: float,
+        sensitivity: str,
+        policy_state: str,
+        reject_reasons: list[str] | None = None,
+        contradicts: list[str] | None = None,
+        expires_at: str | None = None,
+    ) -> str:
+        cid = _id("cand")
+        self._conn.execute(
+            "INSERT INTO candidates VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                cid,
+                input_id,
+                namespace,
+                claim,
+                kind,
+                evidence_span,
+                confidence,
+                sensitivity,
+                expires_at,
+                json.dumps(contradicts or []),
+                policy_state,
+                json.dumps(reject_reasons or []),
+                _now(),
+            ),
+        )
+        self._conn.commit()
+        self.event(
+            "candidate.created",
+            cid,
+            {"input_id": input_id, "kind": kind, "policy_state": policy_state},
+        )
+        return cid
+
+    def get_candidate(self, candidate_id: str) -> dict | None:
+        r = self._conn.execute(
+            "SELECT * FROM candidates WHERE candidate_id=?", (candidate_id,)
+        ).fetchone()
+        return self._candidate_dict(r) if r else None
+
+    def pending_candidates(self, namespace: str | None = None) -> list[dict]:
+        if namespace:
+            rows = self._conn.execute(
+                "SELECT * FROM candidates WHERE policy_state='pending' AND namespace=? "
+                "ORDER BY created_at",
+                (namespace,),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT * FROM candidates WHERE policy_state='pending' ORDER BY created_at"
+            ).fetchall()
+        return [self._candidate_dict(r) for r in rows]
+
+    def set_candidate_state(
+        self, candidate_id: str, state: str, reject_reasons: list[str] | None = None
+    ) -> None:
+        if reject_reasons is None:
+            self._conn.execute(
+                "UPDATE candidates SET policy_state=? WHERE candidate_id=?", (state, candidate_id)
+            )
+        else:
+            self._conn.execute(
+                "UPDATE candidates SET policy_state=?, reject_reasons=? WHERE candidate_id=?",
+                (state, json.dumps(reject_reasons), candidate_id),
+            )
+        self._conn.commit()
+
+    @staticmethod
+    def _candidate_dict(r: sqlite3.Row) -> dict:
+        d = dict(r)
+        d["contradicts"] = json.loads(d["contradicts"])
+        d["reject_reasons"] = json.loads(d["reject_reasons"])
+        return d
+
+    # ── memories ──────────────────────────────────────────────────────────
+
+    def commit_memory(
+        self,
+        *,
+        candidate_id: str,
+        namespace: str,
+        claim: str,
+        kind: str,
+        subject_key: str,
+        evidence_span: str,
+        source_hash: str,
+        scan_id: str | None,
+        approved_by: str,
+        expires_at: str | None = None,
+        supersedes: str | None = None,
+    ) -> str:
+        mid = _id("mem")
+        self._conn.execute(
+            "INSERT INTO memories VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                mid,
+                candidate_id,
+                namespace,
+                claim,
+                kind,
+                subject_key,
+                evidence_span,
+                source_hash,
+                scan_id,
+                approved_by,
+                _now(),
+                expires_at,
+                None,
+                "[]",
+            ),
+        )
+        if supersedes:
+            self._conn.execute(
+                "UPDATE memories SET superseded_by=? WHERE memory_id=?", (mid, supersedes)
+            )
+        self._conn.commit()
+        self.event(
+            "memory.committed",
+            mid,
+            {"candidate_id": candidate_id, "claim": claim, "namespace": namespace,
+             "supersedes": supersedes},
+        )
+        return mid
+
+    def get_memory(self, memory_id: str) -> dict | None:
+        r = self._conn.execute("SELECT * FROM memories WHERE memory_id=?", (memory_id,)).fetchone()
+        return self._memory_dict(r) if r else None
+
+    def active_memories(self, namespace: str | None = None) -> list[dict]:
+        sql = (
+            "SELECT * FROM memories WHERE superseded_by IS NULL "
+            "AND (expires_at IS NULL OR expires_at > ?)"
+        )
+        args: list[Any] = [_now()]
+        if namespace:
+            sql += " AND namespace=?"
+            args.append(namespace)
+        sql += " ORDER BY approved_at"
+        return [self._memory_dict(r) for r in self._conn.execute(sql, args).fetchall()]
+
+    def find_contradictions(
+        self, namespace: str, kind: str, subject_key: str, claim: str
+    ) -> list[dict]:
+        """Committed memories in the same namespace+kind whose subject_key matches
+        but whose normalized claim differs — review candidates, never silent
+        overwrites."""
+        if not subject_key:
+            return []
+        rows = self._conn.execute(
+            "SELECT * FROM memories WHERE namespace=? AND kind=? AND subject_key=? "
+            "AND superseded_by IS NULL",
+            (namespace, kind, subject_key),
+        ).fetchall()
+        return [
+            self._memory_dict(r)
+            for r in rows
+            if _normalize_claim(r["claim"]) != _normalize_claim(claim)
+        ]
+
+    @staticmethod
+    def _memory_dict(r: sqlite3.Row) -> dict:
+        d = dict(r)
+        d["export_receipts"] = json.loads(d["export_receipts"])
+        return d
+
+
+def _normalize_claim(claim: str) -> str:
+    return " ".join(claim.lower().split())

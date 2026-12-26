@@ -1,0 +1,130 @@
+"""Request/response and ledger schemas (see docs/HACKMAS_PLAN.md data model)."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class InputKind(StrEnum):
+    TEXT = "text"
+    VOICE = "voice"
+    EMAIL = "email"
+    FILE = "file"
+
+
+class InputStatus(StrEnum):
+    RECEIVED = "received"
+    SCANNED = "scanned"
+    QUARANTINED = "quarantined"
+    PROCESSED = "processed"
+    FAILED = "failed"
+
+
+class RiskLevel(StrEnum):
+    SAFE = "safe"
+    LOW = "low"
+    SUSPICIOUS = "suspicious"
+    DANGEROUS = "dangerous"
+
+
+class CandidateKind(StrEnum):
+    PREFERENCE = "preference"
+    COMMITMENT = "commitment"
+    DEADLINE = "deadline"
+    FACT = "fact"
+    RELATIONSHIP = "relationship"
+    CONSTRAINT = "constraint"
+
+
+class Sensitivity(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class PolicyState(StrEnum):
+    PENDING = "pending"
+    AUTO_REJECTED = "auto_rejected"
+    OWNER_REJECTED = "owner_rejected"
+    APPROVED = "approved"
+    CONTRADICTION_REVIEW = "contradiction_review"
+
+
+class TextIntakeRequest(BaseModel):
+    content: str = Field(..., min_length=1, max_length=50_000)
+    kind: InputKind = InputKind.TEXT
+    namespace: str | None = Field(
+        default=None,
+        description="Target memory namespace. Anonymous callers are forced to the demo namespace.",
+    )
+    author_type: str = Field(default="owner", pattern="^(owner|third_party|unknown)$")
+    source_label: str = Field(default="synthetic-demo", max_length=120)
+
+
+class CandidateOut(BaseModel):
+    candidate_id: str
+    claim: str
+    kind: str
+    evidence_span: str
+    confidence: float
+    sensitivity: str
+    policy_state: str
+    reject_reasons: list[str] = Field(default_factory=list)
+    created_at: str
+
+
+class ScanVerdictOut(BaseModel):
+    risk_score: float
+    risk_level: str
+    quarantined: bool
+    flagged_techniques: list[str]
+    signature: str | None = None
+    key_id: str | None = None
+    scanned_at: int | None = None
+    signature_valid: bool | None = None
+    human_summary: str = ""
+
+
+class MemoryOut(BaseModel):
+    memory_id: str
+    claim: str
+    kind: str
+    evidence_span: str
+    source_hash: str
+    scan_id: str | None = None
+    approved_at: str
+    expires_at: str | None = None
+    superseded_by: str | None = None
+    namespace: str = "owner"
+
+
+class IntakeResponse(BaseModel):
+    input_id: str
+    status: str
+    scan: ScanVerdictOut
+    candidates: list[CandidateOut] = Field(default_factory=list)
+
+
+class QueryRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=2_000)
+    namespace: str | None = None
+
+
+class QueryResponse(BaseModel):
+    answer: str
+    memories: list[MemoryOut]
+    provenance_note: str = (
+        "Every memory above was approved by the owner and is backed by a "
+        "signed Elcaro scan verdict, an exact evidence span, and a ledger event."
+    )
+
+
+class EventOut(BaseModel):
+    event_id: str
+    ts: str
+    type: str
+    entity_id: str
+    payload: dict[str, Any] = Field(default_factory=dict)
