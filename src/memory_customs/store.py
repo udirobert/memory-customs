@@ -283,13 +283,14 @@ class Store:
     def pending_candidates(self, namespace: str | None = None) -> list[dict]:
         if namespace:
             rows = self._conn.execute(
-                "SELECT * FROM candidates WHERE policy_state='pending' AND namespace=? "
-                "ORDER BY created_at",
+                "SELECT * FROM candidates WHERE policy_state IN ('pending','contradiction_review') "
+                "AND namespace=? ORDER BY created_at",
                 (namespace,),
             ).fetchall()
         else:
             rows = self._conn.execute(
-                "SELECT * FROM candidates WHERE policy_state='pending' ORDER BY created_at"
+                "SELECT * FROM candidates WHERE policy_state IN ('pending','contradiction_review') "
+                "ORDER BY created_at"
             ).fetchall()
         return [self._candidate_dict(r) for r in rows]
 
