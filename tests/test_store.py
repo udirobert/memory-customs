@@ -52,12 +52,10 @@ def test_contradiction_detection(store):
         evidence_span="Dana prefers concise updates.",
         source_hash="sha256:x", scan_id=None, approved_by="owner",
     )
-    conflicts = store.find_contradictions(
-        "owner", "preference", "dana", "Dana wants weekly recaps now"
-    )
+    conflicts = store.find_contradictions("owner", "dana", "Dana wants weekly recaps now")
     assert len(conflicts) == 1
     # Same claim is not a contradiction.
-    assert store.find_contradictions("owner", "preference", "dana",
+    assert store.find_contradictions("owner", "dana",
                                      "Dana prefers concise updates") == []
 
 

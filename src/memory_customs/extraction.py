@@ -18,7 +18,9 @@ from typing import Protocol
 
 from .schemas import CandidateKind, Sensitivity
 
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+# Sentence boundaries are terminal punctuation only — newlines are treated as
+# whitespace so hard-wrapped lines don't shatter a single sentence.
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 
 _KIND_PATTERNS: list[tuple[CandidateKind, re.Pattern[str]]] = [
     (CandidateKind.DEADLINE, re.compile(r"\b(due|deadline|by (mon|tues|wednes|thurs|fri|satur|sun)"

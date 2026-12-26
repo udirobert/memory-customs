@@ -381,17 +381,19 @@ class Store:
         return [self._memory_dict(r) for r in self._conn.execute(sql, args).fetchall()]
 
     def find_contradictions(
-        self, namespace: str, kind: str, subject_key: str, claim: str
+        self, namespace: str, subject_key: str, claim: str
     ) -> list[dict]:
-        """Committed memories in the same namespace+kind whose subject_key matches
+        """Committed memories in the same namespace whose subject_key matches
         but whose normalized claim differs — review candidates, never silent
-        overwrites."""
+        overwrites. Kind is intentionally not required to match: a changed
+        preference and a changed deadline about the same subject are both
+        review-worthy."""
         if not subject_key:
             return []
         rows = self._conn.execute(
-            "SELECT * FROM memories WHERE namespace=? AND kind=? AND subject_key=? "
+            "SELECT * FROM memories WHERE namespace=? AND subject_key=? "
             "AND superseded_by IS NULL",
-            (namespace, kind, subject_key),
+            (namespace, subject_key),
         ).fetchall()
         return [
             self._memory_dict(r)

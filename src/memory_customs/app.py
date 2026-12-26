@@ -194,9 +194,7 @@ def create_app(
                 continue
 
             subject = policy.subject_key(proposal["claim"])
-            conflicts = store.find_contradictions(
-                namespace, proposal["kind"], subject, proposal["claim"]
-            )
+            conflicts = store.find_contradictions(namespace, subject, proposal["claim"])
             state = "contradiction_review" if conflicts else "pending"
             cid = store.add_candidate(
                 input_id=input_id,
@@ -332,7 +330,7 @@ def create_app(
             raise HTTPException(422, {"rejected": reasons})
 
         conflicts = store.find_contradictions(
-            cand["namespace"], cand["kind"], policy.subject_key(cand["claim"]), cand["claim"]
+            cand["namespace"], policy.subject_key(cand["claim"]), cand["claim"]
         )
         conflict_ids = [m["memory_id"] for m in conflicts]
         if conflict_ids and supersede not in conflict_ids:

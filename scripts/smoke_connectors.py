@@ -87,7 +87,6 @@ def main() -> int:
         )
     if "deepgram" in live:
         # 0.1s of silence WAV — enough to exercise the transcription path.
-        import base64
         import io
         import wave
 
