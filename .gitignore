@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and secrets
+.env
+.env.*
+!.env.example
+.venv/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Local operational state
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store
+
+# Captures and generated media
+captures/
+renders/
+*.mp4
+*.mov
