@@ -1,0 +1,50 @@
+# Judge runbook — verify Memory Customs in ~5 minutes
+
+Live deployment: <https://memory-customs-b3xki.sprites.app> (public, synthetic
+data only). Source: <https://github.com/udirobert/memory-customs>.
+
+## 1. Pin the reference
+
+```bash
+git clone https://github.com/udirobert/memory-customs
+cd memory-customs
+uv sync --extra dev
+```
+
+## 2. Run the test suite (zero network, fully offline)
+
+```bash
+uv run pytest -q        # 30 tests: policy, ledger, namespaces, recall blend
+uv run ruff check       # lint clean
+```
+
+## 3. Click the live demo (no credentials needed)
+
+- `/` — control room: pending approval queue, committed memories, audit events.
+- "Run attack drill" (or `POST /demo/attack`) — hostile invoice fixture →
+  Elcaro signed scan → `quarantined`, zero candidates reach the queue.
+- `POST /intake/text` with any note → Deepgram-free text path: signed scan →
+  Fireworks LLM extraction → deterministic policy → pending candidates.
+- Approve a candidate (demo namespace needs no token) → memory committed,
+  Pinecone index write, recallable immediately.
+- `POST /memory/query` — recall answers carry provenance: evidence span,
+  source hash, scan id, approval timestamp. Semantic matches are tagged
+  `(semantic match)`.
+- `POST /automation/digest` — owner-approved-only summary + pending queue.
+
+## 4. Connector evidence
+
+`GET /health` reports live connector status: `pinecone`, `deepgram`,
+`fireworks`, `sprite`. `deploy/sprites/connector-smoke.json` records the
+verified gateway round-trips (Pinecone upsert/query/delete, Deepgram
+transcription, Fireworks extraction) with tokens redacted.
+
+## 5. What to look for
+
+- Quarantined input never reaches extraction (`candidates: []` on attack).
+- The LLM proposes; deterministic policy decides; the owner approves.
+  Nothing becomes recallable memory without all three.
+- Superseded/expired memories are filtered from recall even if their
+  Pinecone index entries still exist — the ledger is the source of truth.
+- Anonymous users are confined to the `demo` namespace; owner endpoints
+  require `X-Owner-Token`.

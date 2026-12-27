@@ -58,6 +58,11 @@ overwrite; recall always shows provenance; anonymous users write only to the
 Owner-namespace writes require `X-Owner-Token`. Anonymous traffic is confined
 to the `demo` namespace and rate-limited.
 
+Judges: start at [JUDGE.md](JUDGE.md) (5-minute verification runbook) and
+[docs/EVAL.md](docs/EVAL.md) (live-measured attack/benign/recall results).
+A daily GitHub Action POSTs `/automation/digest` so the agent wakes
+unattended — see `.github/workflows/digest-cron.yml`.
+
 ## Connectors
 
 Via the Sprites API gateway (credentials injected server-side, never on the

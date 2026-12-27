@@ -1,0 +1,21 @@
+name: daily-digest
+
+# Unattended agent wake: triggers the Memory Customs digest on the live
+# Sprite once a day. The endpoint is read-only for the demo namespace and
+# writes a digest event to the ledger, visible in the control room.
+on:
+  schedule:
+    - cron: "17 13 * * *" # 13:17 UTC daily
+  workflow_dispatch: {}
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: POST /automation/digest
+        run: |
+          curl -fsS -X POST \
+            "https://memory-customs-b3xki.sprites.app/automation/digest" \
+            -H "Content-Type: application/json" \
+            -d '{}' | tee digest-response.json
+          python3 -c "import json; d=json.load(open('digest-response.json')); print('digest:', d)"

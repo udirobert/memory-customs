@@ -71,6 +71,8 @@
 
 - Services do not keep a sprite awake; use `sprite-env keep-awake --for ...`
   for long jobs or rely on the service's HTTP auto-start on request.
-- Native automation for the daily digest: `sprite-env` automation runs a
-  command — point it at `scripts/` digest or `curl -X POST localhost:8080/automation/digest`.
+- Digest schedule: `.github/workflows/digest-cron.yml` POSTs
+  `/automation/digest` daily (unattended wake; demo namespace is read-only
+  and safe to trigger publicly). Sprites have no cron — an in-sprite sleep
+  loop would not run while the Sprite is suspended.
 - Checkpoint before risky changes: `sprite checkpoint create -s memory-customs`.

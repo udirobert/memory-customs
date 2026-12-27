@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """caption_groups.json + compositions/captions.html from audio_meta.json + scene starts."""
-import json, html
+import html
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -11,17 +12,19 @@ TOTAL = SCENES[-1][0] + SCENES[-1][1]
 meta = json.loads((ROOT / "audio_meta.json").read_text())
 by_frame = {v["frame"]: v for v in meta["voices"]}
 groups = []
-for i, (start, dur) in enumerate(SCENES):
+for i, (start, _dur) in enumerate(SCENES):
     voice = by_frame.get(i + 1)
     if not voice:
         continue
     bucket = []
-    def flush():
+    frame_no = i + 1
+
+    def flush(frame=frame_no, bucket=bucket):
         if not bucket:
             return
         groups.append({
             "id": f"caption-group-{len(groups)}",
-            "frame": i + 1,
+            "frame": frame,
             "start": round(bucket[0]["start"], 3),
             "end": round(bucket[-1]["end"], 3),
             "text": " ".join(w["text"] for w in bucket),
@@ -31,16 +34,28 @@ for i, (start, dur) in enumerate(SCENES):
     for w in voice["words"]:
         ws = round(start + w["start"], 3)
         we = round(start + w["end"], 3)
-        bucket.append({"id": f"caption-word-{len(groups)}-{len(bucket)}", "text": w["text"], "start": ws, "end": we})
+        bucket.append({
+            "id": f"caption-word-{len(groups)}-{len(bucket)}",
+            "text": w["text"],
+            "start": ws,
+            "end": we,
+        })
         if w["text"].rstrip().endswith((".", "!", "?")) or len(bucket) >= MAX_WORDS:
             flush()
     flush()
 
-(ROOT / "caption_groups.json").write_text(json.dumps({"groups": groups, "total": TOTAL}, indent=2) + "\n")
+(ROOT / "caption_groups.json").write_text(
+    json.dumps({"groups": groups, "total": TOTAL}, indent=2) + "\n"
+)
 
 esc = html.escape
 groups_html = "\n".join(
-    f'  <div class="cap" id="{g["id"]}">' + "".join(f'<span class="w" id="{w["id"]}">{esc(w["text"])} </span>' for w in g["words"]) + "</div>"
+    f'  <div class="cap" id="{g["id"]}">'
+    + "".join(
+        f'<span class="w" id="{w["id"]}">{esc(w["text"])} </span>'
+        for w in g["words"]
+    )
+    + "</div>"
     for g in groups
 )
 DATA = json.dumps(groups, separators=(",", ":"))

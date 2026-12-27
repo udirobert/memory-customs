@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """edge-tts narration + word-boundary timings -> assets/voice/NN.mp3 + audio_meta.json"""
-import asyncio, json, re
+import asyncio
+import json
+import re
 from pathlib import Path
+
 import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,7 +44,8 @@ async def gen(f):
 async def main():
     (ROOT / "assets" / "voice").mkdir(parents=True, exist_ok=True)
     voices = [await gen(f) for f in frames if f["text"].strip()]
-    (ROOT / "audio_meta.json").write_text(json.dumps({"provider": "edge-tts", "voice": VOICE, "rate": RATE, "voices": voices}, indent=2))
+    meta = {"provider": "edge-tts", "voice": VOICE, "rate": RATE, "voices": voices}
+    (ROOT / "audio_meta.json").write_text(json.dumps(meta, indent=2))
     for v in voices:
         print(v["file"], len(v["words"]), "words")
 

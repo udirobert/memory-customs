@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """edge-tts narration for memory-customs — parses SCRIPT.md frames."""
-import asyncio, re, sys
+import asyncio
+import re
+import sys
 from pathlib import Path
+
 import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
