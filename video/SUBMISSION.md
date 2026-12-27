@@ -5,7 +5,8 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
 - **Agent name:** Memory Customs
 - **Code:** https://github.com/udirobert/memory-customs (public)
 - **Live demo:** https://memory-customs-b3xki.sprites.app (public, synthetic data)
-- **Video (unlisted):** https://youtu.be/15lDLW3rFf4 — "Memory Customs — agent memory governance on a Fly.io Sprite (Hack-mas demo)", 1m40s, 1920×1080
+- **Video (unlisted, v2 — Fish Audio "Adrian" VO):** https://youtu.be/hMmPEMc0PYM — "Memory Customs — agent memory governance on a Fly.io Sprite (Hack-mas demo)", 1m40s, 1920×1080. Form resubmitted 2026-12-27 with this link.
+- **Superseded video (unlisted, v1 — edge-tts VO):** https://youtu.be/15lDLW3rFf4
 - **Social post:** https://x.com/trustfallxyz/status/2137059444995534930 (@trustfallxyz, tags @flydotio; links in reply)
 - **Connectors declared:** Deepgram (voice intake), Fireworks (LLM extraction), Pinecone (semantic recall)
 - **Local master:** `~/Downloads/memory-customs-hackmas.mp4` (renders/video_2026-12-27_04-23-19.mp4 in project)
@@ -17,3 +18,9 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
 - YouTube upload required staging the mp4 at `/tmp` — the browser lacks `~/Downloads` folder access.
 - Community-guidelines check was still running at publish; video is unlisted, not public.
 - Elcaro prior-art disclosure is in README + the form's "anything else" field.
+
+## v2 changes (2026-12-27)
+
+- VO regenerated with Fish Audio "Adrian" voice (`bf322df2…`, model `s3-pro-free`) via `scripts/fish-tts.mjs` — word-level alignment from `/v1/tts/stream/with-timestamp` feeds `audio_meta.json` → `gen-captions.py` → `captions.html`.
+- Edge-tts originals kept locally at `video/assets/voice-edge-tts-backup/` (gitignored).
+- Render `video_2026-12-27_11-59-03.mp4`, −19.6 LUFS integrated.
