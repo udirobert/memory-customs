@@ -21,7 +21,11 @@
 #lock .word{font-size:110px;font-weight:900;letter-spacing:-.035em;line-height:.95;color:#E6EDF3}
 #lock .word em{font-style:normal;color:#D4A24E}
 #lock .tag{font-size:30px;font-weight:600;color:#8B949E;margin-top:26px;line-height:1.4}
-#links{position:absolute;left:80px;right:80px;bottom:88px;display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:21px;font-weight:600;letter-spacing:.05em;color:#E6EDF3}
+/* polaroid plates */
+.pola{position:absolute;background:#F5F2EA;border-radius:6px;padding:10px 10px 30px;box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.pola img{width:100%;display:block;border-radius:2px}
+.pola .cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:14px;color:rgba(0,0,0,.6);letter-spacing:.04em}
+#links{position:absolute;left:80px;right:80px;bottom:126px;display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:21px;font-weight:600;letter-spacing:.05em;color:#E6EDF3}
 #links .dim{color:#8B949E}
 #scope{position:absolute;left:80px;bottom:170px;display:flex;gap:0;font-family:"JetBrains Mono",monospace;font-size:19px;color:#8B949E}
 #scope .cell{padding:0 22px;border-left:1px solid #30363D}
@@ -32,7 +36,7 @@
   <div class="kicker"><span>✱</span> CLOSE / 06 — HACK-MAS</div>
   <div class="rule"></div>
 
-  <div id="digest">
+  <div id="digest" data-track-kind="captions">
     <div class="hd">POST /automation/digest → event evt_ea92dcc432184f72 · 2026-12-27 03:23 UTC</div>
 <pre># Memory Customs digest — 2026-12-27 03:23 UTC
 
@@ -59,6 +63,11 @@
     <div class="tag">the Nutcracker for agent memory.<br/>A personal agent on a Fly.io Sprite —<br/>Deepgram · Fireworks · Pinecone.</div>
   </div>
 
+  <div class="pola" id="pola1" style="right:80px;top:540px;width:660px">
+    <img src="../../assets/img/committed-memory.png" alt="live control room — committed memory"/>
+    <div class="cap" data-layout-ignore>live · committed memory (5) — owner-approved only</div>
+  </div>
+
   <div id="scope">
     <div class="cell">synthetic data only</div>
     <div class="cell"><b>3</b> live connectors</div>
@@ -79,7 +88,8 @@ tl.fromTo("#digest",{autoAlpha:0,y:36},{autoAlpha:1,y:0,duration:.7,ease:"power3
   .fromTo("#lock .word",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.8,ease:"power3.out"},3.2)
   .fromTo("#lock .tag",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},4.6)
   .fromTo("#scope",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},7.4)
-  .fromTo("#links",{autoAlpha:0},{autoAlpha:1,duration:.7},9.2);
+  .fromTo("#pola1",{autoAlpha:0,scale:.65,rotation:-5},{autoAlpha:1,scale:1,rotation:-1.4,duration:.6,ease:"back.out(1.5)"},5.9)
+    .fromTo("#links",{autoAlpha:0},{autoAlpha:1,duration:.7},9.6);
 window.__timelines=window.__timelines||{};window.__timelines["06-close"]=tl;tl.seek(0);
 })();
 </script>

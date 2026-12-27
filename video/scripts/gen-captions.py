@@ -17,7 +17,6 @@ for i, (start, dur) in enumerate(SCENES):
         continue
     bucket = []
     def flush():
-        nonlocal_bucket = None
         if not bucket:
             return
         groups.append({
@@ -26,7 +25,7 @@ for i, (start, dur) in enumerate(SCENES):
             "start": round(bucket[0]["start"], 3),
             "end": round(bucket[-1]["end"], 3),
             "text": " ".join(w["text"] for w in bucket),
-            "words": bucket,
+            "words": list(bucket),
         })
         bucket.clear()
     for w in voice["words"]:

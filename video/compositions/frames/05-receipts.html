@@ -34,6 +34,9 @@
 #note b{color:#D4A24E}
 #stats{position:absolute;left:80px;bottom:190px;font-family:"JetBrains Mono",monospace;font-size:20px;color:#8B949E;display:flex;gap:34px}
 #stats b{color:#E6EDF3;font-weight:600}
+.pola{position:absolute;background:#F5F2EA;border-radius:6px;padding:10px 10px 30px;box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.pola img{width:100%;display:block;border-radius:2px}
+.pola .cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:14px;color:rgba(0,0,0,.6);letter-spacing:.04em}
 </style>
 <div id="root" data-composition-id="05-receipts" data-start="0" data-duration="16.5" data-width="1920" data-height="1080">
   <div class="kicker">RECALL / <b>05</b> — EVERY ANSWER ARRIVES WITH ITS RECEIPTS</div>
@@ -69,6 +72,11 @@
   </div>
 
   <div id="note">ask a <b>paraphrase</b> — provenance included</div>
+  <div class="pola" id="pola" style="right:80px;top:856px;width:560px">
+    <img src="../../assets/img/audit-events.png" alt="live control room — audit events"/>
+    <div class="cap" data-layout-ignore>live · audit events — every gate is a row</div>
+  </div>
+
   <div id="stats"><span><b>5</b> committed memories</span><span><b>3</b> connectors live</span><span><b>0</b> writes without owner approval</span></div>
 </div>
 <script>
@@ -89,7 +97,8 @@ tl.fromTo("#h1",{autoAlpha:0,x:-24},{autoAlpha:1,x:0,duration:.5,ease:"power3.ou
   .fromTo("#side",{autoAlpha:0,x:30},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},t0+N*step+2.6)
   .fromTo("#note",{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:.5},t0+N*step+4.2)
   .fromTo("#stats",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.6},t0+N*step+6.4)
-  .to("#ans",{y:-14,duration:8,ease:"none"},t0+N*step+3.0);
+  .to("#ans",{y:-14,duration:8,ease:"none"},t0+N*step+3.0)
+  .fromTo("#pola",{autoAlpha:0,scale:.65,rotation:5},{autoAlpha:1,scale:1,rotation:1.2,duration:.6,ease:"back.out(1.5)"},t0+N*step+9.6);
 window.__timelines=window.__timelines||{};window.__timelines["05-receipts"]=tl;tl.seek(0);
 })();
 </script>

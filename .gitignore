@@ -39,3 +39,6 @@ video/compositions/captions.html
 video/caption_groups.json
 video/audio_meta.json
 video/renders/
+video/assets/img/
+video/.media/
+video/capture-2/

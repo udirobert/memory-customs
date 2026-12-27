@@ -37,6 +37,10 @@
 .arrow .ln{height:2px;background:#30363D;margin:14px 0;position:relative}
 .arrow .ln:after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:10px solid #30363D}
 .arrow b{color:#D4A24E;font-weight:600}
+/* polaroid plate */
+.pola{position:absolute;width:470px;background:#F5F2EA;border-radius:6px;padding:12px 12px 34px;box-shadow:0 18px 50px rgba(0,0,0,.45);transform:rotate(-2deg)}
+.pola img{width:100%;display:block;border-radius:2px}
+.pola .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(0,0,0,.62);letter-spacing:.04em}
 /* ledger strip */
 #ledger{position:absolute;left:64px;right:64px;bottom:56px;height:150px}
 #ledger .lt{font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B949E;margin-bottom:12px}
@@ -90,6 +94,11 @@
     </div>
   </div>
 
+  <div class="pola" id="pola" style="left:64px;top:592px">
+    <img src="../../assets/img/pending-queue.png" alt="live control room — pending owner review"/>
+    <div class="cap" data-layout-ignore>live · pending owner review (3) — memory-customs-b3xki.sprites.app</div>
+  </div>
+
   <div id="ledger">
     <div class="lt">ledger events — every step is a row</div>
     <div class="evrow" id="e1"><span class="t">input.received</span><span class="n">inp_…</span><span class="m">voice note → deepgram</span></div>
@@ -116,7 +125,8 @@ tl.fromTo("#colA",{autoAlpha:0,x:-30},{autoAlpha:1,x:0,duration:.6,ease:"power3.
   .fromTo("#e2",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},9.0)
   .fromTo("#e3",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},10.4)
   .fromTo("#e4",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},11.8)
-  .fromTo("#e5",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},13.2);
+  .fromTo("#e5",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},13.2)
+  .fromTo("#pola",{autoAlpha:0,scale:.7,rotation:4},{autoAlpha:1,scale:1,rotation:-2,duration:.55,ease:"back.out(1.5)"},10.4);
 window.__timelines=window.__timelines||{};window.__timelines["03-pipeline"]=tl;tl.seek(0);
 })();
 </script>
