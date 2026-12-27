@@ -38,7 +38,6 @@ owner approval queue — approve / edit / reject / contradiction review
    │
 SQLite canonical ledger on persistent Sprite disk   ← source of truth
    ├── Pinecone  — derived semantic recall index (rebuildable)
-   ├── Box       — redacted evidence/receipt exports
    └── control room + JSON API — audit, recall, pending queue, attack drill
 ```
 
@@ -62,9 +61,10 @@ to the `demo` namespace and rate-limited.
 ## Connectors
 
 Via the Sprites API gateway (credentials injected server-side, never on the
-Sprite): Pinecone (derived index), Box (receipt exports), Deepgram (voice
-notes), plus a model provider for extraction/recall. Smoke evidence:
-`deploy/sprites/connector-smoke.json`.
+Sprite): **Deepgram** (voice-note transcription with entities/utterances),
+**Fireworks** (LLM candidate extraction — proposes only, never writes), and
+**Pinecone** (hosted-embedding semantic recall index joined back to active
+ledger memories only). Smoke evidence: `deploy/sprites/connector-smoke.json`.
 
 ## Develop
 
