@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#F3F4F6;color:#111111;font-family:satoshi,system-ui,sans-serif}
+.kicker{position:absolute;top:56px;left:80px;font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:rgba(0,0,0,.55);display:flex;align-items:center;gap:14px}
+.kicker .spike{color:#2563EB;font-size:28px}
+.rule{position:absolute;top:104px;left:80px;right:80px;height:1px;background:rgba(0,0,0,.14)}
+.line{position:absolute;left:80px;right:80px;font-weight:900;letter-spacing:-.035em;line-height:1.02;color:#111}
+.l1{top:220px;font-size:96px}
+.l2{top:340px;font-size:96px;color:rgba(0,0,0,.52)}
+.l2 .strike{position:relative;display:inline-block}
+.l2 .strikebar{position:absolute;left:-6px;right:-6px;top:52%;height:6px;background:#DC2626;border-radius:3px}
+.l3{top:520px;font-size:96px}
+.l3 em{font-style:normal;color:#2563EB}
+.sub{position:absolute;left:80px;top:720px;font-size:38px;font-weight:600;color:rgba(0,0,0,.66);max-width:1400px;line-height:1.35}
+.note{position:absolute;right:80px;top:240px;font-family:"JetBrains Mono",monospace;font-size:22px;color:rgba(0,0,0,.62);text-align:right;line-height:1.7}
+.note b{color:#111}
+</style>
+<div id="root" data-composition-id="02-gap" data-start="0" data-duration="15" data-width="1920" data-height="1080">
+  <div class="kicker"><span class="spike">✱</span> THE GAP / 02</div>
+  <div class="rule"></div>
+
+  <div class="line l1" id="l1">Agents have perfect recall.</div>
+  <div class="line l2" id="l2"><span class="strike" id="strike">for whatever they are fed.<span class="strikebar" id="strikebar"></span></span></div>
+  <div class="line l3" id="l3">Which means they also remember <em>every injection</em> ever aimed at them.</div>
+  <div class="sub" id="sub">The fix is not a better model.<br/>It is a checkpoint between input and memory.</div>
+
+  <div class="note" id="note">
+    <b>memory</b> = the persistence layer<br/>
+    attackers actually want<br/>
+    <span style="color:#B91C1C">↓</span> untrusted text in,<br/>
+    trusted context out — today<br/>
+    <span style="color:#2563EB">↑</span> nothing governs the middle
+  </div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+tl.fromTo("#l1",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},0.3)
+  .fromTo("#l2",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},2.4)
+  .fromTo("#strikebar",{scaleX:0,transformOrigin:"left center",rotation:-1.2},{scaleX:1,rotation:-1.2,duration:.45,ease:"power3.in"},4.6)
+  .fromTo("#l3",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},5.6)
+  .fromTo("#sub",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},8.6)
+  .fromTo("#note",{autoAlpha:0},{autoAlpha:1,duration:.8},10.4);
+window.__timelines=window.__timelines||{};window.__timelines["02-gap"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>

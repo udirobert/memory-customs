@@ -28,3 +28,14 @@ captures/
 renders/
 *.mp4
 *.mov
+
+# Video project — generated media + captures (regenerable via video/scripts/)
+video/capture/
+video/.hyperframes/
+video/assets/voice/
+video/assets/bgm/
+video/assets/sfx/
+video/compositions/captions.html
+video/caption_groups.json
+video/audio_meta.json
+video/renders/

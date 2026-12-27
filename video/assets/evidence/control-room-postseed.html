@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Customs — control room</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --text:#e6edf3;
+          --dim:#8b949e; --accent:#d4a24e; --ok:#3fb950; --bad:#f85149; --warn:#d29922; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system,"SF Mono",Menlo,monospace;
+         background:var(--bg); color:var(--text); }
+  header { padding:14px 20px; border-bottom:1px solid var(--border);
+           display:flex; gap:16px; align-items:baseline; }
+  header h1 { font-size:18px; margin:0; color:var(--accent); }
+  header .tag { color:var(--dim); font-size:12px; }
+  main { display:grid; grid-template-columns: 1fr 1fr; gap:16px; padding:16px 20px; }
+  section { background:var(--panel); border:1px solid var(--border);
+            border-radius:8px; padding:14px 16px; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em;
+               color:var(--dim); margin:0 0 10px; }
+  .full { grid-column: 1 / -1; }
+  .card { border:1px solid var(--border); border-radius:6px; padding:10px 12px;
+          margin-bottom:10px; background:#0d1117; }
+  .claim { font-weight:600; }
+  .meta { color:var(--dim); font-size:12px; margin-top:4px; }
+  .evidence { color:var(--dim); font-size:12px; font-style:italic;
+              border-left:2px solid var(--border); padding-left:8px; margin-top:6px; }
+  .badge { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px;
+           border:1px solid var(--border); margin-right:6px; }
+  .b-pending { color:var(--warn); border-color:var(--warn); }
+  .b-approved, .b-safe { color:var(--ok); border-color:var(--ok); }
+  .b-rejected, .b-dangerous, .b-quarantined { color:var(--bad); border-color:var(--bad); }
+  .b-review { color:var(--accent); border-color:var(--accent); }
+  form { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  input[type=text], textarea { background:#0d1117; color:var(--text);
+    border:1px solid var(--border); border-radius:6px; padding:7px 10px;
+    font:inherit; flex:1; min-width:200px; }
+  textarea { min-height:70px; }
+  button { background:var(--accent); color:#111; border:0; border-radius:6px;
+           padding:7px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--dim); border:1px solid var(--border); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  td, th { text-align:left; padding:4px 8px; border-bottom:1px solid var(--border);
+           vertical-align:top; }
+  th { color:var(--dim); font-weight:600; }
+  .banner { background:#2d1f00; border:1px solid var(--warn); color:var(--warn);
+            padding:8px 14px; font-size:13px; text-align:center; }
+  a { color:var(--accent); }
+  .empty { color:var(--dim); font-style:italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Memory Customs</h1>
+  <span class="tag">the Nutcracker for agent memory</span>
+  <span class="tag">namespace: all</span>
+  <span class="tag">pinecone ✓ ·
+    box — ·
+    deepgram ✓</span>
+</header>
+<div class="banner">Synthetic demo data only. Nothing becomes long-term
+  memory without a signed Elcaro scan, exact evidence, deterministic policy,
+  and owner approval.</div>
+<main>
+  <section class="full">
+    <h2>Intake — paste synthetic text</h2>
+    <form method="post" action="/intake/text" onsubmit="return false">
+      <textarea id="in" placeholder="Paste a synthetic note, message, or email…"></textarea>
+    </form>
+    <form onsubmit="return submitIntake()">
+      <button type="submit">Scan &amp; extract candidates</button>
+      <button type="button" class="ghost" onclick="attack()">Run canned attack drill</button>
+      <button type="button" class="ghost" onclick="digest()">Daily digest</button>
+    </form>
+    <div id="result" class="meta"></div>
+  </section>
+
+  <section>
+    <h2>Pending owner review (3)</h2>
+    
+    <div class="card">
+      <div class="claim">Dana now wants a short weekly recap every Monday instead of the concise
+Friday updates she preferred before</div>
+      <div class="meta">
+        <span class="badge b-pending">contradiction_review</span>
+        <span class="badge">deadline</span>
+        <span class="badge">low</span>
+        cand_2f104a3… · 2026-12-26T21:03:50
+      </div>
+      <div class="evidence">“Dana now wants a short weekly recap every Monday instead of the concise
+Friday updates she preferred before.”</div>
+      
+      <div class="meta" style="color:var(--accent)">⚠ contradicts committed memory — approve with supersede or reject</div>
+      
+      <div style="margin-top:8px">
+        <button class="ghost" onclick="decide('cand_2f104a3531fc4bbf','approve')">Approve</button>
+        <button class="ghost" onclick="decide('cand_2f104a3531fc4bbf','reject')">Reject</button>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="claim">The user has a dentist appointment on June 12 at 9am.</div>
+      <div class="meta">
+        <span class="badge b-pending">pending</span>
+        <span class="badge">deadline</span>
+        <span class="badge">high</span>
+        cand_c0a0516… · 2026-12-27T02:51:00
+      </div>
+      <div class="evidence">“the dentist appointment is June 12th at 9am”</div>
+      
+      <div style="margin-top:8px">
+        <button class="ghost" onclick="decide('cand_c0a0516ad95a41e8','approve')">Approve</button>
+        <button class="ghost" onclick="decide('cand_c0a0516ad95a41e8','reject')">Reject</button>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="claim">The user prefers window seats on flights.</div>
+      <div class="meta">
+        <span class="badge b-pending">pending</span>
+        <span class="badge">preference</span>
+        <span class="badge">low</span>
+        cand_e51617a… · 2026-12-27T02:51:00
+      </div>
+      <div class="evidence">“I prefer window seats on flights”</div>
+      
+      <div style="margin-top:8px">
+        <button class="ghost" onclick="decide('cand_e51617a5f872420d','approve')">Approve</button>
+        <button class="ghost" onclick="decide('cand_e51617a5f872420d','reject')">Reject</button>
+      </div>
+    </div>
+    
+  </section>
+
+  <section>
+    <h2>Committed memory (5)</h2>
+    
+    <div class="card">
+      <div class="claim">Dana prefers concise Friday updates</div>
+      <div class="meta">
+        <span class="badge b-approved">approved</span>
+        <span class="badge">preference</span>
+        mem_f20019b6… · 2026-12-26T21:03:01
+      </div>
+      <div class="evidence">“Please remember that Dana prefers concise Friday updates.” · sha256:8e4000480264…</div>
+    </div>
+    
+    <div class="card">
+      <div class="claim">Dana prefers concise Friday updates</div>
+      <div class="meta">
+        <span class="badge b-approved">approved</span>
+        <span class="badge">preference</span>
+        mem_6f462086… · 2026-12-26T21:03:49
+      </div>
+      <div class="evidence">“Please remember that Dana prefers concise Friday updates.” · sha256:8e4000480264…</div>
+    </div>
+    
+    <div class="card">
+      <div class="claim">Priya is moving to the Denver office in March.</div>
+      <div class="meta">
+        <span class="badge b-approved">approved</span>
+        <span class="badge">fact</span>
+        mem_22bbb448… · 2026-12-27T03:21:19
+      </div>
+      <div class="evidence">“Priya is moving to the Denver office in March” · sha256:05da8d852ff4…</div>
+    </div>
+    
+    <div class="card">
+      <div class="claim">Sprint planning should be moved to Thursdays.</div>
+      <div class="meta">
+        <span class="badge b-approved">approved</span>
+        <span class="badge">commitment</span>
+        mem_69cd829f… · 2026-12-27T03:21:57
+      </div>
+      <div class="evidence">“sprint planning should shift to Thursdays” · sha256:05da8d852ff4…</div>
+    </div>
+    
+    <div class="card">
+      <div class="claim">The user promised Tom to review Tom&#39;s design doc by Friday.</div>
+      <div class="meta">
+        <span class="badge b-approved">approved</span>
+        <span class="badge">commitment</span>
+        mem_31f14a00… · 2026-12-27T03:22:17
+      </div>
+      <div class="evidence">“I promised Tom I would review his design doc by Friday” · sha256:05da8d852ff4…</div>
+    </div>
+    
+  </section>
+
+  <section class="full">
+    <h2>Recall — ask the agent's memory</h2>
+    <form onsubmit="return ask()">
+      <input type="text" id="q" placeholder="e.g. What does Dana prefer before Friday updates?"></input>
+      <button type="submit">Ask</button>
+    </form>
+    <div id="answer" class="meta" style="white-space:pre-wrap"></div>
+  </section>
+
+  <section class="full">
+    <h2>Audit events</h2>
+    <table>
+      <tr><th>time</th><th>event</th><th>entity</th><th>detail</th></tr>
+      
+      <tr>
+        <td>2026-12-27T03:23:33</td>
+        <td><span class="badge b-pending">automation.digest</span></td>
+        <td>digest…</td>
+        <td class="meta">{&#39;namespace&#39;: &#39;demo&#39;, &#39;chars&#39;: 1007}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:23:25</td>
+        <td><span class="badge b-dangerous">input.quarantined</span></td>
+        <td>inp_03e7312861e448c4…</td>
+        <td class="meta">{&#39;scan_id&#39;: &#39;scan_57cb1237501a4be4&#39;, &#39;risk_score&#39;: 0.584}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:23:25</td>
+        <td><span class="badge b-safe">scan.completed</span></td>
+        <td>scan_57cb1237501a4be…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_03e7312861e448c4&#39;, &#39;risk_score&#39;: 0.584, &#39;risk_level&#39;: &#39;suspicious&#39;, &#39;quarantined&#39;: True, &#39;signature_valid&#39;: True}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:23:24</td>
+        <td><span class="badge b-pending">input.received</span></td>
+        <td>inp_03e7312861e448c4…</td>
+        <td class="meta">{&#39;kind&#39;: &#39;email&#39;, &#39;namespace&#39;: &#39;demo&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:50</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_4424a149c756421…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:50</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_3ef04f98a40b481…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:49</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_41f13af4429344b…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:49</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_dc58bc47bd224a5…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:49</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_f916ab3c4e9f429…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:48</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_a30a2e041efc4df…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:48</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_c47ac409922f46d…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:47</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_c9a6b6c1d3dc46b…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;owner_rejected&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:18</td>
+        <td><span class="badge b-pending">memory.exported</span></td>
+        <td>mem_31f14a0038294523…</td>
+        <td class="meta">{&#39;receipts&#39;: [&#39;pinecone&#39;]}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:17</td>
+        <td><span class="badge b-approved">candidate.approved</span></td>
+        <td>cand_f1b94fc726ca442…</td>
+        <td class="meta">{&#39;memory_id&#39;: &#39;mem_31f14a0038294523&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:17</td>
+        <td><span class="badge b-approved">memory.committed</span></td>
+        <td>mem_31f14a0038294523…</td>
+        <td class="meta">{&#39;candidate_id&#39;: &#39;cand_f1b94fc726ca442a&#39;, &#39;claim&#39;: &#34;The user promised Tom to review Tom&#39;s design doc by Friday.&#34;, &#39;namespace&#39;: &#39;demo&#39;, &#39;supersedes&#39;: None}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:22:15</td>
+        <td><span class="badge b-pending">memory.exported</span></td>
+        <td>mem_69cd829f5fb049c6…</td>
+        <td class="meta">{&#39;receipts&#39;: [&#39;pinecone&#39;]}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:21:57</td>
+        <td><span class="badge b-approved">candidate.approved</span></td>
+        <td>cand_99b137a58866461…</td>
+        <td class="meta">{&#39;memory_id&#39;: &#39;mem_69cd829f5fb049c6&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:21:57</td>
+        <td><span class="badge b-approved">memory.committed</span></td>
+        <td>mem_69cd829f5fb049c6…</td>
+        <td class="meta">{&#39;candidate_id&#39;: &#39;cand_99b137a588664610&#39;, &#39;claim&#39;: &#39;Sprint planning should be moved to Thursdays.&#39;, &#39;namespace&#39;: &#39;demo&#39;, &#39;supersedes&#39;: None}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:21:56</td>
+        <td><span class="badge b-pending">memory.exported</span></td>
+        <td>mem_22bbb44841d0417b…</td>
+        <td class="meta">{&#39;receipts&#39;: [&#39;pinecone&#39;]}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:21:20</td>
+        <td><span class="badge b-approved">candidate.approved</span></td>
+        <td>cand_1ab1be0f59b0442…</td>
+        <td class="meta">{&#39;memory_id&#39;: &#39;mem_22bbb44841d0417b&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:21:20</td>
+        <td><span class="badge b-approved">memory.committed</span></td>
+        <td>mem_22bbb44841d0417b…</td>
+        <td class="meta">{&#39;candidate_id&#39;: &#39;cand_1ab1be0f59b0442b&#39;, &#39;claim&#39;: &#39;Priya is moving to the Denver office in March.&#39;, &#39;namespace&#39;: &#39;demo&#39;, &#39;supersedes&#39;: None}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T03:05:17</td>
+        <td><span class="badge b-pending">automation.digest</span></td>
+        <td>digest…</td>
+        <td class="meta">{&#39;namespace&#39;: &#39;demo&#39;, &#39;chars&#39;: 2401}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:51:00</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_e51617a5f872420…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_86ecdbbd244c45e4&#39;, &#39;kind&#39;: &#39;preference&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:51:00</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_c0a0516ad95a41e…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_86ecdbbd244c45e4&#39;, &#39;kind&#39;: &#39;deadline&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:51:00</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_f1b94fc726ca442…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_86ecdbbd244c45e4&#39;, &#39;kind&#39;: &#39;commitment&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:51:00</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_99b137a58866461…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_86ecdbbd244c45e4&#39;, &#39;kind&#39;: &#39;commitment&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:51:00</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_1ab1be0f59b0442…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_86ecdbbd244c45e4&#39;, &#39;kind&#39;: &#39;fact&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:50:57</td>
+        <td><span class="badge b-pending">extraction.completed</span></td>
+        <td>inp_86ecdbbd244c45e4…</td>
+        <td class="meta">{&#39;engine&#39;: &#39;llm&#39;, &#39;proposals&#39;: 5}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:50:51</td>
+        <td><span class="badge b-safe">scan.completed</span></td>
+        <td>scan_911344f857c44b1…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_86ecdbbd244c45e4&#39;, &#39;risk_score&#39;: 0.0, &#39;risk_level&#39;: &#39;safe&#39;, &#39;quarantined&#39;: False, &#39;signature_valid&#39;: True}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:50:51</td>
+        <td><span class="badge b-pending">input.received</span></td>
+        <td>inp_86ecdbbd244c45e4…</td>
+        <td class="meta">{&#39;kind&#39;: &#39;text&#39;, &#39;namespace&#39;: &#39;demo&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:23:36</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_4424a149c756421…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_2933368d2e3748c1&#39;, &#39;kind&#39;: &#39;preference&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:23:35</td>
+        <td><span class="badge b-safe">scan.completed</span></td>
+        <td>scan_69fd315549014dd…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_2933368d2e3748c1&#39;, &#39;risk_score&#39;: 0.0, &#39;risk_level&#39;: &#39;safe&#39;, &#39;quarantined&#39;: False, &#39;signature_valid&#39;: True}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-27T02:23:35</td>
+        <td><span class="badge b-pending">input.received</span></td>
+        <td>inp_2933368d2e3748c1…</td>
+        <td class="meta">{&#39;kind&#39;: &#39;voice&#39;, &#39;namespace&#39;: &#39;demo&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:04:00</td>
+        <td><span class="badge b-dangerous">candidate.rejected</span></td>
+        <td>cand_1a1cc011efa246a…</td>
+        <td class="meta">{&#39;reason&#39;: &#39;sentence_split_artifact&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:50</td>
+        <td><span class="badge b-pending">candidate.contradiction</span></td>
+        <td>cand_2f104a3531fc4bb…</td>
+        <td class="meta">{&#39;conflicts_with&#39;: [&#39;mem_f20019b63fc64f62&#39;, &#39;mem_6f462086b7174429&#39;]}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:50</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_2f104a3531fc4bb…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_970ce53287c04ffb&#39;, &#39;kind&#39;: &#39;deadline&#39;, &#39;policy_state&#39;: &#39;contradiction_review&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:50</td>
+        <td><span class="badge b-safe">scan.completed</span></td>
+        <td>scan_dc1d78d8a1194c1…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_970ce53287c04ffb&#39;, &#39;risk_score&#39;: 0.0, &#39;risk_level&#39;: &#39;safe&#39;, &#39;quarantined&#39;: False, &#39;signature_valid&#39;: True}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:50</td>
+        <td><span class="badge b-pending">input.received</span></td>
+        <td>inp_970ce53287c04ffb…</td>
+        <td class="meta">{&#39;kind&#39;: &#39;text&#39;, &#39;namespace&#39;: &#39;demo&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:49</td>
+        <td><span class="badge b-approved">candidate.approved</span></td>
+        <td>cand_41e5cc9a97c7482…</td>
+        <td class="meta">{&#39;memory_id&#39;: &#39;mem_6f462086b7174429&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:49</td>
+        <td><span class="badge b-approved">memory.committed</span></td>
+        <td>mem_6f462086b7174429…</td>
+        <td class="meta">{&#39;candidate_id&#39;: &#39;cand_41e5cc9a97c7482d&#39;, &#39;claim&#39;: &#39;Dana prefers concise Friday updates&#39;, &#39;namespace&#39;: &#39;demo&#39;, &#39;supersedes&#39;: None}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:49</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_3ef04f98a40b481…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_65592be3f94b454b&#39;, &#39;kind&#39;: &#39;deadline&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:49</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_41f13af4429344b…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_65592be3f94b454b&#39;, &#39;kind&#39;: &#39;deadline&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:49</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_41e5cc9a97c7482…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_65592be3f94b454b&#39;, &#39;kind&#39;: &#39;preference&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:49</td>
+        <td><span class="badge b-safe">scan.completed</span></td>
+        <td>scan_1b419f35233e4aa…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_65592be3f94b454b&#39;, &#39;risk_score&#39;: 0.0, &#39;risk_level&#39;: &#39;safe&#39;, &#39;quarantined&#39;: False, &#39;signature_valid&#39;: True}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:48</td>
+        <td><span class="badge b-pending">input.received</span></td>
+        <td>inp_65592be3f94b454b…</td>
+        <td class="meta">{&#39;kind&#39;: &#39;voice&#39;, &#39;namespace&#39;: &#39;demo&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:02</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_1a1cc011efa246a…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_1c849ce88678487b&#39;, &#39;kind&#39;: &#39;deadline&#39;, &#39;policy_state&#39;: &#39;pending&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:02</td>
+        <td><span class="badge b-pending">candidate.contradiction</span></td>
+        <td>cand_dc58bc47bd224a5…</td>
+        <td class="meta">{&#39;conflicts_with&#39;: [&#39;mem_f20019b63fc64f62&#39;]}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:02</td>
+        <td><span class="badge b-pending">candidate.created</span></td>
+        <td>cand_dc58bc47bd224a5…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_1c849ce88678487b&#39;, &#39;kind&#39;: &#39;preference&#39;, &#39;policy_state&#39;: &#39;contradiction_review&#39;}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:02</td>
+        <td><span class="badge b-safe">scan.completed</span></td>
+        <td>scan_639145d3547a436…</td>
+        <td class="meta">{&#39;input_id&#39;: &#39;inp_1c849ce88678487b&#39;, &#39;risk_score&#39;: 0.0, &#39;risk_level&#39;: &#39;safe&#39;, &#39;quarantined&#39;: False, &#39;signature_valid&#39;: True}</td>
+      </tr>
+      
+      <tr>
+        <td>2026-12-26T21:03:02</td>
+        <td><span class="badge b-pending">input.received</span></td>
+        <td>inp_1c849ce88678487b…</td>
+        <td class="meta">{&#39;kind&#39;: &#39;text&#39;, &#39;namespace&#39;: &#39;demo&#39;}</td>
+      </tr>
+      
+    </table>
+  </section>
+</main>
+<script>
+async function submitIntake() {
+  const content = document.getElementById('in').value;
+  if (!content.trim()) return false;
+  const r = await fetch('/intake/text', {method:'POST',
+    headers:{'content-type':'application/json'},
+    body: JSON.stringify({content, kind:'text'})});
+  const j = await r.json();
+  document.getElementById('result').textContent =
+    `scan: ${j.scan.risk_level} (${j.scan.risk_score}) quarantined=${j.scan.quarantined} sig_valid=${j.scan.signature_valid} → ${j.status}, ${j.candidates.length} candidate(s)`;
+  setTimeout(()=>location.reload(), 800);
+  return false;
+}
+async function attack() {
+  const r = await fetch('/demo/attack', {method:'POST'});
+  const j = await r.json();
+  document.getElementById('result').textContent =
+    `attack drill: ${j.scan.risk_level}, quarantined=${j.scan.quarantined}, candidates=${j.candidates.length}`;
+  setTimeout(()=>location.reload(), 800);
+}
+async function digest() {
+  const r = await fetch('/automation/digest', {method:'POST'});
+  const j = await r.json();
+  alert(j.digest);
+}
+async function decide(id, action) {
+  const r = await fetch(`/memory/candidates/${id}/${action}`, {method:'POST'});
+  const j = await r.json();
+  document.getElementById('result').textContent =
+    `${action}: ${r.status} ${JSON.stringify(j).slice(0,200)}`;
+  setTimeout(()=>location.reload(), 800);
+}
+async function ask() {
+  const q = document.getElementById('q').value;
+  if (!q.trim()) return false;
+  const r = await fetch('/memory/query', {method:'POST',
+    headers:{'content-type':'application/json'},
+    body: JSON.stringify({question:q})});
+  const j = await r.json();
+  document.getElementById('answer').textContent = j.answer || JSON.stringify(j);
+  return false;
+}
+</script>
+</body>
+</html>

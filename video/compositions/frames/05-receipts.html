@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.kicker{position:absolute;top:48px;left:80px;font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
+.kicker b{color:#D4A24E}
+.rule{position:absolute;top:96px;left:80px;right:80px;height:1px;background:rgba(139,148,158,.22)}
+/* query card */
+#q{position:absolute;left:80px;right:80px;top:140px;height:110px;background:#161B22;border:1px solid #30363D;border-radius:12px;display:flex;align-items:center;padding:0 34px;gap:22px}
+#q .prompt{font-family:"JetBrains Mono",monospace;font-size:30px;color:#D4A24E;font-weight:600}
+#qtext{font-size:30px;color:#E6EDF3;font-weight:600;letter-spacing:-.01em}
+#caret{width:4px;height:40px;background:#D4A24E;margin-left:6px}
+/* answer */
+#ans{position:absolute;left:80px;top:290px;width:1120px}
+.hit{display:flex;gap:22px;align-items:flex-start;padding:20px 0;border-bottom:1px solid rgba(48,54,61,.5)}
+.hit .claim{font-size:27px;line-height:1.4;color:#E6EDF3;font-weight:600;flex:1}
+.hit .prov{font-family:"JetBrains Mono",monospace;font-size:15px;color:#8B949E;line-height:1.7;text-align:right;white-space:nowrap}
+.hit .prov b{color:#D4A24E;font-weight:600}
+.hit .prov .sem{color:#58A6FF}
+.chipk{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8B949E;border:1px solid #30363D;border-radius:999px;padding:3px 10px;margin-right:10px;vertical-align:2px}
+/* side panel */
+#side{position:absolute;right:80px;top:290px;width:640px;height:560px;background:#161B22;border:1px solid #30363D;border-radius:12px;padding:26px 30px}
+#side .hd{font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B949E;margin-bottom:18px}
+#side .kv{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(48,54,61,.5);font-family:"JetBrains Mono",monospace;font-size:18px}
+#side .kv .k{color:#8B949E}.kv .v{color:#E6EDF3;font-weight:600}
+#side .kv .v.green{color:#3FB950}
+#note{position:absolute;left:80px;bottom:120px;font-size:30px;font-weight:700;color:#8B949E;letter-spacing:-.01em}
+#note b{color:#D4A24E}
+#stats{position:absolute;left:80px;bottom:190px;font-family:"JetBrains Mono",monospace;font-size:20px;color:#8B949E;display:flex;gap:34px}
+#stats b{color:#E6EDF3;font-weight:600}
+</style>
+<div id="root" data-composition-id="05-receipts" data-start="0" data-duration="16.5" data-width="1920" data-height="1080">
+  <div class="kicker">RECALL / <b>05</b> — EVERY ANSWER ARRIVES WITH ITS RECEIPTS</div>
+  <div class="rule"></div>
+
+  <div id="q"><span class="prompt">❯</span><span id="qtext"></span><div id="caret"></div></div>
+
+  <div id="ans">
+    <div class="hit" id="h1">
+      <div class="claim"><span class="chipk">commitment</span>The user promised Tom to review Tom's design doc by Friday.</div>
+      <div class="prov">mem_31f14a0…<br/>scan_911344f8… · sha256:05da8…<br/>approved 2026-12-27</div>
+    </div>
+    <div class="hit" id="h2">
+      <div class="claim"><span class="chipk">commitment</span>Sprint planning should be moved to Thursdays.</div>
+      <div class="prov">mem_69cd829…<br/>scan_911344f8… · sha256:05da8…<br/>approved 2026-12-27</div>
+    </div>
+    <div class="hit" id="h3">
+      <div class="claim"><span class="chipk">fact</span>Priya is moving to the Denver office in March. <span class="sem" style="font-family:'JetBrains Mono',monospace;font-size:15px">(semantic match)</span></div>
+      <div class="prov">mem_22bbb44…<br/>scan_911344f8… · sha256:05da8…<br/>approved 2026-12-27</div>
+    </div>
+  </div>
+
+  <div id="side">
+    <div class="hd">recall internals — /memory/query</div>
+    <div class="kv"><span class="k">lexical overlap</span><span class="v">top-k ledger scan</span></div>
+    <div class="kv"><span class="k">semantic pass</span><span class="v green">pinecone · e5-large</span></div>
+    <div class="kv"><span class="k">join rule</span><span class="v">active memories only</span></div>
+    <div class="kv"><span class="k">stale index entries</span><span class="v green">can never surface</span></div>
+    <div class="kv"><span class="k">pinecone outage</span><span class="v">→ lexical fallback</span></div>
+    <div style="margin-top:22px;font-family:'JetBrains Mono',monospace;font-size:16px;color:#8B949E;line-height:1.6">
+      paraphrase in → meaning match out.<br/>ledger stays the source of truth.
+    </div>
+  </div>
+
+  <div id="note">ask a <b>paraphrase</b> — provenance included</div>
+  <div id="stats"><span><b>5</b> committed memories</span><span><b>3</b> connectors live</span><span><b>0</b> writes without owner approval</span></div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+var QT="when is sprint planning and what did I promise Tom?";
+var qtext=document.getElementById("qtext");
+// typewriter: deterministic stepped reveal
+tl.fromTo("#q",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},0.3);
+var N=QT.length, step=0.045, t0=0.9;
+for(var i=1;i<=N;i++){
+  tl.call(function(k){qtext.textContent=QT.slice(0,k);},[i],t0+(i-1)*step);
+}
+tl.to("#caret",{autoAlpha:0,duration:.1},t0+N*step);
+tl.fromTo("#h1",{autoAlpha:0,x:-24},{autoAlpha:1,x:0,duration:.5,ease:"power3.out"},t0+N*step+0.4)
+  .fromTo("#h2",{autoAlpha:0,x:-24},{autoAlpha:1,x:0,duration:.5,ease:"power3.out"},t0+N*step+1.1)
+  .fromTo("#h3",{autoAlpha:0,x:-24},{autoAlpha:1,x:0,duration:.5,ease:"power3.out"},t0+N*step+1.8)
+  .fromTo("#side",{autoAlpha:0,x:30},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},t0+N*step+2.6)
+  .fromTo("#note",{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:.5},t0+N*step+4.2)
+  .fromTo("#stats",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.6},t0+N*step+6.4)
+  .to("#ans",{y:-14,duration:8,ease:"none"},t0+N*step+3.0);
+window.__timelines=window.__timelines||{};window.__timelines["05-receipts"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>
