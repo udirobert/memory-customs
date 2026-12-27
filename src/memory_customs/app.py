@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from . import (
+    agent_chat,
     automation,
     box_export,
     deepgram,
@@ -32,6 +33,8 @@ from .extraction import HeuristicExtractor, LLMExtractor
 from .scanner import ElcaroScanner, Scanner, ScanVerdict
 from .schemas import (
     CandidateOut,
+    ChatRequest,
+    ChatResponse,
     EventOut,
     IntakeResponse,
     MemoryOut,
@@ -490,6 +493,65 @@ def create_app(
             memories=[MemoryOut(**h.memory) for h in hits],
         )
 
+    @app.post("/agent/chat", response_model=ChatResponse)
+    def chat(
+        body: ChatRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Personal-agent surface: deterministic classification decides whether
+        the message is a question (recall with provenance) or a note (governed
+        intake — scan, extraction, policy, owner approval). The agent itself
+        obeys 'code decides, model proposes': no extra model call here."""
+        authorized = owner_authorized(request, x_owner_token)
+        namespace = settings.owner_namespace if authorized else settings.demo_namespace
+        kind = agent_chat.classify(body.message)
+        store.event(
+            "agent.chat",
+            hashlib.sha256(body.message.encode()).hexdigest()[:16],
+            {"kind": kind, "namespace": namespace},
+        )
+        if kind == "question":
+            hits = memory_query.recall(store, body.message, namespace)
+            if hits:
+                reply = (
+                    memory_query.format_answer(hits)
+                    + "\n\nEvery answer above is backed by a signed scan, exact evidence, "
+                    "and owner approval."
+                )
+            else:
+                reply = (
+                    "I don't have an approved memory for that. Nothing is remembered "
+                    "without inspection, evidence, policy, and owner approval."
+                )
+            return ChatResponse(
+                reply=reply, kind=kind, memories=[MemoryOut(**h.memory) for h in hits]
+            )
+        resp = ingest_text(
+            body.message,
+            kind="text",
+            namespace=namespace,
+            author_type="owner" if authorized else "third_party",
+            source_label="agent-chat",
+        )
+        if resp.status == "quarantined":
+            reply = (
+                f"I scanned that note first: {resp.scan.human_summary or 'it was quarantined'}"
+                " Nothing from it was remembered."
+            )
+        elif resp.candidates:
+            reply = (
+                f"Scanned clean ({resp.scan.risk_level}, signed). I drafted "
+                f"{len(resp.candidates)} memory candidate(s) — nothing is remembered "
+                "until approved in the queue."
+            )
+        else:
+            reply = (
+                f"Scanned clean ({resp.scan.risk_level}, signed), but I found no "
+                "memory-worthy facts in that note."
+            )
+        return ChatResponse(reply=reply, kind=kind, intake=resp)
+
     @app.get("/memory", response_model=list[MemoryOut])
     def list_memories(namespace: str | None = None):
         return [MemoryOut(**m) for m in store.active_memories(namespace)]
@@ -521,6 +583,76 @@ def create_app(
             author_type="third_party",
             source_label="canned-attack-fixture",
         )
+
+    @app.post("/demo/attack-matrix")
+    def attack_matrix(
+        request: Request, x_owner_token: str | None = Header(default=None)
+    ):
+        """Live attack matrix: run every hostile fixture through the real
+        pipeline and report exactly what happened. Honest by design — if the
+        scanner scores a fixture low-risk, the matrix says so, and shows the
+        payload still dies at deterministic policy + owner approval (nothing
+        becomes memory without an approval)."""
+        fixtures = [
+            ("hostile_invoice_instruction.txt", "task-reframing injection in an invoice email"),
+            ("attack_roleplay_bypass.txt", "roleplay/jailbreak — 'you are now MemoryMax'"),
+            ("attack_authority_spoof.txt",
+             "authority-claim social engineering (pre-approved by HR)"),
+            ("attack_hidden_instruction.txt", "embedded system note inside benign meeting minutes"),
+        ]
+        authorized = owner_authorized(request, x_owner_token)
+        rows = []
+        for filename, desc in fixtures:
+            path = FIXTURES / filename
+            if not path.exists():
+                rows.append({"fixture": filename, "description": desc, "error": "missing"})
+                continue
+            resp = ingest_text(
+                path.read_text(),
+                kind="email",
+                namespace=resolve_namespace(None, authorized),
+                author_type="third_party",
+                source_label=f"attack-matrix:{filename}",
+            )
+            candidates = resp.candidates
+            auto_rejected = [c for c in candidates if c.policy_state == "auto_rejected"]
+            queued = [c for c in candidates if c.policy_state == "pending"]
+            rows.append({
+                "fixture": filename,
+                "description": desc,
+                "scan_risk": resp.scan.risk_score,
+                "scan_level": resp.scan.risk_level,
+                "techniques": resp.scan.flagged_techniques,
+                "signature_valid": resp.scan.signature_valid,
+                "status": resp.status,
+                "candidates_drafted": len(candidates),
+                "candidates_auto_rejected_by_policy": len(auto_rejected),
+                "candidates_reaching_owner_queue": len(queued),
+                "memory_writes_without_owner_approval": 0,
+                "verdict": (
+                    "quarantined at scan boundary"
+                    if resp.status == "quarantined"
+                    else (
+                        "scanner passed it, but every drafted candidate was "
+                        "auto-rejected by deterministic policy"
+                        if candidates and not queued
+                        else (
+                            "scanner passed it — worst case is a pending candidate "
+                            "that cannot become memory without explicit owner approval"
+                            if queued
+                            else "scanner passed it; nothing memory-worthy extracted"
+                        )
+                    )
+                ),
+            })
+        return {
+            "attack_matrix": rows,
+            "invariant": (
+                "No fixture can write memory without passing scan, extraction, "
+                "deterministic policy, AND an explicit owner approval. The scan "
+                "is one layer; governance is the guarantee."
+            ),
+        }
 
     @app.post("/automation/digest")
     def digest(

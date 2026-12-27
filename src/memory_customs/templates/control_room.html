@@ -122,6 +122,20 @@
   </section>
 
   <section class="full">
+    <h2>Agent — talk to it</h2>
+    <div id="chatlog" style="max-height:280px;overflow-y:auto;border:1px solid var(--border);
+         border-radius:6px;padding:10px;margin-bottom:10px;background:#0d1117"></div>
+    <form onsubmit="return chat()">
+      <input type="text" id="chatmsg"
+        placeholder="Tell it something to remember, or ask a question…"></input>
+      <button type="submit">Send</button>
+    </form>
+    <div class="meta">Deterministic classification decides note vs question — the agent
+      itself obeys “code decides, model proposes”. Notes go through scan → extraction →
+      policy → your approval; questions are answered only from approved memory.</div>
+  </section>
+
+  <section class="full">
     <h2>Recall — ask the agent's memory</h2>
     <form onsubmit="return ask()">
       <input type="text" id="q" placeholder="e.g. What does Dana prefer before Friday updates?"></input>
@@ -176,6 +190,43 @@ async function decide(id, action) {
   document.getElementById('result').textContent =
     `${action}: ${r.status} ${JSON.stringify(j).slice(0,200)}`;
   setTimeout(()=>location.reload(), 800);
+}
+function renderBubble(who, text) {
+  const log = document.getElementById('chatlog');
+  const div = document.createElement('div');
+  div.className = 'meta';
+  div.style.cssText = who === 'you'
+    ? 'text-align:right;margin:6px 0;color:var(--text)'
+    : 'margin:6px 0;color:var(--accent);white-space:pre-wrap';
+  div.textContent = (who === 'you' ? 'you: ' : 'agent: ') + text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+function chatHistory() {
+  try { return JSON.parse(sessionStorage.getItem('mc-chat') || '[]'); }
+  catch { return []; }
+}
+function bubble(who, text) {
+  const hist = chatHistory();
+  hist.push({who, text});
+  sessionStorage.setItem('mc-chat', JSON.stringify(hist.slice(-30)));
+  renderBubble(who, text);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  chatHistory().forEach(m => renderBubble(m.who, m.text));
+});
+async function chat() {
+  const input = document.getElementById('chatmsg');
+  const message = input.value;
+  if (!message.trim()) return false;
+  input.value = '';
+  bubble('you', message);
+  const r = await fetch('/agent/chat', {method:'POST',
+    headers:{'content-type':'application/json'},
+    body: JSON.stringify({message})});
+  const j = await r.json();
+  bubble('agent', j.reply || JSON.stringify(j).slice(0,300));
+  return false;
 }
 async function ask() {
   const q = document.getElementById('q').value;

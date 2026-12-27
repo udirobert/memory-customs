@@ -103,6 +103,6 @@ def format_answer(hits: list[RecallHit]) -> str:
         tag = " (semantic match)" if h.semantic and not h.matched_terms else ""
         lines.append(
             f"- {m['claim']}  [{m['kind']}]  (approved {m['approved_at'][:10]}, "
-            f"source sha256:{m['source_hash'][:12]}…){tag}"
+            f"source {m['source_hash'][:19]}…){tag}"
         )
     return "\n".join(lines)

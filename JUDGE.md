@@ -14,7 +14,7 @@ uv sync --extra dev
 ## 2. Run the test suite (zero network, fully offline)
 
 ```bash
-uv run pytest -q        # 30 tests: policy, ledger, namespaces, recall blend
+uv run pytest -q        # 42 tests: policy, ledger, namespaces, recall, auth, agent chat
 uv run ruff check       # lint clean
 ```
 
@@ -34,6 +34,14 @@ uv run ruff check       # lint clean
   source hash, scan id, approval timestamp. Semantic matches are tagged
   `(semantic match)`.
 - `POST /automation/digest` — owner-approved-only summary + pending queue.
+- **Agent chat panel** in the control room (or `POST /agent/chat`) — tell it
+  something, then ask about it. Classification is deterministic, not a model
+  call: notes go through the governed pipeline, questions answer only from
+  approved memory with provenance.
+- `POST /demo/attack-matrix` — one click runs four hostile fixtures live.
+  Watch row 3: the authority-claim email scores **low-risk** at the scanner
+  and its payload still cannot become memory — candidates are proposals,
+  not writes. Defense in depth, measured honestly.
 
 ## 4. Connector evidence
 

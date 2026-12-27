@@ -122,6 +122,17 @@ class QueryResponse(BaseModel):
     )
 
 
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=4_000)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    kind: str  # 'question' or 'note' — deterministic classification
+    intake: IntakeResponse | None = None
+    memories: list[MemoryOut] = Field(default_factory=list)
+
+
 class EventOut(BaseModel):
     event_id: str
     ts: str

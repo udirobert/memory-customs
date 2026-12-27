@@ -53,7 +53,28 @@ overwrite; recall always shows provenance; anonymous users write only to the
 `POST /intake/audio` · `GET /memory/pending` ·
 `POST /memory/candidates/{id}/approve` · `POST /memory/candidates/{id}/reject` ·
 `POST /memory/query` · `GET /memory` · `GET /events` ·
-`POST /demo/attack` · `POST /automation/digest`
+`POST /agent/chat` · `POST /demo/attack` · `POST /demo/attack-matrix` ·
+`POST /automation/digest`
+
+### The personal agent
+
+`POST /agent/chat` (and the chat panel in the control room) is the
+conversational surface: tell it things, ask it things. A deterministic
+classifier — not a model — decides whether each message is a question or a
+note. Questions are answered only from owner-approved memory, with
+provenance. Notes enter the governed intake pipeline and can only become
+memory through scan → extraction → policy → owner approval. The agent
+obeys the same rule it enforces: **code decides, models propose.**
+
+### Defense in depth — the attack matrix
+
+`POST /demo/attack-matrix` runs four hostile fixtures of escalating
+subtlety through the real pipeline and reports exactly what happened —
+including the attack the scanner *misses* (a low-risk authority-claim
+email whose payload still cannot persist, because candidates are
+proposals, not writes). Live-measured results in
+[docs/EVAL.md](docs/EVAL.md). The scanner is one layer; governance is the
+guarantee.
 
 Owner-namespace writes require `X-Owner-Token`. Anonymous traffic is confined
 to the `demo` namespace and rate-limited.
