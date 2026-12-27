@@ -22,18 +22,28 @@
   (pinecone, box, deepgram, fireworks, openai, …) is `available` but not
   connected. Connector probes degrade gracefully (`/health` reports false).
 
-## Verified 2026-12-27 (in-window) — two live connectors
+## Verified 2026-12-27 (in-window) — two live connectors, strengthened
 
-- **Deepgram** (connected via dashboard OAuth-less API key): voice pipeline
-  verified end-to-end — `POST /intake/audio` (WAV) → gateway `/v1/listen`
-  transcription → live Elcaro scan (`signature_valid: true`) → candidate
-  created with evidence span. Smoke: `deepgram:transcribe` →
-  "Please remember that Dana prefers concise Friday updates."
-- **Pinecone** (connected via dashboard API key): index `memory-customs`
-  created via gateway (`serverless`, `us-east-1`, dim 64, cosine, status
-  Ready). Real round-trip verified — `upsert` + `query` return matches with
-  `memory_id`/`claim`/`namespace` metadata. `/health` now reports
-  `pinecone: true, deepgram: true`.
+- **Deepgram** (connected via dashboard API key): voice pipeline verified
+  end-to-end — `POST /intake/audio` (WAV) → gateway `/v1/listen` with
+  `smart_format`, `detect_entities`, `utterances`, `paragraphs`, `numerals`
+  → live Elcaro scan (`signature_valid: true`) → candidate with evidence
+  span. `transcribe_detailed` returns confidence/duration/entities/utterances;
+  `/intake/audio` records an `intake.transcribed` ledger event with that
+  metadata. Smoke: `conf=1.0 dur=3.54s entities=1 utterances=1`.
+- **Pinecone** (connected via dashboard API key): upgraded to a **legacy
+  integrated index** `memory-customs-semantic` (multilingual-e5-large hosted
+  embeddings, 1024-dim, created via `POST /indexes/create-for-model` through
+  the gateway). Records API upsert/search by plain text — no embedding
+  provider needed. Verified: paraphrase query "what update style does Dana
+  want on Fridays?" → score 0.83; public `/memory/query` surfaces semantic-only
+  hits tagged `(semantic match)`. Gateway notes: upstream resolution is
+  intermittently 502 (client retries); `records/.../delete` and index delete
+  are blocked (403) — `vectors/delete` with `namespace` in body works and is
+  used for supersede cleanup. The old dim-64 `memory-customs` index is inert.
+- Recall blends lexical overlap + Pinecone semantic score; hits join back to
+  **active ledger memories only**, so stale/superseded index entries can never
+  surface. Pinecone outage degrades to pure lexical recall.
 - Gateway base URLs are per-connection secrets-free prefixes under
   `https://api.sprites.dev/v1/gateway/<provider>/<token>` — discovered at
   runtime via `/v1/gateway/list`, never committed.

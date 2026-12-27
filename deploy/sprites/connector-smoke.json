@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T02:26:09Z",
+  "generated_at": "2026-12-27T02:41:30Z",
   "inside_sprite": true,
   "live_connections": [
     {
@@ -174,7 +174,7 @@
       "connector": "connector:deepgram",
       "ok": true,
       "detail": "live base=https://api.sprites.dev/v1/gateway/deepgram/<redacted>",
-      "elapsed_ms": 127
+      "elapsed_ms": 160
     },
     {
       "connector": "connector:fireworks",
@@ -192,25 +192,37 @@
       "connector": "connector:pinecone",
       "ok": true,
       "detail": "live base=https://api.sprites.dev/v1/gateway/pinecone/<redacted>",
-      "elapsed_ms": 157
+      "elapsed_ms": 368
     },
     {
       "connector": "pinecone:upsert",
       "ok": true,
       "detail": "True",
-      "elapsed_ms": 363
+      "elapsed_ms": 625
     },
     {
       "connector": "pinecone:query",
       "ok": true,
-      "detail": "[{'id': 'e43a937ec4998b3d1ace961902b75b42', 'score': 0.866025448, 'values': [], 'metadata': {'claim': 'smoke test memory', 'kind': 'fact', 'memory_id': 'mem_smoke', 'namespace': 'demo'}}]",
-      "elapsed_ms": 576
+      "detail": "[{'id': 'mem_smoke', 'score': 0.8963552117347717, 'metadata': {'memory_id': 'mem_smoke', 'claim': 'smoke test memory', 'kind': 'fact', 'namespace': 'demo'}}]",
+      "elapsed_ms": 710
+    },
+    {
+      "connector": "pinecone:semantic-paraphrase",
+      "ok": true,
+      "detail": "[{'id': 'mem_smoke', 'score': 0.8113206624984741, 'metadata': {'memory_id': 'mem_smoke', 'claim': 'smoke test memory', 'kind': 'fact', 'namespace': 'demo'}}]",
+      "elapsed_ms": 517
+    },
+    {
+      "connector": "pinecone:delete",
+      "ok": true,
+      "detail": "True",
+      "elapsed_ms": 535
     },
     {
       "connector": "deepgram:transcribe",
       "ok": true,
-      "detail": "Please remember that Dana prefers concise Friday updates.",
-      "elapsed_ms": 385
+      "detail": "'Please remember that Dana prefers concise Friday updates.' conf=1.0 dur=3.5410626s entities=1 utterances=1",
+      "elapsed_ms": 1216
     }
   ]
 }

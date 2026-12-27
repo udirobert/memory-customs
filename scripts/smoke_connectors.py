@@ -97,6 +97,15 @@ def main() -> int:
                 lambda: pinecone_index.query("smoke test memory", top_k=1),
             )
         )
+        report["probes"].append(
+            probe(
+                "pinecone:semantic-paraphrase",
+                lambda: pinecone_index.query("recall the test note", top_k=1),
+            )
+        )
+        report["probes"].append(
+            probe("pinecone:delete", lambda: pinecone_index.delete_memory("mem_smoke"))
+        )
     if "deepgram" in live:
         # Prefer a real synthesized voice note if present; else 0.1s silence.
         voice = Path(__file__).resolve().parent.parent / "mc-voice.wav"
@@ -115,9 +124,17 @@ def main() -> int:
                 w.writeframes(b"\x00\x00" * 800)
             audio_bytes = buf.getvalue()
             ctype = "audio/wav"
-        report["probes"].append(
-            probe("deepgram:transcribe", lambda: deepgram.transcribe(audio_bytes, ctype))
-        )
+        def _dg():
+            d = deepgram.transcribe_detailed(audio_bytes, ctype)
+            if not d:
+                return "no transcript"
+            return (
+                f"{d['transcript']!r} conf={d['confidence']} "
+                f"dur={d['duration']}s entities={len(d['entities'])} "
+                f"utterances={len(d['utterances'])}"
+            )
+
+        report["probes"].append(probe("deepgram:transcribe", _dg))
     if "box" in live:
         report["probes"].append(
             probe(

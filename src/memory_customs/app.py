@@ -284,17 +284,28 @@ def create_app(
         audio = await file.read()
         if len(audio) > 25 * 1024 * 1024:
             raise HTTPException(413, "audio too large")
-        transcript = deepgram.transcribe(audio, file.content_type or "audio/wav")
-        if transcript is None:
+        detail = deepgram.transcribe_detailed(audio, file.content_type or "audio/wav")
+        if detail is None:
             raise HTTPException(503, "deepgram connector unavailable")
         authorized = owner_authorized(x_owner_token)
-        return ingest_text(
-            transcript,
+        resp = ingest_text(
+            detail["transcript"],
             kind="voice",
             namespace=resolve_namespace(namespace, authorized),
             author_type="owner",
             source_label="voice-note",
         )
+        store.event(
+            "intake.transcribed",
+            resp.input_id,
+            {
+                "confidence": detail["confidence"],
+                "duration": detail["duration"],
+                "entities": detail["entities"][:10],
+                "utterances": len(detail["utterances"]),
+            },
+        )
+        return resp
 
     @app.get("/memory/pending")
     def pending(x_owner_token: str | None = Header(default=None), namespace: str | None = None):
@@ -361,6 +372,8 @@ def create_app(
 
         memory = store.get_memory(memory_id)
         receipts = []
+        if supersede:
+            pinecone_index.delete_memory(supersede)
         if memory and pinecone_index.index_memory(memory):
             receipts.append("pinecone")
         if memory:
