@@ -12,6 +12,7 @@ Usage (inside sprite):
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -21,6 +22,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from memory_customs import box_export, deepgram, gateway, pinecone_index  # noqa: E402
 
 
+def _redact(text: str) -> str:
+    """Strip per-connection gateway token path segments before reporting."""
+    return re.sub(r"(/gateway/[A-Za-z0-9_-]+/)[^/\s\"']+", r"\1<redacted>", text)
+
+
 def probe(name: str, fn) -> dict:
     started = time.time()
     try:
@@ -28,14 +34,14 @@ def probe(name: str, fn) -> dict:
         return {
             "connector": name,
             "ok": bool(result),
-            "detail": result if isinstance(result, str) else str(result)[:300],
+            "detail": _redact(result if isinstance(result, str) else str(result)[:300]),
             "elapsed_ms": int((time.time() - started) * 1000),
         }
     except Exception as exc:  # noqa: BLE001 — smoke test records failures
         return {
             "connector": name,
             "ok": False,
-            "detail": f"{type(exc).__name__}: {exc}",
+            "detail": _redact(f"{type(exc).__name__}: {exc}"),
             "elapsed_ms": int((time.time() - started) * 1000),
         }
 
@@ -46,7 +52,7 @@ def main() -> int:
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "inside_sprite": gateway.is_sprite(),
         "live_connections": [
-            {"provider": c.provider, "base": c.gateway_base_url, "scopes": c.scopes}
+            {"provider": c.provider, "base": _redact(c.gateway_base_url), "scopes": c.scopes}
             for c in conns
         ],
         "available_providers": available,
@@ -74,7 +80,7 @@ def main() -> int:
     if "pinecone" in live:
         report["probes"].append(
             probe(
-                "pinecone:upsert+query",
+                "pinecone:upsert",
                 lambda: pinecone_index.index_memory(
                     {
                         "memory_id": "mem_smoke",
@@ -85,19 +91,32 @@ def main() -> int:
                 ),
             )
         )
-    if "deepgram" in live:
-        # 0.1s of silence WAV — enough to exercise the transcription path.
-        import io
-        import wave
-
-        buf = io.BytesIO()
-        with wave.open(buf, "wb") as w:
-            w.setnchannels(1)
-            w.setsampwidth(2)
-            w.setframerate(8000)
-            w.writeframes(b"\x00\x00" * 800)
         report["probes"].append(
-            probe("deepgram:transcribe", lambda: deepgram.transcribe(buf.getvalue()))
+            probe(
+                "pinecone:query",
+                lambda: pinecone_index.query("smoke test memory", top_k=1),
+            )
+        )
+    if "deepgram" in live:
+        # Prefer a real synthesized voice note if present; else 0.1s silence.
+        voice = Path(__file__).resolve().parent.parent / "mc-voice.wav"
+        if voice.exists():
+            audio_bytes = voice.read_bytes()
+            ctype = "audio/wav"
+        else:
+            import io
+            import wave
+
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(8000)
+                w.writeframes(b"\x00\x00" * 800)
+            audio_bytes = buf.getvalue()
+            ctype = "audio/wav"
+        report["probes"].append(
+            probe("deepgram:transcribe", lambda: deepgram.transcribe(audio_bytes, ctype))
         )
     if "box" in live:
         report["probes"].append(

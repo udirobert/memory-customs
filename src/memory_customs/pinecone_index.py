@@ -66,6 +66,30 @@ def index_memory(memory: dict, embedding: list[float] | None = None) -> bool:
         return False
 
 
+def query(text: str, top_k: int = 5, namespace: str = _NAMESPACE) -> list[dict]:
+    """Derived semantic recall. Returns Pinecone matches with metadata; the
+    canonical ledger remains the source of truth — callers join on memory_id."""
+    base = provider_base("pinecone")
+    if not base:
+        return []
+    try:
+        resp = httpx.post(
+            f"{base}/indexes/{_INDEX}/query",
+            json={
+                "vector": _hash_embedding(text),
+                "topK": top_k,
+                "namespace": namespace,
+                "includeMetadata": True,
+            },
+            timeout=30,
+        )
+        if resp.status_code != 200:
+            return []
+        return resp.json().get("matches", [])
+    except Exception:
+        return []
+
+
 def _hash_embedding(text: str, dim: int = 64) -> list[float]:
     vec = [0.0] * dim
     for tok in text.lower().split():

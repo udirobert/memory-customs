@@ -22,6 +22,24 @@
   (pinecone, box, deepgram, fireworks, openai, …) is `available` but not
   connected. Connector probes degrade gracefully (`/health` reports false).
 
+## Verified 2026-12-27 (in-window) — two live connectors
+
+- **Deepgram** (connected via dashboard OAuth-less API key): voice pipeline
+  verified end-to-end — `POST /intake/audio` (WAV) → gateway `/v1/listen`
+  transcription → live Elcaro scan (`signature_valid: true`) → candidate
+  created with evidence span. Smoke: `deepgram:transcribe` →
+  "Please remember that Dana prefers concise Friday updates."
+- **Pinecone** (connected via dashboard API key): index `memory-customs`
+  created via gateway (`serverless`, `us-east-1`, dim 64, cosine, status
+  Ready). Real round-trip verified — `upsert` + `query` return matches with
+  `memory_id`/`claim`/`namespace` metadata. `/health` now reports
+  `pinecone: true, deepgram: true`.
+- Gateway base URLs are per-connection secrets-free prefixes under
+  `https://api.sprites.dev/v1/gateway/<provider>/<token>` — discovered at
+  runtime via `/v1/gateway/list`, never committed.
+- Still `available` but not connected: box (OAuth), fireworks/openai/
+  anthropic/gemini (model providers — LLM extraction pending).
+
 ## Connector notes
 
 - All third-party calls must go through `https://api.sprites.dev/v1/gateway/<provider>`
