@@ -27,6 +27,9 @@ uv run ruff check       # lint clean
   Fireworks LLM extraction → deterministic policy → pending candidates.
 - Approve a candidate (demo namespace needs no token) → memory committed,
   Pinecone index write, recallable immediately.
+- `Owner sign-in (WorkOS)` in the header → WorkOS AuthKit → owner session;
+  only the allowlisted owner email can write/approve the `owner` namespace.
+  `auth.login` / `auth.denied` events appear in the audit stream.
 - `POST /memory/query` — recall answers carry provenance: evidence span,
   source hash, scan id, approval timestamp. Semantic matches are tagged
   `(semantic match)`.

@@ -6,7 +6,9 @@
 - URL: https://memory-customs-b3xki.sprites.app (auth: **public**)
 - Service: `web` — `/home/sprite/app/.venv/bin/uvicorn memory_customs.app:app --host 0.0.0.0 --port 8080`
 - Working dir: `/home/sprite/app` · DB: `/home/sprite/data/memory.db` (persistent disk)
-- Env: `MC_DB_PATH`, `MC_OWNER_TOKEN` (owner approvals; value held locally, never committed)
+- Env: `MC_DB_PATH`, `MC_OWNER_TOKEN` (owner approvals; value held locally, never committed),
+  `WORKOS_CLIENT_ID` + `WORKOS_API_KEY` + `MC_OWNER_EMAIL` (AuthKit owner sign-in;
+  key required in authenticate body so it lives in service env, never committed)
 
 ## Verified 2026-12-26 (in-window)
 
@@ -55,7 +57,12 @@
   `extraction.completed {"engine":"llm"}` ledger event; heuristic fallback on
   any connector/model/parse failure. Smoke: `fireworks:chat` → `ok`.
 - Gateway flakiness applies to all providers: client retries on 502.
-- Still `available` but not connected: box (OAuth), openai/anthropic/gemini.
+- **WorkOS AuthKit** (verified live 2026-12-27): `/auth/login` →
+  `joyful-sail-42-staging.authkit.app` → `/auth/callback` →
+  `user_management/authenticate` → email allowlist (`MC_OWNER_EMAIL`) →
+  hashed session cookie. `auth.login` event confirmed in ledger.
+  Non-connector credential exception documented in `workos.py`.
+- Still `available` but not connected: box (declined), openai/anthropic/gemini.
 
 ## Connector notes
 

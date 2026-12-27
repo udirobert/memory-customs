@@ -71,6 +71,14 @@ Sprite): **Deepgram** (voice-note transcription with entities/utterances),
 **Pinecone** (hosted-embedding semantic recall index joined back to active
 ledger memories only). Smoke evidence: `deploy/sprites/connector-smoke.json`.
 
+**WorkOS AuthKit** gates owner sign-in: `/auth/login` → hosted AuthKit →
+`/auth/callback` code exchange → email allowlist → 7-day HttpOnly session.
+Only allowlisted accounts can write the `owner` namespace or approve its
+candidates; `X-Owner-Token` remains for API use. `WORKOS_API_KEY` lives in
+the service env because WorkOS requires `client_secret` in the authenticate
+request body, which gateway connectors cannot inject. Login/logout events
+are written to the audit ledger.
+
 ## Develop
 
 ```bash
