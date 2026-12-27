@@ -23,7 +23,23 @@ class Settings:
     # (https://api.sprites.dev/v1/gateway/<provider>/...). These env vars only
     # select provider names / optional direct overrides for local dev.
     gateway_url: str = "https://api.sprites.dev/v1/gateway"
+    # WorkOS AuthKit owner sign-in. Both must be set for /auth/* to activate.
+    # WORKOS_API_KEY is the client_secret for the code exchange — WorkOS
+    # requires it in the request body, which gateway connectors cannot inject,
+    # so it lives in the service env (never committed).
+    workos_client_id: str = ""
+    workos_api_key: str = ""
+    workos_owner_email: str = ""
+    public_url: str = "https://memory-customs-b3xki.sprites.app"
     extra: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def workos_enabled(self) -> bool:
+        return bool(self.workos_client_id and self.workos_api_key)
+
+    @property
+    def owner_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.workos_owner_email.split(",") if e.strip()}
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -42,5 +58,11 @@ class Settings:
             rate_limit_per_minute=int(os.environ.get("MC_RATE_LIMIT_PER_MIN", "30")),
             gateway_url=os.environ.get(
                 "MC_GATEWAY_URL", "https://api.sprites.dev/v1/gateway"
+            ).rstrip("/"),
+            workos_client_id=os.environ.get("WORKOS_CLIENT_ID", ""),
+            workos_api_key=os.environ.get("WORKOS_API_KEY", ""),
+            workos_owner_email=os.environ.get("MC_OWNER_EMAIL", ""),
+            public_url=os.environ.get(
+                "MC_PUBLIC_URL", "https://memory-customs-b3xki.sprites.app"
             ).rstrip("/"),
         )

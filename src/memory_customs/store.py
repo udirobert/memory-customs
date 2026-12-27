@@ -87,6 +87,13 @@ CREATE TABLE IF NOT EXISTS events (
     entity_id TEXT NOT NULL,
     payload TEXT NOT NULL DEFAULT '{}'
 );
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    workos_user_id TEXT,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_candidates_state ON candidates(policy_state);
 CREATE INDEX IF NOT EXISTS idx_memories_ns ON memories(namespace, kind);
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
@@ -401,6 +408,47 @@ class Store:
             for r in rows
             if _normalize_claim(r["claim"]) != _normalize_claim(claim)
         ]
+
+    # ── owner sessions (WorkOS AuthKit) ──────────────────────────────────
+
+    def create_session(
+        self, token: str, email: str, workos_user_id: str | None, ttl_s: int = 7 * 86400
+    ) -> None:
+        import hashlib as _hl
+        from datetime import UTC, datetime, timedelta
+
+        expiry = (datetime.now(UTC) + timedelta(seconds=ttl_s)).isoformat(timespec="seconds")
+        self._conn.execute(
+            "INSERT INTO sessions(token_hash, email, workos_user_id, created_at, expires_at)"
+            " VALUES (?,?,?,?,?)",
+            (
+                _hl.sha256(token.encode()).hexdigest(),
+                email,
+                workos_user_id,
+                _now(),
+                expiry,
+            ),
+        )
+        self._conn.commit()
+
+    def get_session(self, token: str) -> dict | None:
+        import hashlib as _hl
+
+        row = self._conn.execute(
+            "SELECT * FROM sessions WHERE token_hash=?", (_hl.sha256(token.encode()).hexdigest(),)
+        ).fetchone()
+        if not row or row["expires_at"] < _now():
+            return None
+        return dict(row)
+
+    def delete_session(self, token: str) -> None:
+        import hashlib as _hl
+
+        self._conn.execute(
+            "DELETE FROM sessions WHERE token_hash=?",
+            (_hl.sha256(token.encode()).hexdigest(),),
+        )
+        self._conn.commit()
 
     @staticmethod
     def _memory_dict(r: sqlite3.Row) -> dict:

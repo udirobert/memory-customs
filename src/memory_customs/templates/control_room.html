@@ -56,8 +56,15 @@
   <span class="tag">the Nutcracker for agent memory</span>
   <span class="tag">namespace: {{ namespace }}</span>
   <span class="tag">pinecone {{ '✓' if connectors.pinecone else '—' }} ·
-    box {{ '✓' if connectors.box else '—' }} ·
-    deepgram {{ '✓' if connectors.deepgram else '—' }}</span>
+    deepgram {{ '✓' if connectors.deepgram else '—' }} ·
+    fireworks {{ '✓' if connectors.fireworks else '—' }}</span>
+  {% if email %}
+  <span class="tag" style="margin-left:auto">owner: {{ email }} ·
+    <a href="/auth/logout">sign out</a></span>
+  {% elif workos_enabled %}
+  <span class="tag" style="margin-left:auto">
+    <a href="/auth/login"><b>Owner sign-in (WorkOS)</b></a></span>
+  {% endif %}
 </header>
 <div class="banner">Synthetic demo data only. Nothing becomes long-term
   memory without a signed Elcaro scan, exact evidence, deterministic policy,
