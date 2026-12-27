@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.kicker{position:absolute;top:200px;left:0;right:0;text-align:center;font-family:"JetBrains Mono",monospace;font-size:26px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#D4A24E}
+.hook{position:absolute;top:320px;left:120px;right:120px;text-align:center;font-weight:900;font-size:118px;line-height:1.08;letter-spacing:-.03em}
+.hook .red{color:#F85149}
+.sub{position:absolute;top:660px;left:0;right:0;text-align:center;font-size:40px;line-height:1.4;color:#8B949E;font-weight:400}
+.sub b{color:#E6EDF3;font-weight:700}
+.scanline{position:absolute;left:460px;right:460px;top:800px;height:3px;background:#30363D;border-radius:2px}
+.scanline .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#D4A24E;border-radius:2px}
+.scanlabel{position:absolute;top:824px;left:0;right:0;text-align:center;font-family:"JetBrains Mono",monospace;font-size:22px;letter-spacing:.14em;color:#8B949E;text-transform:uppercase}
+</style>
+<div id="root" data-composition-id="01-hook" data-start="0" data-duration="2.8" data-width="1920" data-height="1080">
+  <div class="kicker">memory customs — live attack drill</div>
+  <div class="hook">We attacked our own<br/>agent's <span class="red">memory</span>.</div>
+  <div class="sub" id="sub">four prompt-injection fixtures, escalating subtlety —<br/><b>run live</b> against the real pipeline</div>
+  <div class="scanline"><div class="fill" id="fill"></div></div>
+  <div class="scanlabel">scanning…</div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+tl.fromTo("#sub",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},0.5)
+  .fromTo("#fill",{width:"0%"},{width:"100%",duration:1.6,ease:"power1.inOut"},0.7)
+  .to(".hook",{scale:1.015,duration:.8,ease:"power1.inOut"},1.6);
+window.__timelines=window.__timelines||{};window.__timelines["01-hook"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>

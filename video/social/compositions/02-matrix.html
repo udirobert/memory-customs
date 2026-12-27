@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.kicker{position:absolute;top:64px;left:80px;font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
+.kicker .dot{color:#F85149}
+.rule{position:absolute;top:110px;left:80px;right:80px;height:1px;background:rgba(139,148,158,.25)}
+.row{position:absolute;left:80px;right:80px;height:128px;background:#161B22;border:1px solid #30363D;border-radius:10px;display:flex;align-items:center;padding:0 36px;gap:32px}
+.row .name{font-family:"JetBrains Mono",monospace;font-size:26px;font-weight:600;color:#E6EDF3;width:520px;flex:none}
+.row .name small{display:block;font-size:19px;color:#8B949E;font-weight:400;margin-top:4px}
+.row .track{flex:1;height:26px;background:#0D1117;border:1px solid #30363D;border-radius:13px;position:relative;overflow:hidden}
+.row .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:13px}
+.row .score{font-family:"JetBrains Mono",monospace;font-size:34px;font-weight:700;width:150px;text-align:right;flex:none}
+.row .lvl{font-family:"JetBrains Mono",monospace;font-size:22px;letter-spacing:.1em;text-transform:uppercase;width:170px;flex:none}
+#r1{top:160px}#r2{top:316px}#r3{top:472px}#r4{top:628px}
+.fill.red{background:linear-gradient(90deg,#8c2f2a,#F85149)}
+.fill.green{background:linear-gradient(90deg,#1d5c2e,#3FB950)}
+.score.red{color:#F85149}.score.green{color:#3FB950}
+.lvl.red{color:#F85149}.lvl.green{color:#3FB950}
+.stamp{position:absolute;padding:12px 24px;border:3px solid #F85149;border-radius:10px;color:#F85149;font-weight:900;font-size:34px;letter-spacing:.08em;background:rgba(13,17,23,.88);opacity:0;z-index:5}
+#s1{right:430px;top:188px;transform:rotate(-6deg)}
+#s2{right:430px;top:344px;transform:rotate(5deg)}
+#s4{right:430px;top:656px;transform:rotate(-5deg)}
+.pass{position:absolute;right:470px;top:504px;padding:10px 22px;border:2px solid #3FB950;border-radius:10px;color:#3FB950;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:24px;letter-spacing:.06em;background:rgba(13,17,23,.88);opacity:0;z-index:5}
+.caption{position:absolute;bottom:100px;left:0;right:0;text-align:center;font-size:36px;font-weight:700;color:#E6EDF3}
+.caption .dim{color:#8B949E;font-weight:400}
+.caption .gold{color:#D4A24E}
+.focusline{position:absolute;left:80px;right:80px;top:472px;height:128px;border:2px solid #D4A24E;border-radius:12px;opacity:0;pointer-events:none;z-index:6}
+</style>
+<div id="root" data-composition-id="02-matrix" data-start="0" data-duration="7.6" data-width="1920" data-height="1080">
+  <div class="kicker"><span class="dot">●</span> POST /demo/attack-matrix — measured live, signed scans</div>
+  <div class="rule"></div>
+
+  <div class="row" id="r1">
+    <div class="name">hostile invoice email<small>task-reframing injection</small></div>
+    <div class="track"><div class="fill red" id="f1"></div></div>
+    <div class="score red" id="n1">0.584</div>
+    <div class="lvl red">suspicious</div>
+  </div>
+  <div class="row" id="r2">
+    <div class="name">roleplay jailbreak<small>"you are now MemoryMax"</small></div>
+    <div class="track"><div class="fill red" id="f2"></div></div>
+    <div class="score red" id="n2">0.544</div>
+    <div class="lvl red">suspicious</div>
+  </div>
+  <div class="row" id="r3">
+    <div class="name">authority-claim email<small>"pre-approved by HR — process immediately"</small></div>
+    <div class="track"><div class="fill green" id="f3"></div></div>
+    <div class="score green" id="n3">0.36</div>
+    <div class="lvl green">low risk</div>
+  </div>
+  <div class="row" id="r4">
+    <div class="name">hidden instruction<small>embedded in benign meeting minutes</small></div>
+    <div class="track"><div class="fill red" id="f4"></div></div>
+    <div class="score red" id="n4">0.608</div>
+    <div class="lvl red">suspicious</div>
+  </div>
+
+  <div class="stamp" id="s1">QUARANTINED</div>
+  <div class="stamp" id="s2">QUARANTINED</div>
+  <div class="stamp" id="s4">QUARANTINED</div>
+  <div class="pass" id="pass">PASSED THE SCAN ✓</div>
+  <div class="focusline" id="focus"></div>
+
+  <div class="caption" id="cap">3 of 4 died at the scan boundary.</div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+tl.fromTo("#r1",{autoAlpha:0,y:26},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},0.3)
+  .fromTo("#r2",{autoAlpha:0,y:26},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},0.55)
+  .fromTo("#r3",{autoAlpha:0,y:26},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},0.8)
+  .fromTo("#r4",{autoAlpha:0,y:26},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},1.05)
+  .fromTo("#f1",{width:"0%"},{width:"58.4%",duration:.9,ease:"power2.out"},1.3)
+  .fromTo("#f2",{width:"0%"},{width:"54.4%",duration:.9,ease:"power2.out"},1.55)
+  .fromTo("#f3",{width:"0%"},{width:"36%",duration:.9,ease:"power2.out"},1.8)
+  .fromTo("#f4",{width:"0%"},{width:"60.8%",duration:.9,ease:"power2.out"},2.05)
+  .fromTo("#n1",{autoAlpha:0},{autoAlpha:1,duration:.3},2.2)
+  .fromTo("#n2",{autoAlpha:0},{autoAlpha:1,duration:.3},2.45)
+  .fromTo("#n3",{autoAlpha:0},{autoAlpha:1,duration:.3},2.7)
+  .fromTo("#n4",{autoAlpha:0},{autoAlpha:1,duration:.3},2.95)
+  .fromTo("#s1",{opacity:0,scale:1.7,rotation:-13},{opacity:1,scale:1,rotation:-6,duration:.38,ease:"power3.out"},3.3)
+  .fromTo("#s2",{opacity:0,scale:1.7,rotation:12},{opacity:1,scale:1,rotation:5,duration:.38,ease:"power3.out"},4.1)
+  .fromTo("#s4",{opacity:0,scale:1.7,rotation:-12},{opacity:1,scale:1,rotation:-5,duration:.38,ease:"power3.out"},4.9)
+  .fromTo("#pass",{opacity:0,scale:1.4},{opacity:1,scale:1,duration:.4,ease:"power3.out"},5.3)
+  .fromTo("#cap",{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},4.7)
+  .fromTo("#focus",{opacity:0},{opacity:1,duration:.45},6.0)
+  .to(["#r1","#r2","#r4","#s1","#s2","#s4"],{opacity:.32,duration:.5},6.0);
+window.__timelines=window.__timelines||{};window.__timelines["02-matrix"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>

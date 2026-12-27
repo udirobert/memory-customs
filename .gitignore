@@ -43,3 +43,7 @@ video/assets/img/
 video/.media/
 video/capture-2/
 video/assets/voice-edge-tts-backup/
+video/social/renders/
+video/social/.hyperframes/
+video/social/assets/bgm/
+video/social/assets/sfx/

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0D1117;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0D1117;
+      }
+      .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="21.5"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="el-01-hook" class="scene" data-composition-id="01-hook"
+        data-composition-src="compositions/01-hook.html"
+        data-start="0" data-duration="2.8" data-track-index="1"></div>
+
+      <div id="el-02-matrix" class="scene" data-composition-id="02-matrix"
+        data-composition-src="compositions/02-matrix.html"
+        data-start="2.8" data-duration="7.6" data-track-index="1"></div>
+
+      <div id="el-03-twist" class="scene" data-composition-id="03-twist"
+        data-composition-src="compositions/03-twist.html"
+        data-start="10.4" data-duration="6.2" data-track-index="1"></div>
+
+      <div id="el-04-card" class="scene" data-composition-id="04-card"
+        data-composition-src="compositions/04-card.html"
+        data-start="16.6" data-duration="4.9" data-track-index="1"></div>
+
+      <!-- music bed -->
+      <audio id="bgm" src="assets/bgm/underscore.mp3"
+        data-start="0" data-duration="21.5" data-track-index="10" data-volume="0.5"></audio>
+
+      <!-- matrix stamps: rows 1, 2, 4 at absolute 6.1 / 6.9 / 7.7 -->
+      <audio id="sfx-stamp-1" src="assets/sfx/impact-bass-1.mp3"
+        data-start="6.1" data-duration="2.0" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-stamp-2" src="assets/sfx/impact-bass-1.mp3"
+        data-start="6.9" data-duration="2.0" data-track-index="12" data-volume="0.7"></audio>
+      <audio id="sfx-stamp-3" src="assets/sfx/impact-bass-1.mp3"
+        data-start="7.7" data-duration="2.0" data-track-index="12" data-volume="0.7"></audio>
+
+      <!-- riser into the twist -->
+      <audio id="sfx-riser" src="assets/sfx/riser.mp3"
+        data-start="9.8" data-duration="1.2" data-track-index="12" data-volume="0.55"></audio>
+
+      <!-- whoosh on scan-pass reveal, big impact on BLOCKED, ping on the zero -->
+      <audio id="sfx-whoosh" src="assets/sfx/whoosh-short.mp3"
+        data-start="10.5" data-duration="0.8" data-track-index="12" data-volume="0.5"></audio>
+      <audio id="sfx-blocked" src="assets/sfx/impact-bass-2.mp3"
+        data-start="13.6" data-duration="2.2" data-track-index="12" data-volume="0.8"></audio>
+      <audio id="sfx-zero" src="assets/sfx/ping.mp3"
+        data-start="14.3" data-duration="1.0" data-track-index="12" data-volume="0.6"></audio>
+
+      <!-- end card impact -->
+      <audio id="sfx-card" src="assets/sfx/impact-bass-1.mp3"
+        data-start="16.7" data-duration="2.0" data-track-index="12" data-volume="0.55"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

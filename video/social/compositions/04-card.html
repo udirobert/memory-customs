@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.big{position:absolute;top:250px;left:0;right:0;text-align:center;font-weight:900;font-size:96px;letter-spacing:-.025em;line-height:1.14}
+.big .gold{color:#D4A24E}
+.big .dim{color:#8B949E}
+.meta{position:absolute;top:600px;left:0;right:0;text-align:center;font-family:"JetBrains Mono",monospace;font-size:28px;line-height:1.9;color:#8B949E}
+.meta b{color:#E6EDF3;font-weight:600}
+.meta .accent{color:#D4A24E}
+.rule{position:absolute;left:760px;right:760px;top:560px;height:2px;background:#30363D}
+.foot{position:absolute;bottom:110px;left:0;right:0;text-align:center;font-family:"JetBrains Mono",monospace;font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:#8B949E}
+</style>
+<div id="root" data-composition-id="04-card" data-start="0" data-duration="4.9" data-width="1920" data-height="1080">
+  <div class="big" id="big">Scanning is <span class="dim">one layer</span>.<br/>Governance is <span class="gold">the guarantee</span>.</div>
+  <div class="rule"></div>
+  <div class="meta" id="m1"><b>memory-customs</b> — memory governance, live on Fly Sprites</div>
+  <div class="meta" id="m2" style="top:654px">scan layer: <span class="accent">Elcaro</span> · re-run it: <b>POST /demo/attack-matrix</b></div>
+  <div class="meta" id="m3" style="top:708px"><b>github.com/udirobert/memory-customs</b></div>
+  <div class="foot" id="foot">every attack above really ran · signed scans · zero memory writes without owner approval</div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+tl.fromTo("#big",{autoAlpha:0,y:26},{autoAlpha:1,y:0,duration:.55,ease:"power3.out"},0.1)
+  .fromTo("#m1",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},0.55)
+  .fromTo("#m2",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},1.1)
+  .fromTo("#m3",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},1.6)
+  .fromTo("#foot",{autoAlpha:0},{autoAlpha:1,duration:.5},1.0);
+window.__timelines=window.__timelines||{};window.__timelines["04-card"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>

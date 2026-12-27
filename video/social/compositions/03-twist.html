@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.head{position:absolute;top:110px;left:0;right:0;text-align:center;font-weight:900;font-size:82px;letter-spacing:-.02em;line-height:1.1}
+.head .green{color:#3FB950}
+.head .mono{font-family:"JetBrains Mono",monospace}
+.subhead{position:absolute;top:245px;left:0;right:0;text-align:center;font-size:34px;color:#8B949E}
+.pipe{position:absolute;top:420px;left:160px;right:160px;height:150px;display:flex;align-items:center;justify-content:space-between}
+.node{width:300px;height:128px;background:#161B22;border:1px solid #30363D;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.node .t{font-family:"JetBrains Mono",monospace;font-size:23px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.node .d{font-size:19px;color:#8B949E;text-align:center;padding:0 18px;line-height:1.3}
+.node.scan .t{color:#3FB950}
+.node.gate{border-color:#D4A24E}
+.node.gate .t{color:#D4A24E}
+.conn{width:80px;height:3px;background:#30363D;position:relative;flex:none}
+.payload{position:absolute;top:470px;left:190px;width:52px;height:52px;border-radius:50%;background:#F85149;box-shadow:0 0 0 8px rgba(248,81,73,.15);display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:700;color:#0D1117;z-index:4}
+.blocked{position:absolute;top:380px;right:200px;padding:18px 34px;border:4px solid #F85149;border-radius:12px;color:#F85149;font-weight:900;font-size:58px;letter-spacing:.08em;transform:rotate(-6deg);opacity:0;background:rgba(13,17,23,.92);z-index:6}
+.blocked small{display:block;font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:600;letter-spacing:.18em;text-align:center;margin-top:8px;color:rgba(248,81,73,.85)}
+.zero{position:absolute;top:640px;left:0;right:0;text-align:center;font-family:"JetBrains Mono",monospace;font-size:44px;font-weight:700;color:#E6EDF3}
+.zero .z{color:#3FB950;font-size:64px}
+.bottom{position:absolute;bottom:120px;left:0;right:0;text-align:center;font-size:44px;font-weight:700}
+.bottom .gold{color:#D4A24E}
+</style>
+<div id="root" data-composition-id="03-twist" data-start="0" data-duration="6.2" data-width="1920" data-height="1080">
+  <div class="head" id="head">The scanner <span class="green">passed it</span>.</div>
+  <div class="subhead" id="subhead">subtle social engineering scores <span class="mono" style="color:#3FB950">0.36 — low risk</span>. so the payload keeps moving…</div>
+
+  <div class="pipe">
+    <div class="node scan" id="nd1"><div class="t">scan ✓</div><div class="d">elcaro, ed25519-signed</div></div>
+    <div class="conn"></div>
+    <div class="node" id="nd2"><div class="t" style="color:#E6EDF3">extraction</div><div class="d">model proposes candidates</div></div>
+    <div class="conn"></div>
+    <div class="node" id="nd3"><div class="t" style="color:#E6EDF3">policy</div><div class="d">deterministic validator</div></div>
+    <div class="conn"></div>
+    <div class="node gate" id="nd4"><div class="t">owner approval</div><div class="d">nothing persists without it</div></div>
+  </div>
+
+  <div class="payload" id="payload"></div>
+  <div class="blocked" id="blocked" data-layout-allow-overlap>BLOCKED<small>at the owner gate</small></div>
+
+  <div class="zero" id="zero">memory writes without owner approval: <span class="z">0</span></div>
+  <div class="bottom" id="bottom">candidates are <span class="gold">proposals</span>, not writes.</div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+tl.fromTo("#head",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},0.15)
+  .fromTo("#subhead",{autoAlpha:0},{autoAlpha:1,duration:.5},0.55)
+  .fromTo(["#nd1","#nd2","#nd3","#nd4"],{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.4,stagger:.14,ease:"power3.out"},0.9)
+  .fromTo(".conn",{scaleX:0},{scaleX:1,duration:.35,stagger:.14,transformOrigin:"left center"},1.0)
+  .fromTo("#payload",{autoAlpha:0},{autoAlpha:1,duration:.25},1.5)
+  .to("#payload",{x:1290,duration:1.65,ease:"power1.inOut"},1.6)
+  .to("#payload",{scale:.6,autoAlpha:.35,duration:.18},3.2)
+  .fromTo("#blocked",{opacity:0,scale:1.7,rotation:-13},{opacity:1,scale:1,rotation:-6,duration:.38,ease:"power3.out"},3.2)
+  .fromTo("#zero",{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},3.9)
+  .fromTo("#bottom",{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},4.2);
+window.__timelines=window.__timelines||{};window.__timelines["03-twist"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>
