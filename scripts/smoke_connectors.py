@@ -19,7 +19,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from memory_customs import box_export, deepgram, gateway, pinecone_index  # noqa: E402
+from memory_customs import (  # noqa: E402
+    box_export,
+    deepgram,
+    fireworks,
+    gateway,
+    pinecone_index,
+)
 
 
 def _redact(text: str) -> str:
@@ -135,6 +141,16 @@ def main() -> int:
             )
 
         report["probes"].append(probe("deepgram:transcribe", _dg))
+    if "fireworks" in live:
+        report["probes"].append(
+            probe(
+                "fireworks:chat",
+                lambda: fireworks.chat(
+                    [{"role": "user", "content": "Reply with the single word: ok"}],
+                    max_tokens=300,
+                ),
+            )
+        )
     if "box" in live:
         report["probes"].append(
             probe(

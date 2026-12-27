@@ -47,8 +47,15 @@
 - Gateway base URLs are per-connection secrets-free prefixes under
   `https://api.sprites.dev/v1/gateway/<provider>/<token>` — discovered at
   runtime via `/v1/gateway/list`, never committed.
-- Still `available` but not connected: box (OAuth), fireworks/openai/
-  anthropic/gemini (model providers — LLM extraction pending).
+- **Fireworks** (connected via dashboard API key → dedicated `memory-customs-sprite`
+  service account, Inference-user role): `POST /inference/v1/chat/completions`
+  through the gateway. Powers `LLMExtractor` — model
+  `accounts/fireworks/models/deepseek-v4p1-flash-1214` (env `MC_LLM_MODEL`).
+  Verified live: 5-candidate extraction with verbatim evidence spans,
+  `extraction.completed {"engine":"llm"}` ledger event; heuristic fallback on
+  any connector/model/parse failure. Smoke: `fireworks:chat` → `ok`.
+- Gateway flakiness applies to all providers: client retries on 502.
+- Still `available` but not connected: box (OAuth), openai/anthropic/gemini.
 
 ## Connector notes
 

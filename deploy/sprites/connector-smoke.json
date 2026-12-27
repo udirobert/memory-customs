@@ -1,10 +1,15 @@
 {
-  "generated_at": "2026-12-27T02:41:30Z",
+  "generated_at": "2026-12-27T02:51:05Z",
   "inside_sprite": true,
   "live_connections": [
     {
       "provider": "deepgram",
       "base": "https://api.sprites.dev/v1/gateway/deepgram/<redacted>",
+      "scopes": null
+    },
+    {
+      "provider": "fireworks",
+      "base": "https://api.sprites.dev/v1/gateway/fireworks/<redacted>",
       "scopes": null
     },
     {
@@ -155,7 +160,7 @@
     {
       "connector": "gateway-discovery",
       "ok": true,
-      "detail": "2 live, 136 available",
+      "detail": "3 live, 136 available",
       "elapsed_ms": 0
     },
     {
@@ -174,13 +179,13 @@
       "connector": "connector:deepgram",
       "ok": true,
       "detail": "live base=https://api.sprites.dev/v1/gateway/deepgram/<redacted>",
-      "elapsed_ms": 160
+      "elapsed_ms": 142
     },
     {
       "connector": "connector:fireworks",
       "ok": true,
-      "detail": "not connected (available=True)",
-      "elapsed_ms": 0
+      "detail": "live base=https://api.sprites.dev/v1/gateway/fireworks/<redacted>",
+      "elapsed_ms": 332
     },
     {
       "connector": "connector:openai",
@@ -192,37 +197,43 @@
       "connector": "connector:pinecone",
       "ok": true,
       "detail": "live base=https://api.sprites.dev/v1/gateway/pinecone/<redacted>",
-      "elapsed_ms": 368
+      "elapsed_ms": 258
     },
     {
       "connector": "pinecone:upsert",
       "ok": true,
       "detail": "True",
-      "elapsed_ms": 625
+      "elapsed_ms": 776
     },
     {
       "connector": "pinecone:query",
       "ok": true,
-      "detail": "[{'id': 'mem_smoke', 'score': 0.8963552117347717, 'metadata': {'memory_id': 'mem_smoke', 'claim': 'smoke test memory', 'kind': 'fact', 'namespace': 'demo'}}]",
-      "elapsed_ms": 710
+      "detail": "[{'id': 'mem_smoke', 'score': 0.8965296745300293, 'metadata': {'memory_id': 'mem_smoke', 'claim': 'smoke test memory', 'kind': 'fact', 'namespace': 'demo'}}]",
+      "elapsed_ms": 599
     },
     {
       "connector": "pinecone:semantic-paraphrase",
       "ok": true,
       "detail": "[{'id': 'mem_smoke', 'score': 0.8113206624984741, 'metadata': {'memory_id': 'mem_smoke', 'claim': 'smoke test memory', 'kind': 'fact', 'namespace': 'demo'}}]",
-      "elapsed_ms": 517
+      "elapsed_ms": 657
     },
     {
       "connector": "pinecone:delete",
       "ok": true,
       "detail": "True",
-      "elapsed_ms": 535
+      "elapsed_ms": 491
     },
     {
       "connector": "deepgram:transcribe",
       "ok": true,
       "detail": "'Please remember that Dana prefers concise Friday updates.' conf=1.0 dur=3.5410626s entities=1 utterances=1",
-      "elapsed_ms": 1216
+      "elapsed_ms": 229
+    },
+    {
+      "connector": "fireworks:chat",
+      "ok": true,
+      "detail": "ok",
+      "elapsed_ms": 810
     }
   ]
 }

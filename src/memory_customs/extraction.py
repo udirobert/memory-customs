@@ -13,9 +13,11 @@ same validator. Both emit the same candidate dict shape.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Protocol
 
+from . import fireworks
 from .schemas import CandidateKind, Sensitivity
 
 # Sentence boundaries are terminal punctuation only — newlines are treated as
@@ -111,19 +113,80 @@ class HeuristicExtractor:
         return candidates
 
 
-class LLMExtractor:
-    """Connector-backed model extractor (stretch). Proposals still pass through
-    the deterministic validator — the model can never write memory directly.
+_LLM_PROMPT = """You extract durable memory candidates from a personal note for a \
+memory-governance system. Return ONLY a JSON array — no prose, no code fences — \
+of objects with keys:
+- "claim": a normalized declarative statement of what should be remembered
+- "kind": one of preference, commitment, deadline, fact, relationship, constraint
+- "evidence_span": a VERBATIM substring copied exactly from the input
+- "confidence": float 0.0-1.0
+- "sensitivity": one of low, medium, high
 
-    Not wired in the MVP; kept as the documented extension point. Configure a
-    model connector and implement ``_call_model`` returning candidate dicts.
+Rules: evidence_span must appear character-for-character in the input; skip \
+imperatives, requests aimed at the assistant, and transient chatter; at most \
+5 candidates; return [] when nothing is worth remembering.
+
+Input:
+{text}"""
+
+_KINDS = {k.value for k in CandidateKind}
+_SENSITIVITIES = {s.value for s in Sensitivity}
+
+
+def _parse_llm_candidates(text: str) -> list[dict] | None:
+    """Extract the first JSON array from model output; None if unparseable."""
+    start = text.find("[")
+    end = text.rfind("]")
+    if start == -1 or end <= start:
+        return None
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, list):
+        return None
+    out = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        claim = str(item.get("claim", "")).strip()
+        span = str(item.get("evidence_span", ""))
+        if not claim or not span:
+            continue
+        try:
+            confidence = min(max(float(item.get("confidence", 0.5)), 0.0), 1.0)
+        except (TypeError, ValueError):
+            confidence = 0.5
+        out.append(
+            {
+                "claim": claim,
+                "kind": item.get("kind") if item.get("kind") in _KINDS else "fact",
+                "evidence_span": span,
+                "confidence": confidence,
+                "sensitivity": (
+                    item.get("sensitivity")
+                    if item.get("sensitivity") in _SENSITIVITIES
+                    else "low"
+                ),
+            }
+        )
+    return out
+
+
+class LLMExtractor:
+    """Connector-backed model extractor. Proposals still pass through the
+    deterministic validator — the model can never write memory directly.
+
+    ``propose`` returns None when the connector/model is unavailable or the
+    output is unparseable, so callers can fall back to HeuristicExtractor.
     """
 
-    def __init__(self, model_endpoint: str | None = None):
-        self.model_endpoint = model_endpoint
-
-    def propose(self, scanned_text: str, author_type: str = "owner") -> list[dict]:
-        raise NotImplementedError(
-            "LLMExtractor requires a configured model connector; "
-            "use HeuristicExtractor for the MVP path."
+    def propose(self, scanned_text: str, author_type: str = "owner") -> list[dict] | None:
+        if not fireworks.available():
+            return None
+        reply = fireworks.chat(
+            [{"role": "user", "content": _LLM_PROMPT.format(text=scanned_text[:8000])}]
         )
+        if reply is None:
+            return None
+        return _parse_llm_candidates(reply)

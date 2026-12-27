@@ -15,9 +15,17 @@ from fastapi import FastAPI, Header, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
-from . import automation, box_export, deepgram, memory_query, pinecone_index, policy
+from . import (
+    automation,
+    box_export,
+    deepgram,
+    fireworks,
+    memory_query,
+    pinecone_index,
+    policy,
+)
 from .config import Settings
-from .extraction import HeuristicExtractor
+from .extraction import HeuristicExtractor, LLMExtractor
 from .scanner import ElcaroScanner, Scanner, ScanVerdict
 from .schemas import (
     CandidateOut,
@@ -45,7 +53,29 @@ def create_app(
         settings.elcaro_base_url, settings.elcaro_timeout_s
     )
     store = store or Store(settings.db_path)
-    extractor = HeuristicExtractor()
+
+    class _Extractor:
+        """LLM proposals first (connector-backed); heuristic fallback on any
+        connector/model/parse failure so intake never silently produces
+        nothing."""
+
+        def __init__(self) -> None:
+            self.llm = LLMExtractor()
+            self.fallback = HeuristicExtractor()
+            self.engine = "heuristic"
+
+        def propose(self, scanned_text: str, author_type: str = "owner") -> list[dict]:
+            self.engine = "heuristic"
+            try:
+                out = self.llm.propose(scanned_text, author_type)
+            except Exception:
+                out = None
+            if out is not None:
+                self.engine = "llm"
+                return out
+            return self.fallback.propose(scanned_text, author_type)
+
+    extractor = _Extractor()
 
     app = FastAPI(title="Memory Customs", version="0.1.0")
     app.state.settings = settings
@@ -171,7 +201,11 @@ def create_app(
         # input, so validation and extraction agree on one representation.
         safe_text = verdict.safe_content or content
         store.set_input_status(input_id, "scanned")
-        for proposal in extractor.propose(safe_text, author_type):
+        proposals = extractor.propose(safe_text, author_type)
+        store.event("extraction.completed", input_id, {
+            "engine": extractor.engine, "proposals": len(proposals),
+        })
+        for proposal in proposals:
             ok, reasons = policy.validate_candidate(
                 claim=proposal["claim"],
                 evidence_span=proposal["evidence_span"],
@@ -233,6 +267,7 @@ def create_app(
             "pinecone": pinecone_index.available(),
             "box": box_export.available(),
             "deepgram": deepgram.provider_base("deepgram") is not None,
+            "fireworks": fireworks.available(),
             "sprite": __import__("memory_customs.gateway", fromlist=["is_sprite"]).is_sprite(),
         }
 
@@ -254,6 +289,7 @@ def create_app(
                     "pinecone": pinecone_index.available(),
                     "box": box_export.available(),
                     "deepgram": deepgram.provider_base("deepgram") is not None,
+                    "fireworks": fireworks.available(),
                 },
             },
         )
