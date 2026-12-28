@@ -312,6 +312,15 @@ def create_app(
     def og_image():
         return FileResponse(STATIC / "og.png", media_type="image/png")
 
+    @app.get("/static/{name}", include_in_schema=False)
+    def static_file(name: str):
+        if "/" in name or ".." in name:
+            raise HTTPException(404)
+        target = STATIC / name
+        if not target.exists():
+            raise HTTPException(404)
+        return FileResponse(target)
+
     @app.get("/", response_class=HTMLResponse)
     def control_room(request: Request):
         namespace = request.query_params.get("namespace") or None
