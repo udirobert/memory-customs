@@ -82,3 +82,15 @@ def test_third_party_remember_directive_rejected():
 def test_subject_key_person_first():
     assert policy.subject_key("Dana prefers concise Friday updates") == "dana"
     assert policy.subject_key("The deploy freeze starts Monday") == "deploy"
+
+
+def test_aspect_tokens_exclude_predicates():
+    aspects = policy.aspect_tokens("Dana prefers concise Friday updates")
+    assert "prefers" not in aspects
+    assert "concise" in aspects and "friday" in aspects
+
+
+def test_has_supersession_cue():
+    assert policy.has_supersession_cue("Dana now wants a weekly recap instead")
+    assert policy.has_supersession_cue("Priya no longer works Mondays")
+    assert not policy.has_supersession_cue("Dana's manager is Priya")

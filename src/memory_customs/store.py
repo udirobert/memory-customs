@@ -403,11 +403,22 @@ class Store:
             "AND superseded_by IS NULL",
             (namespace, subject_key),
         ).fetchall()
-        return [
-            self._memory_dict(r)
-            for r in rows
-            if _normalize_claim(r["claim"]) != _normalize_claim(claim)
-        ]
+        # Same subject alone is not a contradiction: "Dana's manager is Priya"
+        # does not conflict with "Dana prefers concise Friday updates". Require
+        # a shared aspect token beyond the subject — changed claims about the
+        # same aspect are what deserve review. Exact restatements never do.
+        from .policy import aspect_tokens, has_supersession_cue
+
+        new_aspects = aspect_tokens(claim) - {subject_key}
+        cue = has_supersession_cue(claim)
+        out = []
+        for r in rows:
+            if _normalize_claim(r["claim"]) == _normalize_claim(claim):
+                continue
+            overlap = (aspect_tokens(r["claim"]) - {subject_key}) & new_aspects
+            if overlap or cue:
+                out.append(self._memory_dict(r))
+        return out
 
     # ── owner sessions (WorkOS AuthKit) ──────────────────────────────────
 
@@ -458,4 +469,5 @@ class Store:
 
 
 def _normalize_claim(claim: str) -> str:
-    return " ".join(claim.lower().split())
+    import re as _re
+    return " ".join(_re.sub(r"[^\w\s]", "", claim.lower()).split())

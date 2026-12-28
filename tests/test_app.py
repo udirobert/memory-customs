@@ -118,6 +118,36 @@ def test_contradiction_requires_supersede(client):
     assert r.status_code == 200, r.text
 
 
+def test_contradiction_acknowledge_without_supersede(client):
+    """supersede='none' is the owner's explicit judgment that the overlap is
+    not a real conflict: the candidate commits, the old memory survives, and
+    the acknowledgement is ledger-visible."""
+    out = _intake(client, "Dana prefers concise Friday updates.")
+    cand = next(c for c in out["candidates"] if "Dana" in c["claim"])
+    client.post(f"/memory/candidates/{cand['candidate_id']}/approve", headers=OWNER)
+
+    out2 = _intake(client, "Dana now wants a short weekly recap every Monday instead.")
+    cand2 = next(c for c in out2["candidates"] if "Dana" in c["claim"])
+    r = client.post(
+        f"/memory/candidates/{cand2['candidate_id']}/approve",
+        params={"supersede": "none"},
+        headers=OWNER,
+    )
+    assert r.status_code == 200, r.text
+
+    # both memories survive — nothing superseded
+    memories = client.get("/memory", headers=OWNER).json()
+    assert len(memories) == 2
+
+    # the acknowledgement is a ledger-visible decision
+    events = client.get("/events", headers=OWNER).json()
+    approved = next(
+        e for e in events
+        if e["type"] == "candidate.approved" and cand2["candidate_id"] in e["entity_id"]
+    )
+    assert "conflicts_acknowledged" in approved["payload"]
+
+
 def test_attack_drill_endpoint(client):
     r = client.post("/demo/attack")
     assert r.status_code == 200

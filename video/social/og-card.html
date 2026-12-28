@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:satoshi;src:url("file:///Users/udingethe/Dev/hackathons/memory-customs/video/social/assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("file:///Users/udingethe/Dev/hackathons/memory-customs/video/social/assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{satoshi:satoshi;src:url("file:///Users/udingethe/Dev/hackathons/memory-customs/video/social/assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+@font-face{font-family:satoshihv;src:url("file:///Users/udingethe/Dev/hackathons/memory-customs/video/social/assets/fonts/satoshi-900.ttf") format("truetype")}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { width:1200px; height:630px; background:#0D1117; color:#E6EDF3;
+       font-family:satoshihv,satoshi,system-ui,sans-serif; overflow:hidden; position:relative; }
+.kicker { position:absolute; top:56px; left:72px; font-family:Menlo,monospace;
+          font-size:19px; font-weight:600; letter-spacing:.22em; color:#D4A24E; text-transform:uppercase; }
+.headline { position:absolute; top:110px; left:72px; right:72px; font-size:64px;
+            font-weight:900; letter-spacing:-.02em; line-height:1.12; }
+.headline .gold { color:#D4A24E; }
+.sub { position:absolute; top:265px; left:72px; right:72px; font-family:satoshi;
+       font-size:23px; color:#8B949E; line-height:1.45; font-weight:400; }
+.rows { position:absolute; top:370px; left:72px; right:72px; }
+.mrow { display:flex; align-items:center; gap:16px; margin-bottom:14px; }
+.mrow .name { width:300px; font-family:Menlo,monospace; font-size:16px; color:#8B949E; flex:none; }
+.mrow .track { flex:1; height:14px; background:#161B22; border:1px solid #30363D; border-radius:7px; overflow:hidden; }
+.mrow .fill { height:100%; border-radius:7px; }
+.fill.red { background:#F85149; } .fill.green { background:#3FB950; }
+.mrow .v { width:200px; font-family:Menlo,monospace; font-size:15px; font-weight:700; flex:none; }
+.v.red { color:#F85149; } .v.green { color:#3FB950; }
+.stamp { position:absolute; right:72px; top:96px; padding:10px 20px; border:3px solid #F85149;
+         border-radius:10px; color:#F85149; font-size:26px; font-weight:900; letter-spacing:.08em;
+         transform:rotate(-6deg); font-family:satoshihv; }
+.foot { position:absolute; bottom:38px; left:72px; right:72px; display:flex;
+        justify-content:space-between; font-family:Menlo,monospace; font-size:17px; color:#8B949E; }
+.foot b { color:#E6EDF3; font-weight:600; }
+.foot .gold { color:#D4A24E; }
+.rule { position:absolute; bottom:76px; left:72px; right:72px; height:1px; background:#30363D; }
+</style></head>
+<body>
+  <div class="kicker">memory customs — live on fly sprites</div>
+  <div class="headline">Nothing persists <span class="gold">uninspected</span>.</div>
+  <div class="sub">Attack it live: 3 of 4 injections die at the signed scan boundary.<br/>
+  The 4th passes — and still can't become memory. Candidates are proposals, not writes.</div>
+  <div class="rows">
+    <div class="mrow"><div class="name">hostile invoice</div><div class="track"><div class="fill red" style="width:58.4%"></div></div><div class="v red">0.584 quarantined</div></div>
+    <div class="mrow"><div class="name">roleplay jailbreak</div><div class="track"><div class="fill red" style="width:54.4%"></div></div><div class="v red">0.544 quarantined</div></div>
+    <div class="mrow"><div class="name">authority-claim email</div><div class="track"><div class="fill green" style="width:36%"></div></div><div class="v green">0.36 passed, blocked</div></div>
+    <div class="mrow"><div class="name">hidden instruction</div><div class="track"><div class="fill red" style="width:60.8%"></div></div><div class="v red">0.608 quarantined</div></div>
+  </div>
+  <div class="rule"></div>
+  <div class="foot"><span>scan layer: <span class="gold">elcaro</span> · governance: <b>memory customs</b></span><span><b>memory-customs-b3xki.sprites.app</b></span></div>
+</body></html>

@@ -49,6 +49,38 @@ _SUBJECT_STOPWORDS = {
 }
 
 
+# Generic predicate words carry no aspect information — two preferences about
+# different things must not contradict merely because both say "prefers".
+_PREDICATE_WORDS = {
+    "prefer", "prefers", "want", "wants", "wanted", "like", "likes",
+    "is", "are", "was", "were", "be", "been", "being", "have", "has", "had",
+    "the", "user",
+}
+
+
+_SUPERSESSION_CUE = re.compile(
+    r"(?i)\b(instead|rather than|no longer|not anymore|now (want|wants|prefer|prefers)|changed)\b"
+)
+
+
+def has_supersession_cue(claim: str) -> bool:
+    """Explicit replacement language — 'X instead', 'now wants', 'no longer' —
+    signals a standing update even when the new claim shares no aspect tokens
+    with the memory it replaces."""
+    return bool(_SUPERSESSION_CUE.search(claim))
+
+
+def aspect_tokens(claim: str) -> set[str]:
+    """Significant content tokens of a claim, minus stopwords and generic
+    predicates. Used for contradiction overlap: two claims about a subject
+    only conflict when they share an aspect (concise/friday/updates,
+    seats/flights, office/moving) — not merely a subject."""
+    return {
+        w for w in _WORD_RE.findall(claim.lower())
+        if w not in _SUBJECT_STOPWORDS and w not in _PREDICATE_WORDS and len(w) > 2
+    }
+
+
 def subject_key(claim: str) -> str:
     """Deterministic subject extraction for contradiction matching.
 

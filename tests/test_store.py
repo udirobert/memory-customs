@@ -52,7 +52,7 @@ def test_contradiction_detection(store):
         evidence_span="Dana prefers concise updates.",
         source_hash="sha256:x", scan_id=None, approved_by="owner",
     )
-    conflicts = store.find_contradictions("owner", "dana", "Dana wants weekly recaps now")
+    conflicts = store.find_contradictions("owner", "dana", "Dana now wants weekly recaps instead")
     assert len(conflicts) == 1
     # Same claim is not a contradiction.
     assert store.find_contradictions("owner", "dana",
@@ -74,3 +74,43 @@ def test_supersede_marks_old_memory(store):
     )
     assert store.get_memory(old)["superseded_by"] == new
     assert all(m["memory_id"] != old for m in store.active_memories("owner"))
+
+
+def _commit_dana_pref(store: Store, namespace="demo"):
+    cid = _add_candidate(store, claim="Dana prefers concise Friday updates", namespace=namespace)
+    store.commit_memory(
+        candidate_id=cid, namespace=namespace,
+        claim="Dana prefers concise Friday updates",
+        kind="preference", subject_key="dana",
+        evidence_span="Dana prefers concise Friday updates.",
+        source_hash="sha256:x", scan_id=None, approved_by="owner",
+    )
+
+
+def test_unrelated_same_subject_facts_do_not_contradict(store):
+    """The false-positive regression: 'Dana's manager is Priya' must not
+    contradict 'Dana prefers concise Friday updates' — shared subject alone
+    is not a conflict."""
+    _commit_dana_pref(store)
+    assert store.find_contradictions("demo", "dana", "Dana's manager is Priya") == []
+    # and a same-subject deadline about budget numbers is not either
+    assert store.find_contradictions(
+        "demo", "dana", "Dana wants budget numbers before Thursday"
+    ) == []
+
+
+def test_aspect_overlap_does_contradict(store):
+    _commit_dana_pref(store)
+    conflicts = store.find_contradictions(
+        "demo", "dana",
+        "Dana wants a short weekly recap instead of the concise Friday updates",
+    )
+    assert len(conflicts) == 1
+
+
+def test_supersession_cue_alone_contradicts(store):
+    _commit_dana_pref(store)
+    conflicts = store.find_contradictions(
+        "demo", "dana", "Dana now wants a short weekly recap every Monday instead.",
+    )
+    assert len(conflicts) == 1

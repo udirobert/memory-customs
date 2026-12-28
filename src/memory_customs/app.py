@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from . import (
@@ -302,11 +302,36 @@ def create_app(
             "sprite": __import__("memory_customs.gateway", fromlist=["is_sprite"]).is_sprite(),
         }
 
+    STATIC = Path(__file__).parent / "static"
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    def favicon():
+        return FileResponse(STATIC / "favicon.svg", media_type="image/svg+xml")
+
+    @app.get("/og.png", include_in_schema=False)
+    def og_image():
+        return FileResponse(STATIC / "og.png", media_type="image/png")
+
     @app.get("/", response_class=HTMLResponse)
     def control_room(request: Request):
         namespace = request.query_params.get("namespace") or None
         memories = [MemoryOut(**m) for m in store.active_memories(namespace)]
         pending = store.pending_candidates(namespace)
+        # Contradiction candidates carry their conflicting memory ids so the
+        # owner can adjudicate: supersede the old memory, or approve anyway.
+        from .policy import subject_key as _sk
+
+        for c in pending:
+            c["conflict_ids"] = (
+                [
+                    m["memory_id"]
+                    for m in store.find_contradictions(
+                        c["namespace"], _sk(c["claim"]), c["claim"]
+                    )
+                ]
+                if c["policy_state"] == "contradiction_review"
+                else []
+            )
         events = store.recent_events(50)
         return TEMPLATES.TemplateResponse(
             request,
@@ -421,7 +446,10 @@ def create_app(
             cand["namespace"], policy.subject_key(cand["claim"]), cand["claim"]
         )
         conflict_ids = [m["memory_id"] for m in conflicts]
-        if conflict_ids and supersede not in conflict_ids:
+        # supersede=<memory_id> replaces the conflicting memory; supersede="none"
+        # is the owner's explicit judgment that the overlap is not a real
+        # conflict — the acknowledgement is itself a ledger-visible decision.
+        if conflict_ids and supersede != "none" and supersede not in conflict_ids:
             raise HTTPException(
                 409,
                 {
@@ -429,6 +457,8 @@ def create_app(
                     "conflicts_with": conflict_ids,
                 },
             )
+        if supersede == "none":
+            supersede = None
 
         scan = store.latest_scan_for_input(cand["input_id"])
         memory_id = store.commit_memory(
@@ -445,7 +475,10 @@ def create_app(
             supersedes=supersede,
         )
         store.set_candidate_state(candidate_id, "approved")
-        store.event("candidate.approved", candidate_id, {"memory_id": memory_id})
+        detail = {"memory_id": memory_id}
+        if conflict_ids and not supersede:
+            detail["conflicts_acknowledged"] = conflict_ids
+        store.event("candidate.approved", candidate_id, detail)
 
         memory = store.get_memory(memory_id)
         receipts = []
