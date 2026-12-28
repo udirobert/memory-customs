@@ -21,16 +21,24 @@
 @font-face{font-family:satoshi;src:url("/static/satoshi-700.ttf") format("truetype");font-weight:700}
 @font-face{font-family:satoshi;src:url("/static/satoshi-900.ttf") format("truetype");font-weight:900}
 :root {
-  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --ink:#e6edf3; --dim:#8b949e;
-  --line:#30363d; --accent:#d4a24e; --pending:#d29922; --ok:#3fb950; --danger:#f85149;
+  --bg:#141210; --surface:#1d1a16; --surface2:#26221c; --ink:#ece5d8; --dim:#96907f;
+  --line:#37322a; --accent:#d4a24e; --pending:#d29922; --ok:#3fb950; --danger:#f85149;
 }
 * { box-sizing:border-box; margin:0; padding:0; }
 html { scroll-behavior:smooth; }
-body { background:var(--bg); color:var(--ink); font-family:satoshi,system-ui,-apple-system,sans-serif;
-       font-size:15px; line-height:1.55; }
+body { color:var(--ink); font-family:satoshi,system-ui,-apple-system,sans-serif;
+       font-size:15px; line-height:1.55;
+       background:
+         radial-gradient(ellipse 90% 46% at 50% 0%, rgba(212,162,78,.16), transparent 64%),
+         radial-gradient(ellipse 120% 90% at 50% 110%, rgba(30,22,12,.9), transparent 70%),
+         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.014' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.10 0 0 0 0 0.08 0 0 0 0 0.05 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23f)'/%3E%3C/svg%3E"),
+         linear-gradient(175deg, #181510, #12100c 55%, #0e0c09);
+       background-attachment:fixed; }
+body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:99;
+              background:radial-gradient(ellipse 105% 90% at 50% 45%, transparent 62%, rgba(0,0,0,.42) 100%); }
 
 /* ── material texture: grain over everything, paper documents on the desk ── */
-.grain { position:fixed; inset:0; z-index:100; pointer-events:none; opacity:.05;
+.grain { position:fixed; inset:0; z-index:100; pointer-events:none; opacity:.06;
          background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .desk { background:
   radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212,162,78,.07), transparent 60%),
@@ -115,6 +123,21 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
 .send:active { transform:translateY(2px); box-shadow:0 1px 0 #8a6a2e; }
 .classifier-note { color:var(--dim); font-size:12px; margin-top:12px;
                    font-family:ui-monospace,Menlo,monospace; }
+/* the guided loop — three steps that light up as you actually do them */
+.stepper { display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap;
+           margin:22px auto 4px; }
+.st { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:999px;
+      padding:6px 15px 6px 7px; font-size:12.5px; color:var(--dim); background:rgba(13,11,8,.5);
+      transition:all .4s; font-weight:700; }
+.st .stn { width:22px; height:22px; border-radius:50%; background:var(--surface2); color:var(--dim);
+           display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:900;
+           transition:all .4s; }
+.st.active { border-color:var(--accent); color:var(--accent); animation:pulse 1.6s ease-in-out infinite; }
+.st.active .stn { background:var(--accent); color:#14100a; }
+.st.done { border-color:var(--ok); color:var(--ok); animation:none; }
+.st.done .stn { background:var(--ok); color:#0d2013; }
+.starr { color:var(--line); font-size:13px; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(212,162,78,.35)} 50%{box-shadow:0 0 0 7px rgba(212,162,78,0)} }
 
 /* ── pipeline theater ─────────────────────────────────── */
 .theater { max-width:880px; margin:22px auto 0; background:var(--surface); border:1px solid var(--line);
@@ -181,8 +204,16 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
           overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; text-align:center; }
 
 /* ── memory + queue ───────────────────────────────────── */
-.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:36px; }
-@media (max-width:860px){ .grid2, .actions { grid-template-columns:1fr; } }
+.queuegrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr));
+              gap:4px 18px; margin-top:6px; align-items:start; }
+/* the filing tray — approved memory as a horizontal strip of stamped paper */
+.traywrap { margin-top:44px; position:relative; }
+.tray { display:flex; gap:16px; overflow-x:auto; padding:14px 4px 20px;
+        scroll-snap-type:x mandatory; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+.tray .card { flex:0 0 300px; scroll-snap-align:start; margin-bottom:0; }
+.trayfade { position:absolute; top:34px; right:0; bottom:0; width:90px; pointer-events:none;
+            background:linear-gradient(90deg, transparent, rgba(18,16,12,.92)); }
+@media (max-width:860px){ .actions { grid-template-columns:1fr; } }
 section h2 { font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
              color:var(--dim); margin-bottom:12px; font-family:ui-monospace,Menlo,monospace; }
 section h2 .count { color:var(--accent); }
@@ -306,10 +337,18 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
 <main>
 
   <div class="hero">
-    <div class="eyebrow">a personal agent with a border inside</div>
+    <div class="eyebrow">live demo — you are the owner here</div>
     <h2>Talk to the agent.<br>Nothing persists <span class="gold">uninspected.</span></h2>
-    <p class="sub">Tell it something to remember or ask it a question. Your words cross a real
-    border before they can become memory — and you are the border officer.</p>
+    <p class="sub">This agent remembers for you — but every memory must cross a border first,
+    and <b style="color:var(--ink)">you're the officer on duty</b>. Everything you do here is real.
+    Twenty seconds to see the whole point:</p>
+    <div class="stepper" id="stepper">
+      <div class="st" id="st1"><span class="stn">1</span>tell it something</div>
+      <div class="starr">→</div>
+      <div class="st" id="st2"><span class="stn">2</span>watch it cross the border</div>
+      <div class="starr">→</div>
+      <div class="st" id="st3"><span class="stn">3</span>stamp it yourself</div>
+    </div>
     <div class="pipe-strip">
       <span class="step"><b>scan</b> signed · ed25519</span><span class="arr">→</span>
       <span class="step"><b>extraction</b> model proposes</span><span class="arr">→</span>
@@ -386,25 +425,10 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
   </div>
   <div id="result"></div>
 
-  <div class="grid2">
-    <section id="committed">
-      <h2>Committed memory <span class="count">({{ memories|length }})</span></h2>
-      {% for m in memories %}
-      <div class="card">
-        <div class="claim">{{ m.claim }}</div>
-        <div class="meta">
-          <span class="badge b-approved">approved</span>
-          <span class="badge">{{ m.kind }}</span>
-          {{ m.approved_at[:10] }}
-        </div>
-        <div class="evidence">“{{ m.evidence_span }}” · <span class="mono">{{ m.source_hash[:18] }}…</span></div>
-      </div>
-      {% else %}<div class="empty">No committed memories yet — approve a candidate and watch one land here.</div>{% endfor %}
-    </section>
-
-    <section id="queue">
-      <h2>At the border — your review <span class="count">({{ pending|length }})</span></h2>
-      {% for c in pending %}
+  <section id="queue" style="margin-top:38px">
+    <h2>At the border — your review <span class="count">({{ pending|length }})</span></h2>
+    <div class="queuegrid">
+    {% for c in pending %}
       <div class="card" id="card-{{ c.candidate_id }}">
         <div class="claim">{{ c.claim }}</div>
         <div class="meta">
@@ -428,7 +452,29 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
         </div>
         {% endif %}
       </div>
-      {% else %}<div class="empty">The border is quiet — nothing awaiting review.</div>{% endfor %}
+    {% endfor %}
+    </div>
+    {% if not pending %}<div class="empty">The border is quiet — nothing awaiting review. Send the agent a note above and watch it arrive here.</div>{% endif %}
+  </section>
+
+  <div class="traywrap">
+    <section id="committed">
+      <h2>The filing tray — committed memory <span class="count">({{ memories|length }})</span></h2>
+      <div class="tray">
+      {% for m in memories %}
+        <div class="card">
+          <div class="claim">{{ m.claim }}</div>
+          <div class="meta">
+            <span class="badge b-approved">approved</span>
+            <span class="badge">{{ m.kind }}</span>
+            {{ m.approved_at[:10] }}
+          </div>
+          <div class="evidence">“{{ m.evidence_span }}” · <span class="mono">{{ m.source_hash[:14] }}…</span></div>
+        </div>
+      {% endfor %}
+      </div>
+      {% if not memories %}<div class="empty">Nothing filed yet — approve a candidate and watch the first stamped document land here.</div>{% endif %}
+      <div class="trayfade"></div>
     </section>
   </div>
 
@@ -504,6 +550,23 @@ function toggleSound(){
   sessionStorage.setItem('mc-snd', sndOn ? 'on' : 'off');
   paintSnd();
 
+/* guided loop progress — sessionStorage so reloads don't lose it */
+function paintSteps(){
+  const st = parseInt(sessionStorage.getItem('mc-step') || '1');
+  [1,2,3].forEach(n=>{
+    const el = document.getElementById('st'+n);
+    el.classList.toggle('done', n < st);
+    el.classList.toggle('active', n === st);
+    if(n < st) el.querySelector('.stn').textContent = '✓';
+    else el.querySelector('.stn').textContent = n;
+  });
+}
+function advanceStep(n){
+  const cur = parseInt(sessionStorage.getItem('mc-step') || '1');
+  if(n > cur){ sessionStorage.setItem('mc-step', String(Math.min(n,4))); paintSteps(); }
+}
+paintSteps();
+
 /* ticker: the border's running tape */
 (function(){
   const phrase = 'nothing persists uninspected';
@@ -523,6 +586,23 @@ function paintSnd(){
   b.textContent = sndOn ? '♪ sound on' : '♪ sound off';
 }
 paintSnd();
+
+/* guided loop progress — sessionStorage so reloads don't lose it */
+function paintSteps(){
+  const st = parseInt(sessionStorage.getItem('mc-step') || '1');
+  [1,2,3].forEach(n=>{
+    const el = document.getElementById('st'+n);
+    el.classList.toggle('done', n < st);
+    el.classList.toggle('active', n === st);
+    if(n < st) el.querySelector('.stn').textContent = '✓';
+    else el.querySelector('.stn').textContent = n;
+  });
+}
+function advanceStep(n){
+  const cur = parseInt(sessionStorage.getItem('mc-step') || '1');
+  if(n > cur){ sessionStorage.setItem('mc-step', String(Math.min(n,4))); paintSteps(); }
+}
+paintSteps();
 
 /* ticker: the border's running tape */
 (function(){
@@ -598,6 +678,7 @@ async function sendChat(){
   input.value = '';
   renderBubble('user', text);
   saveTranscript();
+  advanceStep(2);
   const thinking = document.createElement('div');
   thinking.className = 'bubble agent';
   thinking.textContent = '…';
@@ -712,6 +793,7 @@ async function runTheater(intake, isAttack){
       `<span class="gold">nothing is memory yet.</span> the rest of the crossing is yours ↓<br>` +
       `<a href="#queue">review at the border</a>`;
     injectCandidates(intake.candidates);
+    advanceStep(3);
   } else {
     document.getElementById('tverdict').innerHTML =
       `<span style="color:var(--dim);font-weight:400">crossing complete — policy stopped everything before your desk.</span>`;
@@ -730,12 +812,12 @@ function escapeHtml(t){
   d.textContent = t; return d.innerHTML;
 }
 function injectCandidates(candidates){
-  const queue = document.querySelector('#queue');
+  const queue = document.querySelector('#queue .queuegrid') || document.querySelector('#queue');
   if(!queue) return;
   const reviewable = (candidates||[]).filter(c =>
     c.policy_state === 'pending' || c.policy_state === 'contradiction_review');
   if(!reviewable.length) return;
-  queue.querySelector('.empty')?.remove();
+  document.querySelector('#queue .empty')?.remove();
   reviewable.forEach((c, i) => {
     if(document.getElementById('card-'+c.candidate_id)) return;
     const card = document.createElement('div');
@@ -801,6 +883,7 @@ function stampAndClose(id, action){
   thud(action==='reject' ? 52 : 66);
   setTimeout(()=>card.classList.add('done'), 500);
   setTimeout(()=>location.reload(), 1400);
+  advanceStep(4);
 }
 async function decide(id, action, supersede){
   const card = document.getElementById('card-'+id);
