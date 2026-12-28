@@ -24,3 +24,13 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
 - VO regenerated with Fish Audio "Adrian" voice (`bf322df2…`, model `s3-pro-free`) via `scripts/fish-tts.mjs` — word-level alignment from `/v1/tts/stream/with-timestamp` feeds `audio_meta.json` → `gen-captions.py` → `captions.html`.
 - Edge-tts originals kept locally at `video/assets/voice-edge-tts-backup/` (gitignored).
 - Render `video_2026-12-27_11-59-03.mp4`, −19.6 LUFS integrated.
+
+## v3 resubmission (2026-12-28)
+
+- Google Form submitted a third time ("Your response has been recorded") — supersedes earlier
+  entries. Updated to cover features added after the first submissions: the agent-chat surface
+  (deterministic routing, provenance-only answers) and the re-runnable attack matrix
+  (incl. the scanner-miss row). X post link updated to the attack-matrix post
+  https://x.com/trustfallxyz/status/2137272397405548978 (video attached, tags @flydotio + @openservai).
+- YouTube video description updated with the chat surface, attack matrix, and docs pointers;
+  verified persisted after reload.
