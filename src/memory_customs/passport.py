@@ -183,10 +183,44 @@ def issue_passport(
     return bundle
 
 
-def list_passports(store) -> list[dict]:
+def list_passports(store, public_url: str = "") -> list[dict]:
     now = _now()
     out = []
+    current_public: dict | None = None
     for record in store.list_passports():
+        status = _passport_status(record, now)
+        active_claims = 0
+        withheld_claims = record["claims_count"] if status != "active" else 0
+        if status == "active":
+            try:
+                bundle = json.loads(record["bundle"])
+            except Exception:
+                bundle = {}
+            if current_public is None:
+                current_public = public_key_info(store)
+            issuer = bundle.get("issuer") or {}
+            signature_valid = (
+                verify_bundle_signature(bundle, current_public["public_key"])
+                and bundle.get("passport_id") == record["passport_id"]
+                and issuer.get("key_id") == current_public["key_id"]
+                and issuer.get("public_key") == current_public["public_key"]
+                and hashlib.sha256(_canonical(bundle).encode()).hexdigest()
+                == record["bundle_hash"]
+            )
+            if not signature_valid:
+                status = "invalid"
+                withheld_claims = record["claims_count"]
+            else:
+                claims = (
+                    bundle.get("claims")
+                    if isinstance(bundle.get("claims"), list)
+                    else []
+                )
+                checks = _claim_checks(store, claims, public_url)
+                active_claims = sum(1 for c in checks if c["ok"])
+                withheld_claims = len(claims) - active_claims
+                if not all(c["ok"] for c in checks):
+                    status = "stale"
         out.append(
             {
                 "passport_id": record["passport_id"],
@@ -196,7 +230,9 @@ def list_passports(store) -> list[dict]:
                 "expires_at": record["expires_at"],
                 "revoked_at": record["revoked_at"],
                 "claims_count": record["claims_count"],
-                "status": _passport_status(record, now),
+                "active_claims": active_claims,
+                "withheld_claims": withheld_claims,
+                "status": status,
                 "verify_path": f"/passport/{record['passport_id']}",
             }
         )

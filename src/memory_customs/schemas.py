@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -169,7 +169,10 @@ class AgentProposeRequest(BaseModel):
 
 class AgentPreviewRequest(BaseModel):
     grant_id: str = Field(..., min_length=1, max_length=80)
-    question: str = Field(..., min_length=1, max_length=2_000)
+    action: Literal["recall", "propose", "verify", "forget"] = "recall"
+    question: str = Field(default="", max_length=2_000)
+    content: str = Field(default="", max_length=8_000)
+    memory_id: str | None = Field(default=None, max_length=120)
     limit: int = Field(default=5, ge=1, le=10)
 
 

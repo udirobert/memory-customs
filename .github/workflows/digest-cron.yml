@@ -12,10 +12,20 @@ jobs:
   digest:
     runs-on: ubuntu-latest
     steps:
-      - name: POST /automation/digest
+      - name: POST owner or public digest
+        env:
+          MC_OWNER_TOKEN: ${{ secrets.MC_OWNER_TOKEN }}
         run: |
-          curl -fsS -X POST \
-            "https://memory-customs-b3xki.sprites.app/automation/digest" \
-            -H "Content-Type: application/json" \
-            -d '{}' | tee digest-response.json
+          if [ -n "$MC_OWNER_TOKEN" ]; then
+            curl -fsS -X POST \
+              "https://memory-customs-b3xki.sprites.app/owner/notifications/digest" \
+              -H "Content-Type: application/json" \
+              -H "X-Owner-Token: $MC_OWNER_TOKEN" \
+              -d '{}' | tee digest-response.json
+          else
+            curl -fsS -X POST \
+              "https://memory-customs-b3xki.sprites.app/automation/digest" \
+              -H "Content-Type: application/json" \
+              -d '{}' | tee digest-response.json
+          fi
           python3 -c "import json; d=json.load(open('digest-response.json')); print('digest:', d)"

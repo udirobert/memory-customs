@@ -312,3 +312,263 @@ def test_passport_timeline_reports_issuance_forget_revoke_and_expiry(client, sto
     expired = client.get(f"/passport/{pid2}").json()
     assert expired["status"] == "expired"
     assert "expired" in [e["kind"] for e in expired["since_issuance"]["changes"]]
+
+
+def test_preview_actions_paused_mcp_and_revoked_or_expired_grants(client, store):
+    mid = _seed_owner_memory(client, "Dana prefers concise Friday updates.")
+    grant = _grant(client)
+    gid = grant["grant"]["grant_id"]
+    headers = _bearer(grant["token"])
+    log_before = len(client.get("/agent/access-log", headers=OWNER).json()["events"])
+    pending_before = len(client.get("/memory/pending", headers=OWNER).json()["candidates"])
+
+    proposed = client.post(
+        "/agent/preview",
+        json={"grant_id": gid, "action": "propose", "content": "Dana prefers tea."},
+        headers=OWNER,
+    )
+    assert proposed.status_code == 200, proposed.text
+    body = proposed.json()
+    assert body["allowed"] is True
+    assert body["approval_required"] is True
+    assert "Waiting for your stamp" in body["approval_step"]
+    assert body["would_write_receipt"]["action"] == "propose"
+    assert body["would_write_receipt"]["content_chars"] == len("Dana prefers tea.")
+    plan = {a["action"]: a for a in body["actions"]}
+    assert all(plan[a]["allowed"] for a in ("recall", "propose", "verify", "forget"))
+
+    verified = client.post(
+        "/agent/preview",
+        json={"grant_id": gid, "action": "verify", "memory_id": mid},
+        headers=OWNER,
+    ).json()
+    assert verified["allowed"] is True
+    assert verified["approval_required"] is False
+    assert verified["verification"]["memory_id"] == mid
+    assert verified["verification"]["verified"] is True
+    assert verified["verification"]["claim"] == "Dana prefers concise Friday updates"
+    assert verified["would_write_receipt"]["action"] == "verify"
+
+    forgotten = client.post(
+        "/agent/preview",
+        json={"grant_id": gid, "action": "forget", "memory_id": mid},
+        headers=OWNER,
+    ).json()
+    assert forgotten["allowed"] is True
+    assert forgotten["approval_required"] is True
+    assert "confirm" in forgotten["approval_step"].lower()
+    assert forgotten["target"]["memory_id"] == mid
+    assert forgotten["would_write_receipt"]["action"] == "forget_request"
+    assert any(
+        m["memory_id"] == mid for m in client.get("/memory", headers=OWNER).json()
+    )
+    assert len(client.get("/agent/access-log", headers=OWNER).json()["events"]) == log_before
+    assert (
+        len(client.get("/memory/pending", headers=OWNER).json()["candidates"])
+        == pending_before
+    )
+
+    # Paused proposals show the real refusal in preview and through MCP.
+    assert client.post(
+        "/memory/controls", json={"pause_agent_proposals": True}, headers=OWNER
+    ).status_code == 200
+    paused = client.post(
+        "/agent/preview",
+        json={"grant_id": gid, "action": "propose", "content": "Dana prefers tea."},
+        headers=OWNER,
+    ).json()
+    assert paused["allowed"] is False
+    assert "paused" in paused["reason"]
+    assert "409" in paused["reason"]
+    assert {a["action"]: a for a in paused["actions"]}["propose"]["allowed"] is False
+    mcp_paused = client.post(
+        "/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {
+                "name": "propose_memory",
+                "arguments": {"content": "Dana prefers tea."},
+            },
+        },
+        headers=headers,
+    ).json()
+    assert "paused" in mcp_paused["error"]["message"]
+    assert len(client.get("/agent/access-log", headers=OWNER).json()["events"]) == log_before
+    assert (
+        len(client.get("/memory/pending", headers=OWNER).json()["candidates"])
+        == pending_before
+    )
+
+    # Scope refusals are reported per action without writing anything.
+    verify_only = _grant(client, name="Verifier", scopes=["verify"])
+    vgid = verify_only["grant"]["grant_id"]
+    denied = client.post(
+        "/agent/preview",
+        json={"grant_id": vgid, "action": "forget", "memory_id": mid},
+        headers=OWNER,
+    ).json()
+    assert denied["allowed"] is False
+    assert "lacks the forget scope" in denied["reason"]
+    plan = {a["action"]: a for a in denied["actions"]}
+    assert plan["verify"]["allowed"] is True
+    assert plan["recall"]["allowed"] is False
+
+    # Missing memory ids are validation errors, not implicit memory reads.
+    assert client.post(
+        "/agent/preview",
+        json={"grant_id": gid, "action": "verify"},
+        headers=OWNER,
+    ).status_code == 422
+
+    # Revoked and expired grants fail closed in preview for every action.
+    client.post(f"/agent/grants/{gid}/revoke", headers=OWNER)
+    revoked = client.post(
+        "/agent/preview",
+        json={"grant_id": gid, "action": "verify", "memory_id": mid},
+        headers=OWNER,
+    ).json()
+    assert revoked["allowed"] is False
+    assert "revoked" in revoked["reason"]
+    assert revoked["would_write_receipt"] is None
+    assert all(not a["allowed"] for a in revoked["actions"])
+
+    expired_grant = _grant(client, name="Expired")
+    egid = expired_grant["grant"]["grant_id"]
+    store._conn.execute(
+        "UPDATE agent_grants SET expires_at=? WHERE grant_id=?",
+        ("2000-01-01T00:00:00+00:00", egid),
+    )
+    store._conn.commit()
+    expired = client.post(
+        "/agent/preview",
+        json={"grant_id": egid, "action": "recall", "question": "Dana?"},
+        headers=OWNER,
+    ).json()
+    assert expired["allowed"] is False
+    assert "expired" in expired["reason"]
+    assert "401" in expired["reason"]
+
+
+def test_owner_passport_list_reports_stale_and_invalid_with_fresh_shortcut(client, store):
+    mid = _seed_owner_memory(client, "Dana prefers concise Friday updates.")
+    first = client.post(
+        "/passport",
+        json={"purpose": "status test", "expires_in_days": 7},
+        headers=OWNER,
+    ).json()
+    pid = first["passport_id"]
+    listed = next(
+        p for p in client.get("/passports", headers=OWNER).json()["passports"]
+        if p["passport_id"] == pid
+    )
+    assert listed["status"] == "active"
+    assert listed["active_claims"] == 1 and listed["withheld_claims"] == 0
+
+    row = store.get_passport(pid)
+    tampered = json.loads(row["bundle"])
+    tampered["claims"][0]["claim"] = "Tampered claim"
+    store._conn.execute(
+        "UPDATE passports SET bundle=? WHERE passport_id=?",
+        (json.dumps(tampered, sort_keys=True), pid),
+    )
+    store._conn.commit()
+    listed = next(
+        p for p in client.get("/passports", headers=OWNER).json()["passports"]
+        if p["passport_id"] == pid
+    )
+    assert listed["status"] == "invalid"
+    assert listed["active_claims"] == 0 and listed["withheld_claims"] == 1
+
+    second = client.post(
+        "/passport",
+        json={"purpose": "fresh copy test", "expires_in_days": 7},
+        headers=OWNER,
+    ).json()
+    pid2 = second["passport_id"]
+    assert client.post(f"/memory/{mid}/forget", headers=OWNER).status_code == 200
+    listed = next(
+        p for p in client.get("/passports", headers=OWNER).json()["passports"]
+        if p["passport_id"] == pid2
+    )
+    assert listed["status"] == "stale"
+    assert listed["active_claims"] == 0 and listed["withheld_claims"] == 1
+    home = client.get("/", headers=OWNER).text
+    assert 'b-review">stale</span>' in home
+    assert "issue fresh ↗" in home
+    verify_page = client.get(
+        f"/passport/{pid2}", headers={"Accept": "text/html"}
+    ).text
+    assert "Owner: issue a fresh passport" in verify_page
+    assert "/?open=access#access" in verify_page
+
+
+def test_owner_notifications_reminders_and_digest_are_owner_scoped(client, store):
+    assert client.get("/owner/notifications").status_code == 403
+    assert client.post("/owner/notifications/digest").status_code == 403
+    controls = client.post(
+        "/memory/controls",
+        json={
+            "pause_agent_proposals": False,
+            "default_retention_days": 1,
+            "default_agent_namespace": "owner",
+        },
+        headers=OWNER,
+    )
+    assert controls.status_code == 200, controls.text
+    _seed_owner_memory(client, "Dana prefers concise Friday updates.")
+    aisle = _seed_owner_memory(client, "I prefer aisle seats on flights.")
+    passport = client.post(
+        "/passport",
+        json={"purpose": "notification test", "expires_in_days": 7},
+        headers=OWNER,
+    ).json()
+    assert client.post(f"/memory/{aisle}/forget", headers=OWNER).status_code == 200
+    assert client.post(
+        "/intake/text",
+        json={"content": "I promised Mum I would call her this weekend.", "kind": "text"},
+        headers=OWNER,
+    ).status_code == 200
+    assert client.post(
+        "/intake/text",
+        json={"content": "Visitor prefers jasmine tea.", "kind": "text"},
+    ).status_code == 200
+
+    r = client.get("/owner/notifications", headers=OWNER)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["namespace"] == "owner"
+    counts = data["counts"]
+    assert counts["pending_proposals"] == 1
+    assert counts["expiring_soon"] == 1
+    assert counts["passports_needing_refresh"] == 1
+    assert counts["proposals_paused"] is False
+    kinds = {rem["kind"] for rem in data["reminders"]}
+    assert {"pending_proposals", "memory_expiring", "passport_refresh"} <= kinds
+    digest = data["digest"]
+    assert "Waiting for your stamp" in digest
+    assert "Expiring in the next 7 days" in digest
+    assert "Passports needing a fresh copy" in digest
+    assert "Dana prefers concise Friday updates" in digest
+    assert "Mum" in digest
+    assert "Visitor prefers jasmine tea" not in digest
+    assert "aisle seats" not in digest
+    assert passport["passport_id"] in json.dumps(data["reminders"])
+
+    refreshed = client.post("/owner/notifications/digest", headers=OWNER)
+    assert refreshed.status_code == 200, refreshed.text
+    payload = refreshed.json()
+    assert payload["event_id"]
+    assert "Dana prefers concise Friday updates" in payload["digest"]
+    events = store.recent_events(20)
+    digest_event = next(e for e in events if e["type"] == "owner.notifications.digest")
+    assert "Dana" not in json.dumps(digest_event)
+    assert store.verify_chain()["verified"] is True
+
+    owner_home = client.get("/", headers=OWNER).text
+    assert 'id="owner-notifications"' in owner_home
+    assert "refresh owner digest" in owner_home
+    public_home = client.get("/").text
+    assert 'id="owner-notifications"' not in public_home
+    assert "refresh owner digest" not in public_home

@@ -959,7 +959,7 @@ class Store:
     def list_passports(self, limit: int = 50) -> list[dict]:
         rows = self._conn.execute(
             "SELECT passport_id, namespace, purpose, created_by, created_at,"
-            " expires_at, revoked_at, bundle_hash, key_id, claims_count"
+            " expires_at, revoked_at, bundle, bundle_hash, key_id, claims_count"
             " FROM passports ORDER BY created_at DESC LIMIT ?",
             (limit,),
         ).fetchall()

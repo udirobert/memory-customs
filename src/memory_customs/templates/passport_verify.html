@@ -107,8 +107,12 @@
             white-space:nowrap; padding-top:2px; }
   .since-foot { border-top:1px solid var(--line); padding:9px 14px;
                 font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:var(--dim);
-                line-height:1.5; overflow-wrap:anywhere; }
+                line-height:1.5; overflow-wrap:anywhere; display:flex; flex-wrap:wrap;
+                align-items:center; justify-content:space-between; gap:6px 12px; }
   .since-foot code { color:var(--ink); }
+  .since-link { color:var(--gold); font-weight:700; text-decoration:underline;
+                white-space:nowrap; }
+  .since-link:hover { color:#e0b25d; }
   .doc { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); }
   .doc-title { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.16em;
                text-transform:uppercase; color:var(--gold); margin-bottom:10px; }
@@ -240,7 +244,7 @@
           </div>
           {% endfor %}
         </div>
-        <div class="since-foot">Ledger head at verification: <code>{{ si.ledger_head[:16] }}…</code> · {{ si.ledger_count }} events {% if si.ledger_verified %}verified{% else %}FAILED verification{% endif %}</div>
+        <div class="since-foot"><span>Ledger head at verification: <code>{{ si.ledger_head[:16] }}…</code> · {{ si.ledger_count }} events {% if si.ledger_verified %}verified{% else %}FAILED verification{% endif %}</span>{% if p.status in ['stale', 'expired', 'revoked', 'invalid'] %}<a class="since-link" href="/?open=access#access">Owner: issue a fresh passport ↗</a>{% endif %}</div>
       </div>
       {% endif %}
 

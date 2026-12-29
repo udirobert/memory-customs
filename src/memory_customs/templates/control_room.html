@@ -894,8 +894,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 
 /* view-as-agent preview + global memory controls */
 .preview-panel { margin-top:16px; }
-.preview-form { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) auto;
+.preview-form { display:grid; grid-template-columns:minmax(0,.85fr) auto minmax(0,1.35fr) auto;
   gap:10px; align-items:end; }
+.preview-form #previewAction { min-width:132px; }
+.preview-form .afield[hidden] { display:none !important; }
 .afield select { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:9px;
   color:var(--ink); padding:9px 11px; font-family:satoshi,system-ui,sans-serif;
   font-size:13.5px; letter-spacing:0; text-transform:none; }
@@ -925,6 +927,34 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
 .pv-foot { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:#8d826f; }
 .pv-foot b { color:var(--ok); }
+.pv-plan { display:flex; flex-wrap:wrap; gap:5px; }
+.pv-act { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; border:1px solid var(--line);
+  border-radius:999px; padding:3px 8px; color:var(--dim); }
+.pv-act.ok { color:var(--ok); border-color:rgba(63,185,80,.45); background:rgba(63,185,80,.07); }
+.pv-act.no { color:var(--danger); border-color:rgba(248,81,73,.4); background:rgba(248,81,73,.06); }
+.pv-approval { border-top:1px dashed var(--line); padding-top:8px; display:grid; gap:2px;
+  color:var(--dim); font-size:11px; line-height:1.5; }
+.pv-approval b { color:var(--accent); font-family:ui-monospace,Menlo,monospace;
+  font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
+.notify-strip { margin:0 0 14px; }
+.notify-strip .body { display:grid; gap:12px; }
+.notify-list { display:grid; gap:8px; }
+.notify-item { display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+  flex-wrap:wrap; background:rgba(13,11,8,.45); border:1px solid var(--line);
+  border-radius:10px; padding:10px 12px; }
+.notify-item > div { min-width:0; flex:1; }
+.notify-item b { display:block; color:var(--ink); font-size:12.5px; font-weight:900;
+  line-height:1.35; }
+.notify-item span { display:block; color:var(--dim); font-size:11px; line-height:1.45;
+  margin-top:2px; overflow-wrap:anywhere; }
+.notify-item.pending b { color:var(--pending); }
+.notify-item.warn b { color:var(--accent); }
+.notify-item.review b { color:var(--danger); }
+.notify-item .ghost { flex:none; }
+.notify-digest-text { margin:0; white-space:pre-wrap; overflow-wrap:anywhere;
+  font-family:ui-monospace,Menlo,monospace; font-size:11px; line-height:1.55;
+  color:var(--dim); background:rgba(13,11,8,.45); border:1px solid var(--line);
+  border-radius:10px; padding:10px 12px; }
 .controls-strip { margin-top:16px; }
 .controls-strip .body { display:grid; gap:12px; }
 .controls-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
@@ -1299,6 +1329,39 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
       <button class="ns-close" type="button" aria-label="Dismiss next step" onclick="dismissNextStep(this)">×</button>
     </div>
 
+    {% if is_owner and owner_notifications %}
+    <details class="strip notify-strip" id="owner-notifications"{% if owner_notifications.reminders %} open{% endif %}>
+      <summary>
+        <span class="s-icon">◔</span>
+        <span class="s-title">Reminders &amp; digest</span>
+        <span class="s-sub">{{ owner_notifications.reminders|length }} item{{ 's' if owner_notifications.reminders|length != 1 }} need attention · pending proposals, expiring memory, stale passports</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        {% if owner_notifications.reminders %}
+        <div class="notify-list">
+          {% for r in owner_notifications.reminders %}
+          <div class="notify-item {{ r.severity }}">
+            <div><b>{{ r.title }}</b><span>{{ r.detail }}</span></div>
+            {% if r.action == 'queue' %}<button class="ghost" type="button" onclick="openWorkspace('queue')">{{ r.action_label }}</button>
+            {% elif r.action == 'controls' %}<button class="ghost" type="button" onclick="document.getElementById('memory-controls').open=true; document.getElementById('memory-controls').scrollIntoView({behavior:'smooth'})">{{ r.action_label }}</button>
+            {% elif r.action == 'access' %}<button class="ghost" type="button" onclick="openWorkspace('access'); startFreshPassport()">{{ r.action_label }}</button>
+            {% elif r.action == 'memories' %}<button class="ghost" type="button" onclick="openWorkspace('memories')">{{ r.action_label }}</button>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="controls-note">Nothing needs your attention right now.</p>
+        {% endif %}
+        <div class="controls-foot">
+          <button class="bigbtn gold" id="ownerDigestBtn" type="button" onclick="runOwnerDigest()">refresh owner digest</button>
+          <span class="controls-status" id="ownerDigestStatus" aria-live="polite"></span>
+        </div>
+        <div id="ownerDigestBody"><pre class="notify-digest-text">{{ owner_notifications.digest }}</pre></div>
+      </div>
+    </details>
+    {% endif %}
+
     <section id="profile" class="wpanel active" data-wpanel="memories">
       <h2>What I know about you <span class="count">({{ profile_total }})</span></h2>
       {% if profile %}
@@ -1391,7 +1454,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
     </div>
 
     {% if is_owner %}
-    <div class="wpanel" data-wpanel="access">
+    <div class="wpanel" id="access" data-wpanel="access">
   {% if is_owner %}
   <section id="agent-access" style="margin-top:0">
     <div class="access-head">
@@ -1466,7 +1529,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
         <div><div class="ap-kicker">Dry run · no receipt written</div><div class="ap-title">View as agent</div></div>
         <span class="ap-step">⌕</span>
       </div>
-      <p class="ap-desc">Choose a key and ask a sample question. You'll see the exact approved claims it would recall, plus what stays withheld. This makes no agent call and writes no receipt.</p>
+      <p class="ap-desc">Choose a key and an action to preview recall, propose, verify, or forget. You'll see the exact allowed/refused answer, owner approval step, and what would be written. This makes no agent call and writes nothing.</p>
       {% if agent_grants %}
       <div class="preview-form">
         <label class="afield">agent key
@@ -1476,10 +1539,24 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
             {% endfor %}
           </select>
         </label>
-        <label class="afield">sample question
+        <label class="afield">action
+          <select id="previewAction" onchange="updatePreviewFields()">
+            <option value="recall">recall</option>
+            <option value="propose">propose</option>
+            <option value="verify">verify receipt</option>
+            <option value="forget">forget request</option>
+          </select>
+        </label>
+        <label class="afield" id="previewQuestionField">sample question
           <input id="previewQuestion" placeholder="e.g. what does Dana prefer?" autocomplete="off">
         </label>
-        <button class="bigbtn gold" id="previewRunBtn" type="button" onclick="runAgentPreview()">preview recall</button>
+        <label class="afield" id="previewContentField" hidden>sample note
+          <input id="previewContent" placeholder="e.g. Dana prefers tea on Fridays." autocomplete="off">
+        </label>
+        <label class="afield" id="previewMemoryField" hidden>memory id
+          <input id="previewMemoryId" placeholder="mem_…" autocomplete="off" spellcheck="false">
+        </label>
+        <button class="bigbtn gold" id="previewRunBtn" type="button" onclick="runAgentPreview()">preview action</button>
       </div>
       <div class="access-result" id="previewResult" aria-live="polite"></div>
       {% else %}
@@ -1559,8 +1636,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
         {% for pp in passports %}
         <div class="card permit">
           <div class="permit-top">
-            <div><div class="permit-title mono" style="font-size:13px">{{ pp.passport_id }}</div><div class="permit-sub">{{ pp.namespace }} · {{ pp.claims_count }} claim{{ 's' if pp.claims_count != 1 }}</div></div>
-            <span class="badge {% if pp.status == 'active' %}b-approved{% elif pp.status == 'expired' %}b-review{% else %}b-dangerous{% endif %}">{{ pp.status }}</span>
+            <div><div class="permit-title mono" style="font-size:13px">{{ pp.passport_id }}</div><div class="permit-sub">{{ pp.namespace }} · {{ pp.claims_count }} claim{{ 's' if pp.claims_count != 1 }}{% if pp.status != 'active' %} · {{ pp.active_claims }} active / {{ pp.withheld_claims }} withheld{% endif %}</div></div>
+            <span class="badge {% if pp.status == 'active' %}b-approved{% elif pp.status in ['expired', 'stale'] %}b-review{% else %}b-dangerous{% endif %}">{{ pp.status }}</span>
           </div>
           <div class="permit-purpose">{{ pp.purpose }}</div>
           <div class="permit-meta">
@@ -1580,6 +1657,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
             <button class="ghost" type="button" onclick="copyPassportLink('{{ pp.passport_id }}', this)">copy link</button>
             <button class="ghost" type="button" onclick="downloadPassport('{{ pp.passport_id }}')">download JSON</button>
             {% if pp.status == 'active' %}<button class="ghost danger" type="button" onclick="revokePassport('{{ pp.passport_id }}', this)">revoke passport</button>{% endif %}
+            {% if pp.status != 'active' %}<button class="ghost" type="button" onclick="startFreshPassport(this)">issue fresh ↗</button>{% endif %}
           </div>
         </div>
         {% endfor %}
@@ -2689,51 +2767,114 @@ function copyText(text, btn){
 function copyPassportLink(id, btn){
   copyText(`${location.origin}/passport/${encodeURIComponent(id)}`, btn);
 }
+function updatePreviewFields(){
+  const action = document.getElementById('previewAction')?.value || 'recall';
+  const qf = document.getElementById('previewQuestionField');
+  const cf = document.getElementById('previewContentField');
+  const mf = document.getElementById('previewMemoryField');
+  if(qf) qf.hidden = action !== 'recall';
+  if(cf) cf.hidden = action !== 'propose';
+  if(mf) mf.hidden = !(action === 'verify' || action === 'forget');
+  const btn = document.getElementById('previewRunBtn');
+  if(btn){
+    btn.textContent = action === 'verify' ? 'preview verify' : action === 'forget' ? 'preview forget' : `preview ${action}`;
+  }
+}
+function renderPreviewPlan(actions){
+  if(!Array.isArray(actions) || !actions.length) return '';
+  return `<div class="pv-plan">${actions.map(a=>{
+    const label = `${a.allowed ? '✓' : '✕'} ${a.action}${a.approval_required ? ' · approval' : ''}`;
+    const title = a.allowed ? (a.effect || '') : (a.reason || '');
+    return `<span class="pv-act ${a.allowed ? 'ok' : 'no'}" title="${escapeHtml(title)}">${escapeHtml(label)}</span>`;
+  }).join('')}</div>`;
+}
 async function runAgentPreview(){
   const sel = document.getElementById('previewGrant');
+  const actionEl = document.getElementById('previewAction');
   const qEl = document.getElementById('previewQuestion');
+  const cEl = document.getElementById('previewContent');
+  const mEl = document.getElementById('previewMemoryId');
   const box = document.getElementById('previewResult');
   const btn = document.getElementById('previewRunBtn');
-  if(!sel || !qEl || !box) return;
-  const question = qEl.value.trim();
-  if(!question){
-    box.innerHTML = '<div class="access-alert">Ask a sample question first.</div>';
-    qEl.focus();
-    return;
+  if(!sel || !box) return;
+  const action = actionEl?.value || 'recall';
+  const payload = {grant_id: sel.value, action};
+  if(action === 'recall'){
+    const question = (qEl?.value || '').trim();
+    if(!question){ box.innerHTML = '<div class="access-alert">Ask a sample question first.</div>'; qEl?.focus(); return; }
+    payload.question = question;
+  } else if(action === 'propose'){
+    const content = (cEl?.value || '').trim();
+    if(!content){ box.innerHTML = '<div class="access-alert">Write a sample note first.</div>'; cEl?.focus(); return; }
+    payload.content = content;
+  } else {
+    const memoryId = (mEl?.value || '').trim();
+    if(!memoryId){ box.innerHTML = '<div class="access-alert">Enter a memory id first.</div>'; mEl?.focus(); return; }
+    payload.memory_id = memoryId;
   }
   if(btn){ btn.disabled = true; btn.textContent = 'previewing…'; }
   try {
     const r = await fetch('/agent/preview', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({grant_id: sel.value, question})
+      body:JSON.stringify(payload)
     });
     const j = await r.json().catch(()=>({}));
     if(!r.ok){
       box.innerHTML = `<div class="access-alert">${escapeHtml(j.detail || `preview failed (${r.status})`)}</div>`;
       return;
     }
+    const plan = renderPreviewPlan(j.actions || []);
     if(!j.allowed){
-      box.innerHTML = `<div class="access-alert"><b>This key would be refused.</b><br>${escapeHtml(j.reason || 'Access denied.')}</div>`;
+      box.innerHTML = `<div class="access-alert"><b>This key would be refused.</b><br>${escapeHtml(j.reason || 'Access denied.')}</div>${plan ? `<div class="preview-out">${plan}</div>` : ''}`;
       return;
     }
-    const mems = j.memories || [];
-    const cards = mems.length ? mems.map(m=>`<div class="pv-claim">
-      <b>${escapeHtml(m.claim)}</b>
-      <span class="pv-ev">“${escapeHtml(m.evidence_span)}”</span>
-      <span class="pv-meta">${escapeHtml(m.kind)} · receipt ${escapeHtml((m.receipt_hash || '').slice(0, 18))}… · <a href="${escapeHtml(m.verify_path || '#')}" target="_blank" rel="noopener">verify ↗</a></span>
-    </div>`).join('') : '<div class="pv-empty">No approved claims in this namespace matched. The agent would still leave a recall receipt.</div>';
-    const pending = Number(j.withheld?.pending_proposals || 0);
+    let head = '';
+    let body = '';
+    let receiptText = '';
+    let withheldLine = '';
+    if(action === 'recall'){
+      const mems = j.memories || [];
+      head = `${mems.length} approved claim${mems.length === 1 ? '' : 's'} would be returned`;
+      body = mems.length ? mems.map(m=>`<div class="pv-claim">
+        <b>${escapeHtml(m.claim)}</b>
+        <span class="pv-ev">“${escapeHtml(m.evidence_span)}”</span>
+        <span class="pv-meta">${escapeHtml(m.kind)} · receipt ${escapeHtml((m.receipt_hash || '').slice(0, 18))}… · <a href="${escapeHtml(m.verify_path || '#')}" target="_blank" rel="noopener">verify ↗</a></span>
+      </div>`).join('') : '<div class="pv-empty">No approved claims in this namespace matched. The agent would still leave a recall receipt.</div>';
+      const pending = Number(j.withheld?.pending_proposals || 0);
+      withheldLine = `Withheld from this preview: ${pending} pending proposal${pending === 1 ? '' : 's'} · quarantined inputs, other namespaces, and forgotten, superseded or expired claims never appear.`;
+      receiptText = `action recall · ${mems.length} memory id${mems.length === 1 ? '' : 's'} · namespace ${escapeHtml(j.grant?.namespace || '')}`;
+    } else if(action === 'propose'){
+      head = 'Proposal would enter the approval queue';
+      body = '<div class="pv-empty">The note would be scanned and extracted; if it passes, it becomes a draft in Waiting for your stamp. Nothing becomes memory until you approve it.</div>';
+      withheldLine = 'No proposal, memory, or access-log event was written.';
+      receiptText = `action propose · ${escapeHtml(String(j.would_write_receipt?.content_chars ?? 0))} content chars · namespace ${escapeHtml(j.grant?.namespace || '')}`;
+    } else if(action === 'verify'){
+      const v = j.verification || {};
+      head = 'Receipt verification would run';
+      body = `<div class="pv-claim"><b>${escapeHtml(v.claim || 'Memory receipt')}</b><span class="pv-meta">status ${escapeHtml(v.status || 'unknown')} · ${v.verified ? 'verified' : 'not verified'} · ${v.active ? 'active' : 'inactive'} · receipt ${escapeHtml(String(v.receipt_hash || '').slice(0, 18))}…</span></div>`;
+      withheldLine = 'No verification receipt, memory change, or access-log event was written.';
+      receiptText = `action verify · namespace ${escapeHtml(j.grant?.namespace || '')} · memory ${escapeHtml(String(v.memory_id || ''))}`;
+    } else {
+      const t = j.target || {};
+      head = 'Forget request would be logged';
+      body = `<div class="pv-claim"><b>${escapeHtml(t.claim || 'Memory')}</b><span class="pv-meta">target ${escapeHtml(String(t.memory_id || ''))} · owner confirmation required · the agent deletes nothing</span></div>`;
+      withheldLine = 'No forget request, memory change, or access-log event was written.';
+      receiptText = `action forget_request · namespace ${escapeHtml(j.grant?.namespace || '')} · status ${escapeHtml(String(j.would_write_receipt?.status || ''))}`;
+    }
+    const approval = j.approval_required ? `<div class="pv-approval"><b>Owner approval step</b><span>${escapeHtml(j.approval_step || '')}</span></div>` : '';
     box.innerHTML = `<div class="preview-out">
-      <div class="pv-head"><b>${mems.length} approved claim${mems.length === 1 ? '' : 's'} would be returned</b><span>${escapeHtml(j.grant?.name || 'agent')} · namespace ${escapeHtml(j.grant?.namespace || '')}</span></div>
-      ${cards}
-      <div class="pv-withheld">Withheld from this preview: ${pending} pending proposal${pending === 1 ? '' : 's'} · quarantined inputs, other namespaces, and forgotten, superseded or expired claims never appear.</div>
-      <div class="pv-receipt"><b>Receipt that would be written</b><span class="mono">action recall · ${mems.length} memory id${mems.length === 1 ? '' : 's'} · namespace ${escapeHtml(j.grant?.namespace || '')}</span></div>
-      <div class="pv-foot">${escapeHtml(j.note || 'Preview only — no receipt written.')}</div>
+      <div class="pv-head"><b>${escapeHtml(head)}</b><span>${escapeHtml(j.grant?.name || 'agent')} · namespace ${escapeHtml(j.grant?.namespace || '')}</span></div>
+      ${plan}
+      ${body}
+      <div class="pv-withheld">${escapeHtml(withheldLine)}</div>
+      ${approval}
+      <div class="pv-receipt"><b>${j.approval_required ? 'Request that would be logged' : 'Receipt that would be written'}</b><span class="mono">${receiptText}</span></div>
+      <div class="pv-foot">${escapeHtml(j.note || 'Preview only — nothing was written.')}</div>
     </div>`;
   } catch(e) {
     box.innerHTML = '<div class="access-alert">Network error — preview did not run.</div>';
   } finally {
-    if(btn){ btn.disabled = false; btn.textContent = 'preview recall'; }
+    if(btn){ btn.disabled = false; updatePreviewFields(); }
   }
 }
 
@@ -2788,6 +2929,40 @@ async function exportMemory(){
   } catch(e) {
     alert('export failed: network error');
   }
+}
+
+async function runOwnerDigest(){
+  const btn = document.getElementById('ownerDigestBtn');
+  const status = document.getElementById('ownerDigestStatus');
+  const body = document.getElementById('ownerDigestBody');
+  if(btn) btn.disabled = true;
+  if(status){ status.className = 'controls-status'; status.textContent = 'refreshing…'; }
+  try {
+    const r = await fetch('/owner/notifications/digest', {method:'POST'});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      if(status){ status.className = 'controls-status err'; status.textContent = j.detail || `digest failed (${r.status})`; }
+      return;
+    }
+    if(body) body.innerHTML = `<pre class="notify-digest-text">${escapeHtml(j.digest || '')}</pre>`;
+    if(status){ status.className = 'controls-status ok'; status.textContent = 'digest refreshed — saved to the ledger.'; }
+    thud(64);
+  } catch(e) {
+    if(status){ status.className = 'controls-status err'; status.textContent = 'Network error — digest was not refreshed.'; }
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+
+function startFreshPassport(btn){
+  openWorkspace('access');
+  const card = btn?.closest?.('.permit');
+  const purpose = card?.querySelector?.('.permit-purpose')?.textContent?.trim();
+  const purposeEl = document.getElementById('passportPurpose');
+  if(purposeEl && purpose) purposeEl.value = purpose;
+  const panel = document.querySelector('.passport-panel');
+  if(panel) panel.scrollIntoView({behavior:'smooth', block:'start'});
+  if(purposeEl) setTimeout(()=>purposeEl.focus({preventScroll:true}), 250);
 }
 
 async function issueAgentGrant(){
@@ -2972,6 +3147,13 @@ async function doRevokePassport(id){
 }
 initNextStep();
 applyQueueView();
+updatePreviewFields();
+if(new URLSearchParams(location.search).get('open') === 'access'){
+  openWorkspace('access');
+  requestAnimationFrame(()=>{
+    document.querySelector('.passport-panel')?.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+}
 const confirmModal = document.getElementById('confirmModal');
 if(confirmModal){
   confirmModal.addEventListener('click', (e)=>{ if(e.target === confirmModal) closeConfirm(); });

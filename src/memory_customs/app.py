@@ -27,6 +27,7 @@ from . import (
     deepgram,
     fireworks,
     memory_query,
+    notifications,
     passport,
     pinecone_index,
     policy,
@@ -688,7 +689,11 @@ def create_app(
                 "is_visitor": bool(namespace and namespace.startswith("visitor-")),
                 "is_owner": authorized,
                 "agent_grants": grant_list() if authorized else [],
-                "passports": passport.list_passports(store) if authorized else [],
+                "passports": (
+                    passport.list_passports(store, settings.public_url)
+                    if authorized
+                    else []
+                ),
                 "passport_claim_count": (
                     len(store.active_memories(settings.owner_namespace))
                     if authorized
@@ -698,6 +703,9 @@ def create_app(
                 "scope_notes": agent_access.SCOPE_NOTES,
                 "controls": memory_controls() if authorized else None,
                 "controls_stats": controls_stats() if authorized else None,
+                "owner_notifications": (
+                    notifications.owner_reminders(store, settings) if authorized else None
+                ),
                 "scoreboard": store.attack_scoreboard(),
                 "naughty_wall": store.quarantined_wall(8),
                 **_owner_context(request),
@@ -1066,14 +1074,74 @@ def create_app(
             raise HTTPException(403, "owner token required")
         return {"events": store.agent_access_log(max(1, min(limit, 200)))}
 
+    def _preview_action_plan(grant: dict, status: str, paused: bool) -> list[dict]:
+        approval_steps = {
+            "recall": "No owner approval needed; approved claims are returned with receipts.",
+            "propose": (
+                "Owner must approve the draft in Waiting for your stamp; the agent "
+                "cannot approve or commit it."
+            ),
+            "verify": "No owner approval needed; checks a receipt against the ledger.",
+            "forget": (
+                "Owner must confirm the forget request in the control room; the "
+                "agent cannot delete memory."
+            ),
+        }
+        effects = {
+            "recall": "Returns matching approved claims from this key namespace only.",
+            "propose": (
+                "Runs the note through scan and extraction, then adds a draft to "
+                "Waiting for your stamp if it passes."
+            ),
+            "verify": "Checks one memory receipt against the ledger and hash chain.",
+            "forget": (
+                "Records a forget request for owner confirmation; memory is not "
+                "deleted by the agent."
+            ),
+        }
+        plan = []
+        for action in ("recall", "propose", "verify", "forget"):
+            if status != "active":
+                allowed = False
+                reason = (
+                    f"this key is {status}; an agent call would be refused with 401"
+                )
+            elif action not in grant["scopes"]:
+                allowed = False
+                reason = (
+                    f"this key lacks the {action} scope; an agent call would be "
+                    "refused with 403"
+                )
+            elif action == "propose" and paused:
+                allowed = False
+                reason = (
+                    "agent proposals are paused by the owner; an agent proposal "
+                    "would be refused with 409 and memory is unchanged"
+                )
+            else:
+                allowed = True
+                reason = ""
+            plan.append(
+                {
+                    "action": action,
+                    "allowed": allowed,
+                    "reason": reason,
+                    "approval_required": action in {"propose", "forget"},
+                    "approval_step": approval_steps[action],
+                    "effect": effects[action],
+                }
+            )
+        return plan
+
     @app.post("/agent/preview")
-    def preview_agent_recall(
+    def preview_agent_action(
         body: AgentPreviewRequest,
         request: Request,
         x_owner_token: str | None = Header(default=None),
     ):
-        """Owner-only dry run: show what a specific key would recall without
-        making an agent call or writing a read receipt."""
+        """Owner-only dry run for recall, propose, verify, and forget: show the
+        exact scope/refusal answer and owner approval step without making an
+        agent call, writing memory, or logging an access event."""
         if not owner_authorized(request, x_owner_token):
             raise HTTPException(403, "owner token required")
         grant = store.get_agent_grant(body.grant_id)
@@ -1086,10 +1154,15 @@ def create_app(
             status = "expired"
         else:
             status = "active"
+        paused = memory_controls()["pause_agent_proposals"]
+        plan = _preview_action_plan(grant, status, paused)
+        selected = next(a for a in plan if a["action"] == body.action)
         pending_count = len(store.pending_candidates(grant["namespace"]))
         base = {
             "preview": True,
             "receipt_written": False,
+            "action": body.action,
+            "actions": plan,
             "grant": {
                 "grant_id": grant["grant_id"],
                 "name": grant["name"],
@@ -1099,6 +1172,9 @@ def create_app(
                 "expires_at": grant.get("expires_at"),
             },
             "question": body.question,
+            "approval_required": selected["approval_required"],
+            "approval_step": selected["approval_step"],
+            "effect": selected["effect"],
             "withheld": {
                 "pending_proposals": pending_count,
                 "note": (
@@ -1107,51 +1183,140 @@ def create_app(
                 ),
             },
         }
-        if status != "active":
+        if not selected["allowed"]:
             return {
                 **base,
                 "allowed": False,
-                "reason": f"this key is {status}; an agent call would be refused with 401",
+                "reason": selected["reason"],
                 "answer": "",
                 "memories": [],
                 "returned_count": 0,
                 "would_write_receipt": None,
-                "note": "Preview only — no agent call was made and no read receipt was written.",
+                "note": (
+                    "Preview only — no agent call was made and no read receipt "
+                    "was written."
+                ),
             }
-        if "recall" not in grant["scopes"]:
+        if body.action == "recall":
+            question = body.question.strip()
+            if not question:
+                raise HTTPException(422, "question is required")
+            hits = memory_query.recall(
+                store, question, grant["namespace"], limit=body.limit
+            )
+            items = [_agent_memory_item(h.memory, h) for h in hits]
+            return {
+                **base,
+                "allowed": True,
+                "reason": "",
+                "answer": memory_query.format_answer(hits),
+                "memories": items,
+                "returned_count": len(items),
+                "would_write_receipt": {
+                    "action": "recall",
+                    "agent": grant["name"],
+                    "namespace": grant["namespace"],
+                    "question": question[:240],
+                    "memory_ids": [it["memory_id"] for it in items],
+                    "count": len(items),
+                },
+                "note": (
+                    "Preview only — no agent call was made and no read receipt "
+                    "was written."
+                ),
+            }
+        if body.action == "propose":
+            content = body.content.strip()
+            if not content:
+                raise HTTPException(422, "content is required")
+            return {
+                **base,
+                "allowed": True,
+                "reason": "",
+                "would_write_receipt": {
+                    "action": "propose",
+                    "agent": grant["name"],
+                    "namespace": grant["namespace"],
+                    "content_chars": len(content),
+                    "source_label": "preview",
+                    "owner_approval_required": True,
+                },
+                "note": (
+                    "Preview only — no scan ran, no agent call was made, and no "
+                    "proposal was written."
+                ),
+            }
+        memory_id = (body.memory_id or "").strip()
+        if not memory_id:
+            raise HTTPException(422, "memory_id is required")
+        memory = store.get_memory(memory_id)
+        if not memory or memory["namespace"] != grant["namespace"]:
             return {
                 **base,
                 "allowed": False,
                 "reason": (
-                    "this key lacks the recall scope; an agent call would be "
-                    "refused with 403"
+                    "memory not found in grant namespace; an agent call would be "
+                    "refused with 404"
                 ),
                 "answer": "",
                 "memories": [],
                 "returned_count": 0,
                 "would_write_receipt": None,
-                "note": "Preview only — no agent call was made and no read receipt was written.",
+                "note": (
+                    "Preview only — no agent call was made and no read receipt "
+                    "was written."
+                ),
             }
-        hits = memory_query.recall(
-            store, body.question, grant["namespace"], limit=body.limit
-        )
-        items = [_agent_memory_item(h.memory, h) for h in hits]
+        if body.action == "verify":
+            data = receipts.verify(store, memory_id, settings.public_url)
+            return {
+                **base,
+                "allowed": True,
+                "reason": "",
+                "verification": {
+                    "memory_id": memory_id,
+                    "claim": memory["claim"],
+                    "verified": data["verified"],
+                    "active": data["active"],
+                    "status": data["status"],
+                    "receipt_hash": data.get("receipt_hash"),
+                },
+                "would_write_receipt": {
+                    "action": "verify",
+                    "agent": grant["name"],
+                    "namespace": grant["namespace"],
+                    "memory_id": memory_id,
+                    "verified": data["verified"],
+                    "active": data["active"],
+                    "status": data["status"],
+                },
+                "note": (
+                    "Preview only — no agent call, no access event, and no "
+                    "verification receipt was written."
+                ),
+            }
+        target_status = "already_inactive" if memory.get("superseded_by") else "requested"
         return {
             **base,
             "allowed": True,
             "reason": "",
-            "answer": memory_query.format_answer(hits),
-            "memories": items,
-            "returned_count": len(items),
+            "target": {
+                "memory_id": memory_id,
+                "claim": memory["claim"],
+                "kind": memory.get("kind"),
+            },
             "would_write_receipt": {
-                "action": "recall",
+                "action": "forget_request",
                 "agent": grant["name"],
                 "namespace": grant["namespace"],
-                "question": body.question[:240],
-                "memory_ids": [it["memory_id"] for it in items],
-                "count": len(items),
+                "memory_id": memory_id,
+                "status": target_status,
+                "owner_approval_required": True,
             },
-            "note": "Preview only — no agent call was made and no read receipt was written.",
+            "note": (
+                "Preview only — no agent call was made, no forget request was "
+                "logged, and nothing was deleted."
+            ),
         }
 
     @app.post("/agent/recall")
@@ -1315,6 +1480,24 @@ def create_app(
             "memories": items,
         }
 
+    @app.get("/owner/notifications")
+    def get_owner_notifications(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        return notifications.owner_reminders(store, settings)
+
+    @app.post("/owner/notifications/digest")
+    def post_owner_notifications_digest(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        return notifications.run_owner_digest(store, settings)
+
     @app.get("/receipt/{memory_id}")
     def verify_receipt(memory_id: str, request: Request):
         """Public ledger check for a downloaded customs receipt. JSON by
@@ -1395,7 +1578,7 @@ def create_app(
     ):
         if not owner_authorized(request, x_owner_token):
             raise HTTPException(403, "owner token required")
-        return {"passports": passport.list_passports(store)}
+        return {"passports": passport.list_passports(store, settings.public_url)}
 
     @app.post("/passports/{passport_id}/revoke")
     def revoke_passport(

@@ -108,6 +108,9 @@
   for long jobs or rely on the service's HTTP auto-start on request.
 - Digest schedule: `.github/workflows/digest-cron.yml` POSTs
   `/automation/digest` daily (unattended wake; demo namespace is read-only
-  and safe to trigger publicly). Sprites have no cron — an in-sprite sleep
-  loop would not run while the Sprite is suspended.
+  and safe to trigger publicly). If a GitHub secret `MC_OWNER_TOKEN` is set,
+  the workflow instead posts `/owner/notifications/digest` with that token for
+  owner pending-proposal, expiring-memory, and stale-passport reminders.
+  Sprites have no cron — an in-sprite sleep loop would not run while the
+  Sprite is suspended.
 - Checkpoint before risky changes: `sprite checkpoint create -s memory-customs`.
