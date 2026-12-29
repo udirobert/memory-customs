@@ -392,6 +392,8 @@ def create_app(
                 "pending": pending,
                 "events": events,
                 "namespace": namespace or "all",
+                "profile": memory_query.profile_groups(store, namespace),
+                "profile_total": len(memories),
                 "is_visitor": bool(namespace and namespace.startswith("visitor-")),
                 "scoreboard": store.attack_scoreboard(),
                 **_owner_context(request),
@@ -406,7 +408,11 @@ def create_app(
         if issued_visitor:
             resp.set_cookie(
                 VISITOR_COOKIE, issued_visitor,
-                max_age=30 * 86400, httponly=True, samesite="lax", secure=True,
+                max_age=30 * 86400, httponly=True, samesite="lax",
+                # Secure on the real (https) deployment; conditional so local
+                # http dev/tests still round-trip the cookie instead of
+                # silently falling back to the shared demo namespace.
+                secure=request.url.scheme == "https",
                 path="/",
             )
         return resp
@@ -602,17 +608,7 @@ def create_app(
         )
         if kind == "question":
             hits = memory_query.recall(store, body.message, namespace)
-            if hits:
-                reply = (
-                    memory_query.format_answer(hits)
-                    + "\n\nEvery answer above is backed by a signed scan, exact evidence, "
-                    "and owner approval."
-                )
-            else:
-                reply = (
-                    "I don't have an approved memory for that. Nothing is remembered "
-                    "without inspection, evidence, policy, and owner approval."
-                )
+            reply = memory_query.format_chat_answer(hits)
             return ChatResponse(
                 reply=reply, kind=kind, memories=[MemoryOut(**h.memory) for h in hits]
             )
@@ -640,6 +636,29 @@ def create_app(
                 "memory-worthy facts in that note."
             )
         return ChatResponse(reply=reply, kind=kind, intake=resp)
+
+    @app.get("/agent/profile")
+    def agent_profile(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """'What I know about you' — the caller's approved memory grouped in
+        second person, each entry with evidence + approval date. Anonymous
+        callers see only their own visitor namespace."""
+        authorized = owner_authorized(request, x_owner_token)
+        namespace = public_namespace(request, authorized)
+        groups = memory_query.profile_groups(store, namespace)
+        return {
+            "namespace": namespace,
+            "total": sum(len(g["items"]) for g in groups),
+            "groups": groups,
+            "note": (
+                "Everything here crossed the border: signed scan, exact "
+                "evidence, deterministic policy, your approval. Correct it "
+                "by telling me an update — contradictions come back to you, "
+                "never silently overwritten."
+            ),
+        }
 
     @app.get("/memory", response_model=list[MemoryOut])
     def list_memories(namespace: str | None = None):

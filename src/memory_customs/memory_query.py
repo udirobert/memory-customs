@@ -94,6 +94,61 @@ def recall(
     return ordered[:limit]
 
 
+PROFILE_GROUPS = [
+    ("commitment", "Things you've committed to"),
+    ("deadline", "Deadlines on your mind"),
+    ("preference", "How you like things"),
+    ("relationship", "People who matter"),
+    ("constraint", "Rules you've set"),
+    ("fact", "Facts you've approved"),
+]
+
+
+def profile_groups(store: Store, namespace: str | None = None) -> list[dict]:
+    """'What I know about you' — approved memory grouped in second person,
+    every entry carrying its evidence + approval date so the profile is
+    inspectable and correctable (reject/supersede), never a hidden dossier."""
+    mems = store.active_memories(namespace=namespace)
+    groups = []
+    for kind, title in PROFILE_GROUPS:
+        items = [
+            {
+                "claim": m["claim"],
+                "kind": m["kind"],
+                "evidence_span": m["evidence_span"],
+                "approved_at": m["approved_at"],
+                "memory_id": m["memory_id"],
+            }
+            for m in mems
+            if m["kind"] == kind
+        ]
+        if items:
+            groups.append({"kind": kind, "title": title, "items": items})
+    return groups
+
+
+def format_chat_answer(hits: list[RecallHit]) -> str:
+    """Agent-voice recall for chat: first person, claims verbatim, provenance
+    as small print. (`/memory/query` keeps the exhaustive ledger format —
+    the chat surface is where the agent *talks*.)"""
+    if not hits:
+        return (
+            "I don't have an approved memory for that yet. Tell me once and "
+            "I'll draft it for your approval — nothing sticks without your stamp."
+        )
+    lines = ["Here's what I remember — you approved each of these:"]
+    for h in hits:
+        m = h.memory
+        lines.append(f"• {m['claim']}")
+    prov = "; ".join(
+        f"“{h.memory['evidence_span'][:60]}” (approved {h.memory['approved_at'][:10]}, "
+        f"{h.memory['source_hash'][:12]}…)"
+        for h in hits
+    )
+    lines.append(f"\nReceipts, if you want them: {prov}")
+    return "\n".join(lines)
+
+
 def format_answer(hits: list[RecallHit]) -> str:
     if not hits:
         return "No approved memories matched. Nothing is remembered without owner approval."

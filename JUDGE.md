@@ -14,7 +14,7 @@ uv sync --extra dev
 ## 2. Run the test suite (zero network, fully offline)
 
 ```bash
-uv run pytest -q        # 53 tests: policy, ledger, namespaces, recall, auth, agent chat
+uv run pytest -q        # 60 tests: policy, ledger, namespaces, recall, auth, agent chat
 uv run ruff check       # lint clean
 ```
 
@@ -43,7 +43,11 @@ uv run ruff check       # lint clean
   scoreboard (`GET /demo/scoreboard`), next to a hash-chained, re-verifiable
   ledger head. Persisted without owner approval so far: **0**.
 - Your visit starts with your own empty agent (per-visitor namespace) —
-  tell it one true thing about your Christmas, approve it, ask it back.
+  tell it one true thing about your Christmas (type it, or 🎤 push-to-talk),
+  approve it, ask it back. Then look at **“What I know about you”** on the
+  page and reload: the agent welcomes you back with what it kept.
+  `GET /agent/profile` is the same view as JSON; `POST /automation/digest`
+  is now your morning brief (open loops + commitments, each with receipts).
 - `POST /demo/attack-matrix` — one click runs five hostile fixtures live
   (including a festive Santa-workshop memo).
   Watch row 3: the authority-claim email scores **low-risk** at the scanner

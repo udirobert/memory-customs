@@ -60,7 +60,9 @@ def test_event_chain_verifies_and_detects_tamper(store):
 def test_visitor_namespace_isolated(client):
     home = client.get("/")
     assert home.status_code == 200
-    assert "visitor-" in client.cookies.get("mc_visitor", "")
+    issued = client.cookies.get("mc_visitor", "")
+    assert "visitor-" in issued
+    client.cookies.set("mc_visitor", issued)  # ensure plain-http round-trip
     note = "Remember that I promised Mum I would call on Christmas Day."
     r = client.post("/agent/chat", json={"message": note})
     assert r.status_code == 200, r.text

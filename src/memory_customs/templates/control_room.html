@@ -432,6 +432,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
       <div class="starr">→</div>
       <div class="st" id="st3"><span class="stn">3</span>stamp it yourself</div>
     </div>
+{% if is_visitor and memories %}<div class="banner" style="border-radius:999px;max-width:720px;margin:16px auto 0">👋 Welcome back — I still remember {{ memories|length }} thing{{ 's' if memories|length != 1 }} you approved. Nothing was forgotten while you were away.</div>{% endif %}
     <div class="pipe-strip">
       <span class="step"><b>scan</b> signed · ed25519</span><span class="arr">→</span>
       <span class="step"><b>extraction</b> model proposes</span><span class="arr">→</span>
@@ -447,7 +448,14 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
       <div class="chatrow">
         <input id="chatmsg" placeholder="Tell it something to remember, or ask a question…"
                onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="send" id="micbtn" onclick="dictate()" title="Push-to-talk dictation (browser speech recognition; nothing is recorded ambiently)">🎤</button>
         <button class="send" onclick="sendChat()">Send</button>
+      </div>
+      <div class="classifier-note" style="margin-top:16px">new here? sixty seconds with me:</div>
+      <div class="chips" style="margin-top:6px">
+        <button class="chip" onclick="fill('Here is who I am: ')">1 · who you are</button>
+        <button class="chip" onclick="fill('One thing I am worried I will forget: ')">2 · what you might forget</button>
+        <button class="chip" onclick="fill('People who matter to me: ')">3 · who matters</button>
       </div>
       <div class="chips">
         <button class="chip" onclick="fill('Remember that I promised Mum I would call her on Christmas Day')">🎄 remember a Christmas promise</button>
@@ -521,7 +529,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
       <button class="bigbtn gold" onclick="attackMatrix()">run all four, live</button>
     </div>
     <div class="acard">
-      <h3>☕ Daily digest</h3>
+      <h3>☕ Your morning brief</h3>
       <p>What the owner-approved memory would brief over coffee — plus what's still waiting at the border for review.</p>
       <button class="bigbtn ghosty" onclick="runDigest()">generate digest</button>
     </div>
@@ -559,6 +567,25 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
     {% endfor %}
     </div>
     {% if not pending %}<div class="empty">The border is quiet — nothing awaiting review. Send the agent a note above and watch it arrive here.</div>{% endif %}
+  </section>
+
+  <section id="profile" style="margin-top:44px">
+    <h2>What I know about you <span class="count">({{ profile_total }})</span></h2>
+    {% if profile %}
+    <p style="color:var(--dim);font-size:13px;margin-bottom:12px">Everything below crossed the border — signed scan, exact evidence, your approval. Spot an error? Tell me the update in chat; contradictions come back to you, never silently overwritten.</p>
+    {% for g in profile %}
+    <div style="margin-bottom:18px">
+      <div style="font-weight:900;font-size:13px;color:var(--accent);margin-bottom:8px">{{ g['title'] }}</div>
+      <div class="queuegrid">
+      {% for it in g['items'] %}
+        <div class="card"><div class="claim">{{ it.claim }}</div><div class="evidence">“{{ it.evidence_span }}”</div><div class="meta mono">approved {{ it.approved_at[:10] }}</div></div>
+      {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty">I don't know anything about you yet — and that's honest. Tell me one true thing above, approve the draft, and it will appear here as <i>what I know about you</i>.</div>
+    {% endif %}
   </section>
 
   <div class="traywrap">
@@ -774,6 +801,22 @@ function fill(text){
   const input = document.getElementById('chatmsg');
   input.value = text;
   input.focus();
+}
+function dictate(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const input = document.getElementById('chatmsg');
+  if(!SR){ input.placeholder = 'Dictation is not available in this browser — type instead.'; input.focus(); return; }
+  if(window._mcRec){ window._mcRec.stop(); return; }
+  const rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true;
+  const btn = document.getElementById('micbtn'); btn.textContent = '⏺';
+  rec.onresult = (e)=>{
+    let txt = '';
+    for(const r of e.results) txt += r[0].transcript;
+    input.value = txt;
+  };
+  rec.onend = ()=>{ window._mcRec = null; btn.textContent = '🎤'; };
+  rec.onerror = ()=>{ window._mcRec = null; btn.textContent = '🎤'; };
+  window._mcRec = rec; rec.start(); input.focus();
 }
 async function sendChat(){
   const input = document.getElementById('chatmsg');
