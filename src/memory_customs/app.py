@@ -602,6 +602,15 @@ def create_app(
                 if c["policy_state"] == "contradiction_review"
                 else []
             )
+        # Surface contradictions first, then higher-sensitivity items, while
+        # preserving the store's newest-first order within each band.
+        _sensitivity_rank = {"high": 0, "medium": 1, "low": 2}
+        pending.sort(
+            key=lambda c: (
+                0 if c["policy_state"] == "contradiction_review" else 1,
+                _sensitivity_rank.get(c.get("sensitivity"), 3),
+            )
+        )
         events = (
             store.recent_events(50)
             if authorized
