@@ -63,6 +63,18 @@ def test_owner_access_task_groups_and_guardrails_tab_are_ordered(client):
     assert "Pause new agent drafts" in guardrails_html
 
 
+def test_owner_home_is_a_compact_workspace_with_review_and_lab_disclosed(client):
+    home = client.get("/", headers=OWNER).text
+    assert "OWNER WORKSPACE" in home
+    assert "Your agent, on your side." not in home
+    assert 'id="stepper"' not in home
+    assert 'data-workspace-default="memories"' in home
+    assert "Your memory" in home
+    assert "Blocked by scan" in home
+    assert 'class="lab-fold"' in home
+    assert "Security lab" in home
+
+
 def test_owner_reminders_dedupe_drafts_and_link_guardrails(client, store):
     r = client.post(
         "/intake/text",
@@ -74,11 +86,14 @@ def test_owner_reminders_dedupe_drafts_and_link_guardrails(client, store):
     )
     assert r.status_code == 200, r.text
     home = client.get("/", headers=OWNER).text
-    assert "1 draft is waiting for your stamp." in home
+    assert 'data-workspace-default="queue"' in home
+    assert 'class="wpanel active" data-wpanel="queue"' in home
+    assert "Review drafts" in home
+    assert 'id="nextstep"' not in home
     notifications_start = home.index('id="owner-notifications"')
     notifications_html = home[notifications_start:]
     assert "Pending proposals need review" not in notifications_html
-    assert "Nothing else needs attention" in notifications_html
+    assert "Nothing needs attention" in notifications_html
 
     store.set_setting("pause_agent_proposals", "1")
     paused_home = client.get("/", headers=OWNER).text

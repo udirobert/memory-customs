@@ -331,7 +331,7 @@ def test_preview_actions_paused_mcp_and_revoked_or_expired_grants(client, store)
     body = proposed.json()
     assert body["allowed"] is True
     assert body["approval_required"] is True
-    assert "Waiting for your stamp" in body["approval_step"]
+    assert "Review" in body["approval_step"]
     assert body["would_write_receipt"]["action"] == "propose"
     assert body["would_write_receipt"]["content_chars"] == len("Dana prefers tea.")
     plan = {a["action"]: a for a in body["actions"]}
@@ -547,7 +547,7 @@ def test_owner_notifications_reminders_and_digest_are_owner_scoped(client, store
     kinds = {rem["kind"] for rem in data["reminders"]}
     assert {"pending_proposals", "memory_expiring", "passport_refresh"} <= kinds
     digest = data["digest"]
-    assert "Waiting for your stamp" in digest
+    assert "Review queue" in digest
     assert "Expiring in the next 7 days" in digest
     assert "Passports needing a fresh copy" in digest
     assert "Dana prefers concise Friday updates" in digest

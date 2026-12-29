@@ -167,8 +167,11 @@ def create_app(
 
     def _owner_context(request: Request):
         email = _session_email(request)
+        owner_email = email if email and email.lower() in settings.owner_emails else None
         return {
-            "email": email if email and email.lower() in settings.owner_emails else None,
+            "email": owner_email,
+            "owner": owner_email,
+            "owner_email": owner_email,
             "workos_enabled": settings.workos_enabled,
         }
 
@@ -1078,8 +1081,8 @@ def create_app(
         approval_steps = {
             "recall": "No owner approval needed; approved claims are returned with receipts.",
             "propose": (
-                "Owner must approve the draft in Waiting for your stamp; the agent "
-                "cannot approve or commit it."
+                "Owner must approve the draft in Review; the agent cannot approve "
+                "or commit it."
             ),
             "verify": "No owner approval needed; checks a receipt against the ledger.",
             "forget": (
@@ -1091,7 +1094,7 @@ def create_app(
             "recall": "Returns matching approved claims from this key namespace only.",
             "propose": (
                 "Runs the note through scan and extraction, then adds a draft to "
-                "Waiting for your stamp if it passes."
+                "Review if it passes."
             ),
             "verify": "Checks one memory receipt against the ledger and hash chain.",
             "forget": (

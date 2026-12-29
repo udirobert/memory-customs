@@ -19,9 +19,9 @@ descriptions. When a term changes here, update the UI copy map in
 | **Receipt** | Ledger-backed proof of a memory and its read/verification history | Receipt | `/receipt/{memory_id}`, `receipt_hash` |
 | **Ledger** | Hash-chained append-only event + memory store; source of truth | Ledger | `events`, `verify_chain()` |
 | **Draft** | A proposed memory that crossed scan and extraction but is not memory yet | Draft | `candidate`, `proposal`, `pending_candidates` |
-| **Review queue** | Owner workspace where drafts wait for approval or rejection | Waiting for your stamp | `/memory/pending`, `/memory/candidates/...` |
+| **Review queue** | Owner workspace where drafts wait for approval or rejection | Review / Review drafts | `/memory/pending`, `/memory/candidates/...` |
 | **Contradiction review** | A draft that conflicts with an active memory; owner decides supersede or reject | Contradiction | `contradiction_review`, `supersedes` |
-| **Approve** | Owner action that commits a draft as memory | Approve / stamp | `/approve` |
+| **Approve** | Owner action that commits a draft as memory | Approve | `/approve` |
 | **Reject** | Owner action that discards a draft without creating memory | Reject | `/reject` |
 | **Forget** | Owner-confirmed removal from recall; a tombstone remains in the ledger | Forget | `/memory/{id}/forget`, tombstone event |
 | **Supersede** | Replace an active memory with a newer approved claim; old claim is withheld | Superseded | `superseded_by`, `memory_superseded_event` |

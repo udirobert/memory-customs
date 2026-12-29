@@ -73,6 +73,9 @@ def test_full_flow_issues_session(workos_settings, wstore, monkeypatch):
         )
         assert r.status_code == 303
         assert "mc_session" in r.headers.get("set-cookie", "")
+        home = c.get("/").text
+        assert "signed in · owner@example.com" in home
+        assert "Owner sign-in" not in home
         # session authorizes owner endpoints (empty owner_token + workos on)
         pend = c.get("/memory/pending?namespace=owner")
         assert pend.status_code == 200

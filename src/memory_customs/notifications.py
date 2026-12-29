@@ -69,8 +69,8 @@ def build_owner_digest(store: Store, settings: Settings, data: dict | None = Non
         )
         lines.append("")
     if pending:
-        lines.append(f"## Waiting for your stamp ({len(pending)})")
-        lines.append("Drafts crossed the border clean — approve or reject, your call:")
+        lines.append(f"## Review queue ({len(pending)})")
+        lines.append("Drafts ready for your decision:")
         for c in pending[:10]:
             lines.append(f"- {c['claim']} — evidence: “{c['evidence_span'][:100]}”")
         lines.append("")
@@ -110,11 +110,11 @@ def owner_reminders(store: Store, settings: Settings) -> dict:
                 "severity": "pending",
                 "count": count,
                 "title": (
-                    f"{count} draft{'s' if count != 1 else ''} waiting for your stamp"
+                    f"{count} draft{'s' if count != 1 else ''} ready for review"
                 ),
                 "detail": "Nothing becomes memory until you approve them.",
                 "action": "queue",
-                "action_label": "Review queue",
+                "action_label": "Review drafts",
             }
         )
     if data["paused"]:

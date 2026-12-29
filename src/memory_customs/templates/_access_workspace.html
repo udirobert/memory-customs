@@ -2,14 +2,16 @@
   <section id="agent-access" style="margin-top:0">
     <div class="access-head">
       <h2>Agent access <span class="count">({{ agent_grants|length }})</span></h2>
-      <span class="access-tag">owner-only console</span>
     </div>
-    <p class="access-lede">Let another agent use your memory without owning it. Issue a scoped, revocable agent key for MCP or REST — every action leaves a hash-chained receipt. Or issue a portable memory passport that anyone can verify and you can revoke.</p>
-    <div class="access-principles" aria-label="How access works">
-      <div class="ap"><div class="ap-ico">◈</div><div><b>Scoped by default</b><span>Pick exactly what an agent can do. Only a hash of its key is stored.</span></div></div>
-      <div class="ap"><div class="ap-ico">▤</div><div><b>Every action leaves a receipt</b><span>Recalls, drafts, verifications and forget requests land in the ledger.</span></div></div>
-      <div class="ap"><div class="ap-ico">✦</div><div><b>You stay the gate</b><span>Agents draft and request; only your approval commits or forgets.</span></div></div>
-    </div>
+    <p class="access-lede">Connect an agent with a scoped key, or share a verifiable snapshot of approved memory.</p>
+    <details class="access-principles-fold">
+      <summary>How access stays safe</summary>
+      <div class="access-principles" aria-label="How access works">
+        <div class="ap"><div class="ap-ico">◈</div><div><b>Scoped keys</b><span>Choose exactly what an agent can do. Only a hash is stored.</span></div></div>
+        <div class="ap"><div class="ap-ico">▤</div><div><b>Receipts</b><span>Agent actions are recorded in the ledger.</span></div></div>
+        <div class="ap"><div class="ap-ico">✦</div><div><b>Your approval</b><span>Agents draft and request; only you commit or forget.</span></div></div>
+      </div>
+    </details>
     <nav class="access-jump" aria-label="Agent access sections">
       <a href="#access-connect">Connect an agent</a>
       <a href="#access-share">Share a snapshot</a>
@@ -25,7 +27,7 @@
             <div><div class="ap-kicker">For another agent</div><div class="ap-title">Issue an agent key</div></div>
             <span class="ap-step">01</span>
           </div>
-          <p class="ap-desc">A bearer key for Claude Desktop, Cursor, or any MCP/HTTP client. Choose the smallest set of scopes it needs.</p>
+          <p class="ap-desc">Scoped access for Claude Desktop, Cursor, or any MCP/HTTP client.</p>
           <div class="aform">
             <label class="afield">agent name
               <input id="grantName" placeholder="e.g. Claude Desktop" autocomplete="off">
@@ -86,7 +88,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <div class="access-empty"><span class="ae-ico">◈</span><span><b>No agent keys yet.</b> Issue one above, then point an MCP client at <span class="mono">POST /mcp</span> or call the REST endpoints.</span></div>
+      <div class="access-empty"><span class="ae-ico">◈</span><span><b>No agent keys yet.</b> Issue one above for <span class="mono">POST /mcp</span> or the REST API.</span></div>
       {% endif %}
     </div>
 
@@ -98,7 +100,7 @@
             <div><div class="ap-kicker">For sharing a snapshot</div><div class="ap-title">Issue a memory passport</div></div>
             <span class="ap-step">02</span>
           </div>
-          <p class="ap-desc">A portable, Ed25519-signed proof of your approved memories. Share the link; anyone can check it live without an account.</p>
+          <p class="ap-desc">A signed, shareable snapshot of your approved memories. Anyone can verify it; you can revoke it.</p>
           <div class="passport-preview">
             <span id="passportClaimCount" data-count="{{ passport_claim_count }}">{% if passport_claim_count %}<b>{{ passport_claim_count }}</b> approved claim{{ 's' if passport_claim_count != 1 }} will be included{% else %}No approved owner memories yet — issuing now creates an empty passport{% endif %}</span>
             <span>Revoking or forgetting a claim withholds it immediately</span>
@@ -149,7 +151,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <div class="access-empty"><span class="ae-ico">✦</span><span><b>No memory passports yet.</b> Issue one above to share a verifiable, point-in-time bundle of approved memory.</span></div>
+      <div class="access-empty"><span class="ae-ico">✦</span><span><b>No memory passports yet.</b> Issue one above to share a verifiable snapshot.</span></div>
       {% endif %}
     </div>
 
@@ -158,7 +160,7 @@
         <div><div class="ap-kicker">Dry run · nothing written</div><div class="ap-title">Preview an action</div></div>
         <span class="ap-step">⌕</span>
       </div>
-      <p class="ap-desc">Choose an agent key and an action to preview recall, propose, verify, or forget. You'll see the exact allowed/refused answer, owner approval step, and what would be written. This makes no agent call and writes nothing.</p>
+      <p class="ap-desc">See what an agent key can do. Preview only — nothing is called or written.</p>
       {% if agent_grants %}
       <div class="preview-form">
         <label class="afield">agent key
@@ -195,7 +197,7 @@
 
     <div class="access-group" id="access-activity">
       <div class="access-subhead"><b>Activity</b><span class="ash-note">hash-chained · read receipts</span></div>
-      <details class="strip" style="margin-top:8px" open>
+      <details class="strip" style="margin-top:8px">
         <summary>
           <span class="s-icon">▤</span>
           <span class="s-title">Agent action log</span>

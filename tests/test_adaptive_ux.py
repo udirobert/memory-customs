@@ -34,7 +34,7 @@ def test_public_home_has_queue_controls_and_consequence_copy(client):
     assert 'data-qfilter="all"' in home
     assert 'data-qfilter="contradiction"' in home
     assert 'id="queueSort"' in home
-    assert "Sorted by contradictions, then sensitivity" in home
+    assert "Conflicts first, then sensitive drafts." in home
     assert 'id="queue-main"' in home
     assert 'id="queue-more"' in home
     # Feedforward copy is rendered with the page so confirmations explain
@@ -88,8 +88,9 @@ def test_owner_home_exposes_conflict_preview_scopes_and_log_details(client):
     assert contra["conflicts"][0]["claim"] == "Dana prefers concise Friday updates"
 
     home = client.get("/", headers=OWNER).text
-    assert "1 draft is waiting for your stamp." in home
-    assert 'data-next-stage="queue"' in home
+    assert 'data-workspace-default="queue"' in home
+    assert 'class="wpanel active" data-wpanel="queue"' in home
+    assert 'id="nextstep"' not in home
     assert 'data-conflict-claim="Dana prefers concise Friday updates"' in home
     assert "confirmDecide(" in home
     assert 'data-sensitivity="' in home

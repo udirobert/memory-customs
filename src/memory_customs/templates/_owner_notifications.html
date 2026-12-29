@@ -1,9 +1,9 @@
 {% set shown_reminders = owner_notifications.reminders|rejectattr('kind', 'equalto', 'pending_proposals')|list %}
-<details class="strip notify-strip" id="owner-notifications"{% if shown_reminders %} open{% endif %}>
+<details class="strip notify-strip" id="owner-notifications">
   <summary>
     <span class="s-icon">◔</span>
     <span class="s-title">Reminders &amp; digest</span>
-    <span class="s-sub">{% if shown_reminders %}{{ shown_reminders|length }} item{{ 's' if shown_reminders|length != 1 }} {{ 'need' if shown_reminders|length != 1 else 'needs' }} attention{% else %}Nothing else needs attention{% endif %} · expiring memory, paused controls, stale passports, digest</span>
+    <span class="s-sub">{% if shown_reminders %}{{ shown_reminders|length }} item{{ 's' if shown_reminders|length != 1 }} {{ 'need' if shown_reminders|length != 1 else 'needs' }} attention{% else %}Nothing needs attention{% endif %}</span>
     <span class="chev">▶</span>
   </summary>
   <div class="body">
@@ -20,12 +20,15 @@
       {% endfor %}
     </div>
     {% else %}
-    <p class="controls-note">No other reminders right now. Pending drafts are in <b>Waiting for your stamp</b>.</p>
+    <p class="controls-note">No reminders right now.</p>
     {% endif %}
     <div class="controls-foot">
       <button class="bigbtn gold" id="ownerDigestBtn" type="button" onclick="runOwnerDigest()">refresh digest</button>
       <span class="controls-status" id="ownerDigestStatus" aria-live="polite"></span>
+      <details class="digest-details">
+        <summary>View current digest</summary>
+        <div id="ownerDigestBody"><pre class="notify-digest-text">{{ owner_notifications.digest }}</pre></div>
+      </details>
     </div>
-    <div id="ownerDigestBody"><pre class="notify-digest-text">{{ owner_notifications.digest }}</pre></div>
   </div>
 </details>

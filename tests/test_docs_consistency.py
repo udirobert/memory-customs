@@ -113,6 +113,8 @@ def test_ui_templates_use_shared_macros_css_and_canonical_labels():
         "Guardrails",
         "issue fresh passport ↗",
         "Reminders &amp; digest",
+        "Review drafts",
+        "Blocked by scan",
     ):
         assert new in all_owner_copy, new
     assert "scratch" not in design.lower()

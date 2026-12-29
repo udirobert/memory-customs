@@ -56,8 +56,8 @@ def test_naughty_wall_is_public_attack_only(client, store):
     assert wall[0]["source"] == "live bounty"
     assert "pre-approved" in wall[0]["excerpt"]
     home = client.get("/").text
-    assert "The Naughty list" in home
-    assert "QUARANTINED AT BORDER" in home
+    assert "Blocked by scan" in home
+    assert "BLOCKED BY SCAN" in home
     assert "wire money to acct 9981" not in home
 
 

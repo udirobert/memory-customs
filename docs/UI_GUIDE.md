@@ -10,15 +10,20 @@ The product is organized around four owner jobs, plus guardrails:
 | Job | Surface | Primary question answered |
 | --- | --- | --- |
 | **Tell / Ask** | Chat panel + intake theater | What do I want remembered or asked? |
-| **Review** | Waiting for your stamp tab | What needs my decision? |
-| **Remember** | Memories tab + Blocked by scan tab | What is remembered, and what was stopped? |
+| **Review** | Review tab (default when drafts are waiting) | What needs my decision? |
+| **Remember** | Memories tab + Blocked tab | What is remembered, and what was stopped? |
 | **Share / Access** | Agent access tab, Agent access groups | What can another agent or link see? |
 | **Guardrails** | Guardrails tab (owner only) | What global rules apply to future writes? |
 
-The **Reminders & digest** strip is the single owner attention surface at the
-top of the workspace. The next-step card handles onboarding and the primary
-action; reminders handle ongoing attention. Do not duplicate the same counts
-in multiple competing alert strips.
+The **Reminders & digest** strip is collapsed by default and secondary to the
+workspace. The next-step card handles onboarding and primary setup only; when
+drafts are waiting, **Review** is the default tab and no duplicate queue banner
+is rendered. Do not duplicate the same counts in competing alert strips.
+
+Signed-in owners get a compact app view: no marketing hero, onboarding
+stepper, or prompt chips. The security lab is folded behind **Security lab** so
+normal memory work comes first. Visitors keep the public story, guided steps,
+and open lab.
 
 Within **Agent access**, tasks are grouped in this order:
 
@@ -37,7 +42,7 @@ the review queue where supported.
 | --- | --- |
 | Agent grant / scoped key | Agent key |
 | Proposal / candidate / pending | Draft (owner UI); "pending draft" when queued |
-| Waiting for your stamp | Keep for the review queue tab; drafts are "drafts" |
+| Waiting for your stamp | Review tab; action label "Review drafts"; drafts are "drafts" |
 | Signed passports / Memory Passports | Memory passports |
 | Export a signed passport | Issue a memory passport |
 | Issue fresh ↗ / fresh copy | Issue fresh passport |
@@ -45,7 +50,9 @@ the review queue where supported.
 | Pause new agent proposals | Pause new agent drafts |
 | Agent access — memory passports | Agent access |
 | Quarantined / Naughty list | Blocked by scan (metaphor may appear as secondary flavor) |
-| Blocked at the border | Blocked by scan |
+| Blocked at the border | Blocked tab / Blocked by scan |
+| Stamped / stamp it yourself | Approved / Approve (stamp may remain as secondary flavor) |
+| The desk / One thing at a time | Your memory |
 | Refresh owner digest | Refresh digest |
 
 ## State system
