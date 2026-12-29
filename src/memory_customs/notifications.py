@@ -124,7 +124,7 @@ def owner_reminders(store: Store, settings: Settings) -> dict:
                 "severity": "review",
                 "title": "New agent drafts are paused",
                 "detail": (
-                    "Existing memory stays recallable; resume when you are ready."
+                    "Existing memory stays recallable; resume in Guardrails when ready."
                 ),
                 "action": "controls",
                 "action_label": "Open controls",

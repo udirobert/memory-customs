@@ -9,6 +9,12 @@ repos:
         entry: gitleaks protect --staged --verbose
         language: system
         pass_filenames: false
+      - id: docs-consistency
+        name: docs and UI copy consistency
+        entry: uv run pytest -q tests/test_docs_consistency.py
+        language: system
+        pass_filenames: false
+        files: '^(README\.md|JUDGE\.md|AGENTS\.md|docs/.*|deploy/sprites/README\.md|src/memory_customs/(app\.py|agent_access\.py|templates/.*|static/design\.css)|tests/test_docs_consistency\.py)$'
       - id: gitleaks-history
         name: "gitleaks (full-repo scan on demand: pre-commit run gitleaks-history --hook-stage manual)"
         entry: gitleaks git --redact -v

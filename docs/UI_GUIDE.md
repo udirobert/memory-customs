@@ -54,9 +54,9 @@ the review queue where supported.
 | --- | --- | --- | --- |
 | active / verified / ok | green | ✓ | Keys, memories, passports, checks |
 | pending / draft | amber | ◔ | Drafts, reminders, queue |
-| warning / stale / expiring / paused | gold | ! | Passports, expiring memory, paused controls |
+| warning / stale / expiring / paused / expired | gold | ! | Passports, expiring memory, paused controls |
 | danger / invalid / revoked / refused | red | ✕ | Tampered passports, revoked keys, blocks |
-| neutral / archived / expired | muted | · | Timeline events, inactive records |
+| neutral / archived / forgotten / not found | muted | · | Timeline events, inactive records |
 
 Shared status badges come from `templates/_macros.html`; CSS tokens and common
 components live in `static/design.css`. Do not hand-write divergent status

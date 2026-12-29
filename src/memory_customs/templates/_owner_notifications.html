@@ -3,7 +3,7 @@
   <summary>
     <span class="s-icon">◔</span>
     <span class="s-title">Reminders &amp; digest</span>
-    <span class="s-sub">{% if shown_reminders %}{{ shown_reminders|length }} item{{ 's' if shown_reminders|length != 1 }} need attention{% else %}Nothing else needs attention{% endif %} · expiring memory, paused controls, stale passports, digest</span>
+    <span class="s-sub">{% if shown_reminders %}{{ shown_reminders|length }} item{{ 's' if shown_reminders|length != 1 }} {{ 'need' if shown_reminders|length != 1 else 'needs' }} attention{% else %}Nothing else needs attention{% endif %} · expiring memory, paused controls, stale passports, digest</span>
     <span class="chev">▶</span>
   </summary>
   <div class="body">
