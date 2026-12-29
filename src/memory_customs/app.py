@@ -8,18 +8,28 @@ Sprites gateway.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import json
+import queue
 import re
 import secrets
+import threading
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from fastapi.templating import Jinja2Templates
 
 from . import (
@@ -48,7 +58,9 @@ from .schemas import (
     CandidateOut,
     ChatRequest,
     ChatResponse,
+    CorrectMemoryRequest,
     EventOut,
+    FeedbackRequest,
     IntakeResponse,
     MemoryControlsRequest,
     MemoryOut,
@@ -145,7 +157,7 @@ def create_app(
     hits: dict[str, list[float]] = {}
     attack_paths = {"/demo/bounty", "/demo/attack", "/demo/attack-matrix"}
     audio_paths = {"/intake/audio"}
-    ai_paths = {"/agent/chat", "/intake/text", "/agent/propose"}
+    ai_paths = {"/agent/chat", "/agent/chat/stream", "/intake/text", "/agent/propose"}
 
     def _limited(window: list[float], limit: int, now: float) -> JSONResponse | None:
         if len(window) < limit:
@@ -358,6 +370,43 @@ def create_app(
             raise HTTPException(404, "candidate not found")
         return cand
 
+    def feedback_entries(namespace: str | None = None) -> list[dict]:
+        """Shape feedback rows for inspection without exposing raw questions."""
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        out = []
+        for row in store.feedback_history(namespace):
+            active = not row.get("superseded_by") and not (
+                row.get("expires_at") and row["expires_at"] <= now
+            )
+            out.append(
+                {
+                    "feedback_id": row["feedback_id"],
+                    "memory_id": row["memory_id"],
+                    "namespace": row["namespace"],
+                    "verdict": row["verdict"],
+                    "demoted": row["verdict"] == "not_relevant",
+                    "question_hash": row.get("question_hash") or "",
+                    "question_terms": row.get("question_terms") or [],
+                    "claim": row.get("claim") or "",
+                    "kind": row.get("kind") or "",
+                    "approved_at": row.get("approved_at"),
+                    "active": active,
+                    "created_at": row["created_at"],
+                }
+            )
+        return out
+
+    def feedback_summary(entries: list[dict]) -> dict:
+        return {
+            "counts": {
+                "relevant": sum(1 for e in entries if e["verdict"] == "relevant"),
+                "not_relevant": sum(
+                    1 for e in entries if e["verdict"] == "not_relevant"
+                ),
+            },
+            "demoted_count": sum(1 for e in entries if e["demoted"]),
+        }
+
     def scan_out(verdict: ScanVerdict, scan_id: str | None = None) -> ScanVerdictOut:
         return ScanVerdictOut(
             risk_score=verdict.risk_score,
@@ -384,17 +433,33 @@ def create_app(
             created_at=c["created_at"],
         )
 
+    def conflict_memories(cand: dict) -> list[dict]:
+        """Active approved memories this candidate must supersede or
+        acknowledge. Explicit correction targets count even when the new
+        wording no longer matches the contradiction heuristic."""
+        from .policy import subject_key as _sk
+
+        conflicts: list[dict] = []
+        seen: set[str] = set()
+        for target_id in cand.get("contradicts") or []:
+            target = store.get_memory(target_id)
+            if target and not target.get("superseded_by") and target_id not in seen:
+                conflicts.append(target)
+                seen.add(target_id)
+        if cand.get("policy_state") == "contradiction_review":
+            for m in store.find_contradictions(
+                cand["namespace"], _sk(cand["claim"]), cand["claim"]
+            ):
+                if m["memory_id"] not in seen:
+                    conflicts.append(m)
+                    seen.add(m["memory_id"])
+        return conflicts
+
     def attach_conflicts(candidates: list[dict]) -> None:
         """Attach conflicting approved memories so the UI can preview what a
         supersede replaces before the owner stamps it."""
-        from .policy import subject_key as _sk
-
         for c in candidates:
-            conflicts = (
-                store.find_contradictions(c["namespace"], _sk(c["claim"]), c["claim"])
-                if c["policy_state"] == "contradiction_review"
-                else []
-            )
+            conflicts = conflict_memories(c)
             c["conflict_ids"] = [m["memory_id"] for m in conflicts]
             c["conflicts"] = [
                 {"memory_id": m["memory_id"], "claim": m["claim"]}
@@ -450,7 +515,13 @@ def create_app(
         namespace: str,
         author_type: str,
         source_label: str,
+        on_step: Callable[[dict], None] | None = None,
     ) -> IntakeResponse:
+        def notify(step: dict) -> None:
+            if on_step is not None:
+                with contextlib.suppress(Exception):
+                    on_step(step)
+
         content_hash = "sha256:" + hashlib.sha256(content.encode()).hexdigest()
         input_id = store.add_input(
             kind=kind,
@@ -483,6 +554,9 @@ def create_app(
         )
 
         out_candidates: list[CandidateOut] = []
+        scan_meta = f"risk {verdict.risk_score} · {verdict.risk_level}"
+        if verdict.signature_valid:
+            scan_meta += " · signature valid"
         if verdict.quarantined:
             store.set_input_status(input_id, "quarantined")
             store.event(
@@ -490,12 +564,54 @@ def create_app(
                 input_id,
                 {"scan_id": scan_id, "risk_score": verdict.risk_score},
             )
+            notify(
+                {
+                    "id": "scan",
+                    "state": "fail",
+                    "label": "Quarantined at scan",
+                    "meta": scan_meta,
+                    "detail": ", ".join(verdict.flagged_techniques)
+                    or "quarantined before any model saw it",
+                }
+            )
+            notify(
+                {
+                    "id": "extract",
+                    "state": "skip",
+                    "label": "Extraction",
+                    "meta": "never reached — no model saw it",
+                }
+            )
+            notify(
+                {
+                    "id": "policy",
+                    "state": "skip",
+                    "label": "Policy check",
+                    "meta": "nothing extracted",
+                }
+            )
+            notify(
+                {
+                    "id": "owner",
+                    "state": "skip",
+                    "label": "Owner desk",
+                    "meta": "nothing to review",
+                }
+            )
             return IntakeResponse(
                 input_id=input_id,
                 status="quarantined",
                 scan=scan_out(verdict, scan_id),
                 candidates=[],
             )
+        notify(
+            {
+                "id": "scan",
+                "state": "done",
+                "label": "Scanned the note",
+                "meta": scan_meta,
+            }
+        )
 
         # Canonical post-scan text: evidence spans must quote THIS, not the raw
         # input, so validation and extraction agree on one representation.
@@ -505,6 +621,18 @@ def create_app(
         store.event("extraction.completed", input_id, {
             "engine": extractor.engine, "proposals": len(proposals),
         })
+        notify(
+            {
+                "id": "extract",
+                "state": "done" if proposals else "skip",
+                "label": "Extracted claims",
+                "meta": (
+                    f"{len(proposals)} draft{'' if len(proposals) == 1 else 's'} proposed"
+                    if proposals
+                    else "no memory-worthy claims found"
+                ),
+            }
+        )
         for proposal in proposals:
             ok, reasons = policy.validate_candidate(
                 claim=proposal["claim"],
@@ -547,6 +675,40 @@ def create_app(
                     {"conflicts_with": [m["memory_id"] for m in conflicts]},
                 )
             out_candidates.append(cand_out(store.get_candidate(cid)))
+
+        created = store.candidates_for_input(input_id)
+        policy_counts: dict[str, int] = {}
+        for cand in created:
+            key = str(cand.get("policy_state") or "pending").replace("_", " ")
+            policy_counts[key] = policy_counts.get(key, 0) + 1
+        policy_meta = " · ".join(
+            f"{count} {label}" for label, count in policy_counts.items()
+        )
+        notify(
+            {
+                "id": "policy",
+                "state": "done" if created else "skip",
+                "label": "Checked policy",
+                "meta": policy_meta or "nothing to decide",
+            }
+        )
+        awaiting = sum(
+            1
+            for cand in created
+            if cand.get("policy_state") in {"pending", "contradiction_review"}
+        )
+        notify(
+            {
+                "id": "owner",
+                "state": "wait" if awaiting else "done",
+                "label": "Owner desk",
+                "meta": (
+                    f"{awaiting} draft{'' if awaiting == 1 else 's'} waiting for your stamp"
+                    if awaiting
+                    else "nothing needs approval"
+                ),
+            }
+        )
 
         store.set_input_status(input_id, "processed")
         return IntakeResponse(
@@ -776,6 +938,7 @@ def create_app(
             if authorized
             else store.recent_events(50, public_only=True)
         )
+        feedback_items = feedback_entries(namespace)
         resp = TEMPLATES.TemplateResponse(
             request,
             "control_room.html",
@@ -786,6 +949,11 @@ def create_app(
                 "namespace": namespace or "all",
                 "profile": memory_query.profile_groups(store, namespace),
                 "profile_total": len(memories),
+                "feedback_history": feedback_items,
+                "feedback_demoted": [
+                    f for f in feedback_items if f["demoted"]
+                ],
+                "feedback_counts": feedback_summary(feedback_items)["counts"],
                 "is_visitor": bool(namespace and namespace.startswith("visitor-")),
                 "is_owner": authorized,
                 "agent_grants": grant_list() if authorized else [],
@@ -929,9 +1097,7 @@ def create_app(
             store.event("candidate.auto_rejected", candidate_id, {"reasons": reasons})
             raise HTTPException(422, {"rejected": reasons})
 
-        conflicts = store.find_contradictions(
-            cand["namespace"], policy.subject_key(cand["claim"]), cand["claim"]
-        )
+        conflicts = conflict_memories(cand)
         conflict_ids = [m["memory_id"] for m in conflicts]
         # supersede=<memory_id> replaces the conflicting memory; supersede="none"
         # is the owner's explicit judgment that the overlap is not a real
@@ -1012,19 +1178,88 @@ def create_app(
             memories=[MemoryOut(**h.memory) for h in hits],
         )
 
-    @app.post("/agent/chat", response_model=ChatResponse)
-    def chat(
+    def agent_chat_result(
         body: ChatRequest,
         request: Request,
-        x_owner_token: str | None = Header(default=None),
-    ):
-        """Personal-agent surface: deterministic classification decides whether
-        the message is a question (recall with provenance) or a note (governed
-        intake — scan, extraction, policy, owner approval). The agent itself
-        obeys 'code decides, model proposes': no extra model call here."""
+        x_owner_token: str | None,
+        on_step: Callable[[dict], None] | None = None,
+    ) -> ChatResponse:
+        def emit(step: dict) -> None:
+            if on_step is not None:
+                with contextlib.suppress(Exception):
+                    on_step(step)
+
+        def mem_count(count: int) -> str:
+            return f"{count} approved memor{'y' if count == 1 else 'ies'}"
+
+        def feedback_for(hits: list) -> dict[str, str]:
+            return {
+                h.memory["memory_id"]: h.feedback for h in hits if h.feedback
+            }
+
         authorized = owner_authorized(request, x_owner_token)
         namespace = public_namespace(request, authorized)
         kind = agent_chat.classify(body.message)
+        emit(
+            {
+                "id": "classify",
+                "state": "done",
+                "label": "Read the message",
+                "meta": f"classified as a {kind}",
+            }
+        )
+        if body.no_save:
+            # Ask-only mode leaves no trace: no message event, raw input, scan,
+            # draft, or candidate. Questions can still read approved memory.
+            if kind == "question":
+                hits = memory_query.recall(store, body.message, namespace)
+                emit(
+                    {
+                        "id": "recall",
+                        "state": "done" if hits else "skip",
+                        "label": "Searched approved memory",
+                        "meta": f"{mem_count(len(hits))} matched",
+                    }
+                )
+                emit(
+                    {
+                        "id": "ask_only",
+                        "state": "done",
+                        "label": "Ask-only mode",
+                        "meta": "answered without logging or saving this message",
+                    }
+                )
+                return ChatResponse(
+                    reply=memory_query.format_chat_answer(hits),
+                    kind=kind,
+                    memories=[MemoryOut(**h.memory) for h in hits],
+                    no_save=True,
+                    feedback=feedback_for(hits),
+                )
+            emit(
+                {
+                    "id": "ask_only",
+                    "state": "done",
+                    "label": "Ask-only mode",
+                    "meta": "not reviewed as a note; nothing scanned, drafted, or saved",
+                }
+            )
+            emit(
+                {
+                    "id": "owner",
+                    "state": "skip",
+                    "label": "Owner desk",
+                    "meta": "nothing to review",
+                }
+            )
+            return ChatResponse(
+                reply=(
+                    "Ask-only is on, so I did not scan, draft, or save that note. "
+                    "Turn it off when you want me to remember something."
+                ),
+                kind=kind,
+                no_save=True,
+            )
         store.event(
             "agent.chat",
             hashlib.sha256(body.message.encode()).hexdigest()[:16],
@@ -1032,9 +1267,32 @@ def create_app(
         )
         if kind == "question":
             hits = memory_query.recall(store, body.message, namespace)
+            emit(
+                {
+                    "id": "recall",
+                    "state": "done" if hits else "skip",
+                    "label": "Searched approved memory",
+                    "meta": f"{mem_count(len(hits))} matched",
+                }
+            )
+            emit(
+                {
+                    "id": "compose",
+                    "state": "done",
+                    "label": "Composed an answer",
+                    "meta": (
+                        "quoted claims verbatim with receipts"
+                        if hits
+                        else "honest empty answer"
+                    ),
+                }
+            )
             reply = memory_query.format_chat_answer(hits)
             return ChatResponse(
-                reply=reply, kind=kind, memories=[MemoryOut(**h.memory) for h in hits]
+                reply=reply,
+                kind=kind,
+                memories=[MemoryOut(**h.memory) for h in hits],
+                feedback=feedback_for(hits),
             )
         resp = ingest_text(
             body.message,
@@ -1042,6 +1300,7 @@ def create_app(
             namespace=namespace,
             author_type="owner" if authorized else "third_party",
             source_label="agent-chat",
+            on_step=emit,
         )
         if resp.status == "quarantined":
             why = (resp.scan.human_summary or "it was quarantined").rstrip(". ")
@@ -1061,6 +1320,81 @@ def create_app(
                 "I could quote as a memory in that note."
             )
         return ChatResponse(reply=reply, kind=kind, intake=resp)
+
+    @app.post("/agent/chat", response_model=ChatResponse)
+    def chat(
+        body: ChatRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Personal-agent surface: deterministic classification decides whether
+        the message is a question (recall with provenance) or a note (governed
+        intake — scan, extraction, policy, owner approval). The agent itself
+        obeys 'code decides, model proposes': no extra model call here."""
+        return agent_chat_result(body, request, x_owner_token)
+
+    @app.post("/agent/chat/stream")
+    def chat_stream(
+        body: ChatRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Server-sent progress for `/agent/chat`: each real pipeline stage
+        emits an SSE `step` event as it completes, then one `result` event with
+        the same ChatResponse shape, then `done`."""
+        events: queue.Queue = queue.Queue()
+
+        def worker() -> None:
+            try:
+                result = agent_chat_result(
+                    body,
+                    request,
+                    x_owner_token,
+                    on_step=lambda step: events.put(("step", step)),
+                )
+                events.put(("result", result.model_dump()))
+            except HTTPException as exc:
+                events.put(
+                    ("error", {"detail": exc.detail, "status": exc.status_code})
+                )
+            except Exception as exc:
+                events.put(
+                    (
+                        "error",
+                        {"detail": "agent chat failed", "error": type(exc).__name__},
+                    )
+                )
+            finally:
+                events.put(("done", {"ok": True}))
+
+        threading.Thread(
+            target=worker, name="mc-chat-stream", daemon=True
+        ).start()
+
+        def encode(event: str, data: dict) -> str:
+            return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+
+        def generate():
+            while True:
+                kind, data = events.get()
+                if kind == "step":
+                    yield encode("step", {"step": data})
+                elif kind == "result":
+                    yield encode("result", data)
+                elif kind == "error":
+                    yield encode("error", data)
+                elif kind == "done":
+                    yield encode("done", data)
+                    break
+
+        return StreamingResponse(
+            generate(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     @app.post("/memory/{memory_id}/forget")
     def forget_memory(
@@ -1086,6 +1420,211 @@ def create_app(
         if forgotten:
             pinecone_index.delete_memory(memory_id)
         return {"memory_id": memory_id, "forgotten": forgotten}
+
+    @app.post("/memory/{memory_id}/correct")
+    def correct_memory(
+        memory_id: str,
+        body: CorrectMemoryRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Create a correction draft against an active memory. The draft still
+        crosses scan and policy and must be approved by the owner; correction
+        never silently overwrites an approved claim."""
+        memory = store.get_memory(memory_id)
+        if not memory:
+            raise HTTPException(404, "memory not found")
+        authorized = owner_authorized(request, x_owner_token)
+        if not can_decide(request, {"namespace": memory["namespace"]}, authorized):
+            raise HTTPException(403, "owner token required")
+        if memory.get("superseded_by"):
+            raise HTTPException(409, "memory is no longer active")
+        if memory.get("expires_at"):
+            try:
+                if datetime.fromisoformat(memory["expires_at"]) <= datetime.now(UTC):
+                    raise HTTPException(409, "memory is no longer active")
+            except ValueError:
+                pass
+        claim = " ".join(body.claim.split())
+        if not claim:
+            raise HTTPException(422, "correction is empty")
+        if claim == memory["claim"]:
+            raise HTTPException(422, "correction is unchanged")
+
+        content_hash = "sha256:" + hashlib.sha256(claim.encode()).hexdigest()
+        input_id = store.add_input(
+            kind="text",
+            content_hash=content_hash,
+            content=claim,
+            source_label="owner-correction",
+            author_type="owner",
+            namespace=memory["namespace"],
+            status="received",
+        )
+        try:
+            verdict = scanner.scan(claim, content_type="document")
+        except Exception as exc:
+            store.set_input_status(input_id, "failed")
+            store.event("scan.failed", input_id, {"error": type(exc).__name__})
+            raise HTTPException(502, f"scanner unavailable: {type(exc).__name__}") from exc
+        scan_id = store.add_scan(
+            input_id=input_id,
+            risk_score=verdict.risk_score,
+            risk_level=verdict.risk_level,
+            quarantined=verdict.quarantined,
+            techniques=verdict.flagged_techniques,
+            signature=verdict.signature,
+            key_id=verdict.key_id,
+            scanner_version="elcaro-api",
+            scanned_at=verdict.scanned_at,
+            signature_valid=verdict.signature_valid,
+            indicators=verdict.indicators,
+        )
+        if verdict.quarantined:
+            store.set_input_status(input_id, "quarantined")
+            store.event(
+                "input.quarantined",
+                input_id,
+                {"scan_id": scan_id, "risk_score": verdict.risk_score},
+            )
+            raise HTTPException(
+                422,
+                {
+                    "detail": "correction quarantined by scan",
+                    "flagged_techniques": verdict.flagged_techniques,
+                },
+            )
+        safe_text = verdict.safe_content or claim
+        ok, reasons = policy.validate_candidate(
+            claim=claim,
+            evidence_span=claim,
+            scanned_text=safe_text,
+            author_type="owner",
+        )
+        if not ok:
+            store.set_input_status(input_id, "failed")
+            store.event("correction.rejected", input_id, {"reasons": reasons})
+            raise HTTPException(
+                422, {"detail": "correction rejected by policy", "rejected": reasons}
+            )
+        store.set_input_status(input_id, "scanned")
+        conflicts = store.find_contradictions(
+            memory["namespace"], policy.subject_key(claim), claim
+        )
+        conflict_ids = [memory_id] + [
+            m["memory_id"] for m in conflicts if m["memory_id"] != memory_id
+        ]
+        candidate_id = store.add_candidate(
+            input_id=input_id,
+            namespace=memory["namespace"],
+            claim=claim,
+            kind=memory.get("kind") or "fact",
+            evidence_span=claim,
+            confidence=1.0,
+            sensitivity="low",
+            policy_state="contradiction_review",
+            contradicts=conflict_ids,
+        )
+        store.event("candidate.correction", candidate_id, {"replaces": memory_id})
+        return {
+            "candidate_id": candidate_id,
+            "policy_state": "contradiction_review",
+            "claim": claim,
+            "replaces": {
+                "memory_id": memory_id,
+                "claim": memory.get("claim") or "",
+            },
+            "conflict_ids": conflict_ids,
+        }
+
+    @app.get("/memory/feedback")
+    def get_memory_feedback(
+        request: Request,
+        namespace: str | None = None,
+        verdict: str | None = None,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Inspect persisted source-relevance feedback.
+
+        Owner callers may inspect any namespace (or all when unspecified);
+        anonymous callers only their own visitor namespace or the shared demo
+        namespace. `demoted` lists every `not_relevant` rating; `history` is
+        newest-first and can be filtered by `verdict`."""
+        authorized = owner_authorized(request, x_owner_token)
+        if authorized:
+            target = namespace
+        else:
+            own = visitor_namespace(request)
+            if namespace and namespace not in {own, settings.demo_namespace}:
+                raise HTTPException(403, "owner token required")
+            target = namespace or own
+        if verdict is not None and verdict not in {"relevant", "not_relevant"}:
+            raise HTTPException(422, "verdict must be 'relevant' or 'not_relevant'")
+        entries = feedback_entries(target)
+        summary = feedback_summary(entries)
+        history = (
+            [e for e in entries if e["verdict"] == verdict]
+            if verdict
+            else entries
+        )
+        return {
+            "namespace": target or "all",
+            **summary,
+            "total": len(history),
+            "history": history,
+            "demoted": [e for e in entries if e["demoted"]],
+            "note": (
+                "Feedback only tunes future recall ranking; it never edits or "
+                "deletes memory. Only a question hash and derived terms are "
+                "stored — never the raw question text."
+            ),
+        }
+
+    @app.post("/memory/{memory_id}/feedback")
+    def rate_memory_source(
+        memory_id: str,
+        body: FeedbackRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Persist source-relevance feedback for a cited active memory.
+
+        Feedback never approves, edits, or deletes memory; it only tunes recall
+        ordering for the same or similar questions and is recorded in the
+        ledger. Only a question hash and derived terms are stored."""
+        memory = store.get_memory(memory_id)
+        if not memory:
+            raise HTTPException(404, "memory not found")
+        authorized = owner_authorized(request, x_owner_token)
+        if not can_decide(request, {"namespace": memory["namespace"]}, authorized):
+            raise HTTPException(403, "owner token required")
+        if memory.get("superseded_by"):
+            raise HTTPException(409, "memory is no longer active")
+        if memory.get("expires_at"):
+            try:
+                if datetime.fromisoformat(memory["expires_at"]) <= datetime.now(UTC):
+                    raise HTTPException(409, "memory is no longer active")
+            except ValueError:
+                pass
+        question_hash, question_terms = memory_query.question_signature(body.question)
+        feedback = store.record_memory_feedback(
+            memory_id=memory_id,
+            namespace=memory["namespace"],
+            verdict=body.verdict,
+            question_hash=question_hash,
+            question_terms=question_terms,
+        )
+        return {
+            "memory_id": memory_id,
+            "verdict": body.verdict,
+            "question_hash": question_hash or None,
+            "feedback": feedback,
+            "counts": store.feedback_counts(memory_id),
+            "note": (
+                "Feedback is saved and only adjusts future recall ranking; "
+                "it never edits or deletes the memory."
+            ),
+        }
 
     @app.get("/agent/profile")
     def agent_profile(

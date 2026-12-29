@@ -126,6 +126,15 @@ CREATE TABLE IF NOT EXISTS passports (
     key_id TEXT NOT NULL,
     claims_count INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS memory_feedback (
+    feedback_id TEXT PRIMARY KEY,
+    memory_id TEXT NOT NULL REFERENCES memories(memory_id),
+    namespace TEXT NOT NULL,
+    verdict TEXT NOT NULL,
+    question_hash TEXT NOT NULL DEFAULT '',
+    question_terms TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,
@@ -134,6 +143,9 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE INDEX IF NOT EXISTS idx_candidates_state ON candidates(policy_state);
 CREATE INDEX IF NOT EXISTS idx_memories_ns ON memories(namespace, kind);
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
+CREATE INDEX IF NOT EXISTS idx_feedback_ns ON memory_feedback(namespace, memory_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_feedback_unique
+    ON memory_feedback(memory_id, question_hash);
 """
 
 
@@ -704,6 +716,9 @@ class Store:
         )
         if not cur.rowcount:
             return False
+        self._conn.execute(
+            "DELETE FROM memory_feedback WHERE memory_id=?", (memory_id,)
+        )
         cand = self._conn.execute(
             "SELECT input_id FROM candidates WHERE candidate_id=?",
             (memory["candidate_id"],),
@@ -912,6 +927,124 @@ class Store:
             self.event("agent.grant.revoked", grant_id, {"grant_id": grant_id})
             return True
         return False
+
+    # ── source relevance feedback ────────────────────────────────────────
+
+    def record_memory_feedback(
+        self,
+        *,
+        memory_id: str,
+        namespace: str,
+        verdict: str,
+        question_hash: str,
+        question_terms: list[str],
+    ) -> dict:
+        """Persist one owner rating per (memory, question signature).
+
+        The raw question is never stored; only its hash and derived terms. A
+        repeat rating for the same question updates the stored verdict, and
+        every change appends an auditable ledger event."""
+        existing = self._conn.execute(
+            "SELECT feedback_id FROM memory_feedback WHERE memory_id=? AND question_hash=?",
+            (memory_id, question_hash),
+        ).fetchone()
+        terms_json = json.dumps(sorted(set(question_terms)))
+        now = _now()
+        if existing:
+            feedback_id = existing["feedback_id"]
+            self._conn.execute(
+                "UPDATE memory_feedback SET verdict=?, namespace=?, question_terms=?,"
+                " created_at=? WHERE feedback_id=?",
+                (verdict, namespace, terms_json, now, feedback_id),
+            )
+        else:
+            feedback_id = _id("fb")
+            self._conn.execute(
+                "INSERT INTO memory_feedback(feedback_id, memory_id, namespace, verdict,"
+                " question_hash, question_terms, created_at) VALUES (?,?,?,?,?,?,?)",
+                (
+                    feedback_id,
+                    memory_id,
+                    namespace,
+                    verdict,
+                    question_hash,
+                    terms_json,
+                    now,
+                ),
+            )
+        self._conn.commit()
+        self.event(
+            "memory.feedback",
+            memory_id,
+            {
+                "feedback_id": feedback_id,
+                "memory_id": memory_id,
+                "namespace": namespace,
+                "verdict": verdict,
+                "question_hash": question_hash,
+            },
+        )
+        return {
+            "feedback_id": feedback_id,
+            "memory_id": memory_id,
+            "namespace": namespace,
+            "verdict": verdict,
+            "question_hash": question_hash,
+            "question_terms": sorted(set(question_terms)),
+            "created_at": now,
+        }
+
+    def list_memory_feedback(self, namespace: str | None = None) -> list[dict]:
+        if namespace:
+            rows = self._conn.execute(
+                "SELECT * FROM memory_feedback WHERE namespace=? ORDER BY created_at",
+                (namespace,),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT * FROM memory_feedback ORDER BY created_at"
+            ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["question_terms"] = json.loads(d["question_terms"] or "[]")
+            out.append(d)
+        return out
+
+    def feedback_history(self, namespace: str | None = None) -> list[dict]:
+        """Newest-first feedback history joined to its source memory.
+
+        Inspectable by the owner (or the caller's own namespace); the raw
+        question is never part of a row — only its hash and derived terms."""
+        sql = (
+            "SELECT f.*, m.claim AS claim, m.kind AS kind,"
+            " m.approved_at AS approved_at, m.superseded_by AS superseded_by,"
+            " m.expires_at AS expires_at"
+            " FROM memory_feedback f JOIN memories m ON m.memory_id = f.memory_id"
+        )
+        args: list[Any] = []
+        if namespace:
+            sql += " WHERE f.namespace=?"
+            args.append(namespace)
+        sql += " ORDER BY f.created_at DESC, f.feedback_id DESC"
+        out = []
+        for r in self._conn.execute(sql, args).fetchall():
+            d = dict(r)
+            d["question_terms"] = json.loads(d["question_terms"] or "[]")
+            out.append(d)
+        return out
+
+    def feedback_counts(self, memory_id: str) -> dict:
+        rows = self._conn.execute(
+            "SELECT verdict, COUNT(*) AS n FROM memory_feedback"
+            " WHERE memory_id=? GROUP BY verdict",
+            (memory_id,),
+        ).fetchall()
+        counts = {"relevant": 0, "not_relevant": 0}
+        for r in rows:
+            if r["verdict"] in counts:
+                counts[r["verdict"]] = r["n"]
+        return counts
 
     def touch_agent_grant(self, grant_id: str) -> None:
         self._conn.execute(

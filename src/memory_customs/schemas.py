@@ -132,6 +132,13 @@ class BountyRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4_000)
+    no_save: bool = Field(
+        default=False,
+        description=(
+            "Ask-only mode: answer questions from approved memory without "
+            "logging or saving this message."
+        ),
+    )
 
 
 class ChatResponse(BaseModel):
@@ -139,6 +146,30 @@ class ChatResponse(BaseModel):
     kind: str  # 'question' or 'note' — deterministic classification
     intake: IntakeResponse | None = None
     memories: list[MemoryOut] = Field(default_factory=list)
+    no_save: bool = False
+    feedback: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Persisted source-relevance verdicts applied to this answer's "
+            "cited memories, keyed by memory_id."
+        ),
+    )
+
+
+class CorrectMemoryRequest(BaseModel):
+    claim: str = Field(..., min_length=1, max_length=500)
+
+
+class FeedbackRequest(BaseModel):
+    verdict: Literal["relevant", "not_relevant"]
+    question: str | None = Field(
+        default=None,
+        max_length=2_000,
+        description=(
+            "Optional question the source was cited for; only its hash and "
+            "derived terms are persisted, never the raw question text."
+        ),
+    )
 
 
 class EventOut(BaseModel):

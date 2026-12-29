@@ -20,7 +20,7 @@
 - `MC_PUBLIC_URL` — canonical public base URL for receipts/passports.
 - `MC_ATTACK_RATE_LIMIT_PER_MIN` (default 6) — separate anonymous attack limit.
 - `MC_AI_RATE_LIMIT_PER_MIN` (default 12) — per-IP bucket for public AI routes
-  (`/intake/text`, `/agent/chat`, `/agent/propose`).
+  (`/intake/text`, `/agent/chat`, `/agent/chat/stream`, `/agent/propose`).
 - `MC_AUDIO_RATE_LIMIT_PER_MIN` (default 3) — stricter per-IP bucket for
   `/intake/audio` (Deepgram transcription).
 - `MC_LLM_MODEL` — optional Fireworks model override.
@@ -42,6 +42,10 @@ After deploying, verify:
 - Changed file checksums match local copies.
 - Owner-only routes return `403 owner token required` without auth.
 - `GET /demo/scoreboard` has the expected chain and invariance counts.
+- `GET /memory/feedback` (owner) lists persisted ratings and demoted sources
+  with no raw question text.
+- `POST /agent/chat/stream` emits `step`, `result`, and `done` SSE events for a
+  simple question.
 
 ## Verification
 

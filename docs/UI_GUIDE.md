@@ -69,6 +69,68 @@ Shared status badges come from `templates/_macros.html`; CSS tokens and common
 components live in `static/design.css`. Do not hand-write divergent status
 colors per page.
 
+## Agent-native workspace
+
+The control room presents agent work as observable runs, not hidden magic:
+
+- **Run trace:** each chat reply carries a collapsible trace of the real steps
+  taken (classify, search approved memory, compose; or scan, extract, policy,
+  owner desk). Ask-only turns show that nothing was saved. It reports actual
+  values from the API response only; never invent chain-of-thought or fake
+  intermediate reasoning.
+- **Ask without saving:** a **Ask without saving** toggle under the chat input
+  (remembered for the tab session) sends `no_save: true`. Questions still
+  search approved memory, but no agent event, raw input, scan, or draft is
+  written. Notes are not scanned, drafted, or saved; the reply and trace say
+  so, and the pipeline theater is skipped.
+- **Loading state:** while the chat turn is in flight, the agent turn shows an
+  animated pixel grid, a shimmering "Inspecting" label, a live elapsed timer,
+  and streamed real step results from `/agent/chat/stream` as each stage
+  completes. Reduced-motion freezes the grid and label while the timer still
+  updates. The completed turn collapses those steps into the run trace.
+- **Agent context cards:** recall answers show the cited approved memories as
+  context cards with claim, evidence, approval metadata, a verification link,
+  a **correct** action, a **forget source** action, and **Helpful / Not
+  relevant** source feedback. Note replies show the drafted claims as context
+  cards with a review link. Quarantined notes show no context cards.
+- **Source-relevance feedback:** rating a cited memory posts to
+  `/memory/{id}/feedback` with the question it was cited for. Feedback is
+  persisted in the ledger, marked on the card, and adjusts later recall
+  ranking for that question (`Not relevant` removes that source for the same
+  question; similar questions get a lighter nudge). Ask-only turns omit the
+  controls so nothing about the turn is saved. The run trace reports applied
+  feedback.
+- **Feedback history:** the Memories workspace includes a collapsible
+  **Source feedback history** section listing every persisted rating with its
+  source claim, verdict badge, derived question terms, question hash,
+  timestamp, and active status. A **Demoted sources** callout lists every
+  `not_relevant` rating first. Ratings made in chat refresh this section from
+  `GET /memory/feedback` without reloading the page. Only derived terms and a
+  hash are shown — never the raw question.
+- **Correct a memory:** **Correct** on a memory card, Records row, or cited
+  context card opens a dialog prefilled with the current claim. Submitting
+  posts to `/memory/{id}/correct`, which scans and policy-checks the corrected
+  claim, creates a draft tied to the target memory, and opens **Review**.
+  Nothing changes until the owner approves the draft with supersede; unchanged,
+  quarantined, or rejected corrections show an inline reason and create no
+  draft.
+- **Inline human-in-the-loop decisions:** pending draft cards in chat include
+  **Approve** and **Reject** actions. Approve still opens the consequence
+  preview before committing; reject discards the draft. Conflict drafts keep
+  their multi-choice resolution in **Review** (replace, keep both, or reject),
+  and auto-rejected drafts show their reason without an action.
+- **Memory records view:** approved memories have a **Cards / Records** view
+  switch. **Records** is a sortable table (Memory, Kind, Approved, Source,
+  Actions) with receipt, correct, and forget actions; it scrolls horizontally
+  on narrow screens and remembers the chosen view for the session.
+- **Verification check grids:** receipt and passport verification pages both
+  present the individual checks (committed event, ledger chain, receipt hash,
+  live memory status) rather than hiding them in prose.
+
+Keep these components in the existing dark customs visual language; do not
+introduce fabricated tool calls, fake search sources, or AI columns that imply
+unapproved writes.
+
 ## Component rules
 
 - **Consequence modal:** every consequential action (forget memory, revoke key,

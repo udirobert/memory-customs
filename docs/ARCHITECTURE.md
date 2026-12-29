@@ -35,6 +35,11 @@ proposal/derived layers only.
     ledger views; session-cookie writes reject cross-site origins; public AI
     routes have tighter per-route limits; responses carry browser security
     headers.
+13. **Feedback tunes ranking only.** Owner source-relevance ratings are stored
+    with a question hash and derived terms (never the raw question), append a
+    `memory.feedback` ledger event, and only adjust future recall ordering.
+    Feedback never edits or deletes memory; forgetting a memory removes its
+    feedback rows.
 
 ## Core flow
 
@@ -56,7 +61,7 @@ input (text / voice) or agent draft
   chat, review, recall, agent access, passports, notifications, demo drills,
   and WorkOS auth callbacks.
 - **Store** (`store.py`): SQLite ledger, hash-chained events, memories,
-  candidates, inputs, grants, sessions, passports, settings.
+  candidates, inputs, grants, sessions, passports, settings, source feedback.
 - **Scanner** (`scanner.py`): Elcaro HTTP scanner with signed verdict checks;
   static scanner for offline tests.
 - **Extraction** (`extraction.py`): LLM extractor with deterministic
@@ -83,6 +88,7 @@ input (text / voice) or agent draft
 | Data | Authority | Rebuildable? |
 | --- | --- | --- |
 | Memories, inputs, drafts, events | SQLite ledger | No — canonical |
+| Source relevance feedback | SQLite ledger (`memory_feedback` + events) | No — canonical |
 | Receipts | Ledger proof computed from memory/events | Recomputable |
 | Memory passports | Stored signed bundle + live ledger check | Bundle stored; status live |
 | Agent keys | Token hash + metadata in ledger | Raw token never stored |

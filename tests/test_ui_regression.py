@@ -128,6 +128,120 @@ def test_owner_deep_links_support_access_guardrails_and_queue(client):
     assert workspace_guard in home
 
 
+def test_agent_chat_surface_has_run_trace_loader_and_context_cards(client):
+    home = client.get("/", headers=OWNER).text
+    assert "function loaderMarkup" in home
+    assert "mc-loader-grid" in home
+    assert "data-elapsed" in home
+    assert "function buildAgentTrace" in home
+    assert "function buildAgentContext" in home
+    assert "function renderAgentRun" in home
+    assert "Agent context" in home
+    assert 'class="arun"' in home
+    assert 'role="status"' in home
+    assert "verify receipt ↗" in home
+    assert "forget source" in home
+    assert "confirmDecide('${cid}','approve', null, this)" in home
+    assert "decide('${cid}','reject', null, this)" in home
+    assert "resolve conflict →" in home
+    assert "prefers-reduced-motion" in home
+    assert 'id="nosaveToggle"' in home
+    assert "Ask without saving" in home
+    assert "function paintNoSave" in home
+    assert "no_save: noSave" in home
+    assert "ask-only mode — not scanned, drafted, or saved." in home
+    assert "/agent/chat/stream" in home
+    assert "async function performChatStream" in home
+    assert "data-stream-steps" in home
+    assert "async function rateSource" in home
+    assert "/feedback`" in home
+    assert "Helpful" in home
+    assert "Not relevant" in home
+    assert "Applied source feedback" in home
+    assert "ctx-fb" in home
+
+
+def test_feedback_history_section_shows_demoted_sources(client):
+    mid = _seed_owner_memory(client, "Dana prefers concise Friday updates.")
+    question = "what does Dana prefer about Friday updates?"
+    assert (
+        client.post(
+            f"/memory/{mid}/feedback",
+            json={"verdict": "not_relevant", "question": question},
+            headers=OWNER,
+        ).status_code
+        == 200
+    )
+    home = client.get("/", headers=OWNER).text
+    assert 'id="feedback-history"' in home
+    assert "Source feedback history" in home
+    assert 'data-feedback-demoted' in home
+    assert "Demoted sources" in home
+    assert "1 rating · 1 demoted" in home
+    assert "function refreshFeedbackHistory" in home
+    assert "function feedbackBodyHtml" in home
+    assert "refreshFeedbackHistory();" in home
+    start = home.index('id="feedback-history"')
+    history_html = home[: home.index("</details>", start)]
+    assert "Dana prefers concise Friday updates" in history_html
+    assert "✕ Demoted" in history_html
+    assert question not in history_html
+
+
+def test_correct_memory_flow_is_wired_in_control_room(client):
+    memory_id = _seed_owner_memory(client, "Dana prefers concise Friday updates.")
+    home = client.get("/", headers=OWNER).text
+    assert f"correctMemory('{memory_id}', this)" in home
+    assert "correct source" not in home
+    assert 'onclick="correctMemory(' in home
+    assert 'id="correctModal"' in home
+    assert 'id="correctClaim"' in home
+    assert "function submitCorrection" in home
+    assert "/correct`" in home
+    assert "/?open=queue#queue" in home
+    assert "Nothing changes until you approve the correction in Review." in home
+    ctx_correct = (
+        "<button type=\"button\" class=\"ctx-link\" "
+        "onclick=\"correctMemory('${mid}', this)\">correct</button>"
+    )
+    assert ctx_correct in home
+
+
+def test_owner_memories_have_cards_and_records_views(client):
+    _seed_owner_memory(client, "Dana prefers concise Friday updates.")
+    home = client.get("/", headers=OWNER).text
+    assert 'data-memview="cards"' in home
+    assert 'data-memview="records"' in home
+    assert 'id="memrecords"' in home
+    assert 'id="memSort"' in home
+    assert 'class="memrecords-scroll"' in home
+    assert 'id="memrecords-body"' in home
+    assert 'class="mr-claim">Dana prefers concise Friday updates' in home
+    assert "receipt ↗" in home
+    assert "setMemoryView(" in home and "applyMemoryView(" in home
+    assert "sessionStorage.getItem('mc-memview')" in home
+    assert ">Correct</button>" in home
+
+
+def test_receipt_page_shows_verification_checks(client):
+    memory_id = _seed_owner_memory(client, "Dana prefers aisle seats on flights.")
+    active = client.get(
+        f"/receipt/{memory_id}", headers={"Accept": "text/html"}
+    ).text
+    assert 'aria-label="Receipt verification checks"' in active
+    assert "Committed event matches" in active
+    assert "Ledger chain" in active
+    assert "Memory status" in active
+    assert "Active, recallable, and owner-approved" in active
+
+    assert client.post(f"/memory/{memory_id}/forget", headers=OWNER).status_code == 200
+    forgotten = client.get(
+        f"/receipt/{memory_id}", headers={"Accept": "text/html"}
+    ).text
+    assert "Forgotten — content withheld, tombstone verified" in forgotten
+    assert "Dana prefers aisle seats" not in forgotten
+
+
 def test_verification_pages_use_shared_badge_tones(client):
     memory_id = _seed_owner_memory(client, "Dana prefers aisle seats on flights.")
     active_receipt = client.get(

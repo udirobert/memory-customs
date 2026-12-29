@@ -26,6 +26,24 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `POST /intake/text` — scan, extract, and draft candidates.
 - `POST /intake/audio` — transcribe, scan, extract, and draft candidates.
 - `POST /agent/chat` — deterministic classify/answer; notes enter intake.
+  With `no_save: true` (ask-only), questions answer from approved memory and
+  notes are returned without scanning, drafting, or saving; nothing is logged
+  to the ledger or stored as raw input. Question responses include `feedback`
+  with any persisted source-relevance verdicts applied to cited memories.
+- `POST /agent/chat/stream` — server-sent events for the same chat request:
+  `step` events as real pipeline stages complete, one `result` event with the
+  `ChatResponse` shape, then `done`; failures emit `error` then `done`.
+- `POST /memory/{memory_id}/feedback` — owner/namespace-authorized rating
+  (`relevant` or `not_relevant`) for a cited active memory, with optional
+  `question`. Stores only a question hash and derived terms plus a
+  `memory.feedback` ledger event; adjusts later recall ranking for the same or
+  similar questions and never edits or deletes the memory.
+- `GET /memory/feedback` — inspect persisted source-relevance feedback.
+  Owner callers may pass `namespace` (or omit it for all namespaces);
+  anonymous callers are confined to their own visitor namespace or the shared
+  demo namespace. Optional `verdict` filters `history`; `demoted` lists every
+  `not_relevant` rating with the source claim, derived question terms, question
+  hash, timestamp, and active status. Never returns raw question text.
 - `GET /agent/profile` — memory profile summary for caller namespace.
 - `GET /memory` — active memories for caller scope.
 - `POST /memory/query` — recall with provenance (lexical + semantic).
@@ -35,6 +53,11 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `POST /memory/{memory_id}/forget` — owner forgets a memory: purges claim,
   evidence, draft text, and unshared raw input; keeps IDs, hashes, approval
   metadata, the frozen receipt hash, and an audit tombstone.
+- `POST /memory/{memory_id}/correct` — owner creates a correction draft for an
+  active memory. The corrected claim crosses scan and policy, is forced into
+  `contradiction_review` with the target memory in `conflict_ids`, and changes
+  nothing until approved with `supersede={memory_id}`. Rejects unchanged or
+  empty claims, inactive memories, and quarantined/policy-rejected text.
 - `GET /events` — ledger events (owner); public visitors receive only
   attack/quarantine events. Account emails and committed claim/evidence content
   are redacted from the response.

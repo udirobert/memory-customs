@@ -37,6 +37,16 @@
        font-family:ui-monospace,Menlo,monospace; font-size:11.5px; }
   dt { color:var(--dim); letter-spacing:.1em; text-transform:uppercase; font-size:9.5px; padding-top:2px; }
   dd { overflow-wrap:anywhere; line-height:1.45; }
+  .checkgrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:16px 0 20px; }
+  .check { display:flex; align-items:flex-start; gap:9px; padding:10px 11px;
+           border:1px solid var(--line); border-radius:11px; background:rgba(13,11,8,.45); }
+  .check .cico { width:22px; height:22px; border-radius:50%; display:flex; align-items:center;
+                 justify-content:center; font-size:11px; font-weight:900; flex:none; margin-top:1px; }
+  .check.ok .cico { background:rgba(63,185,80,.14); color:var(--ok); border:1px solid rgba(63,185,80,.45); }
+  .check.bad .cico { background:rgba(229,83,75,.14); color:var(--bad); border:1px solid rgba(229,83,75,.45); }
+  .check.warn .cico { background:rgba(212,162,78,.14); color:var(--gold); border:1px solid rgba(212,162,78,.45); }
+  .check b { display:block; font-size:11.5px; font-weight:900; color:var(--ink); line-height:1.35; }
+  .check span { display:block; font-size:11px; color:var(--dim); line-height:1.45; margin-top:2px; }
   .foot { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); display:flex;
           justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--dim); }
   .chain { font-family:ui-monospace,Menlo,monospace; font-size:10.5px; color:var(--dim); margin-top:16px; }
@@ -44,6 +54,7 @@
     body { padding:18px 12px 36px; }
     .head, .body { padding-left:16px; padding-right:16px; }
     h1 { font-size:23px; }
+    .checkgrid { grid-template-columns:1fr; }
     dl { grid-template-columns:1fr; gap:3px; }
     dd { margin-bottom:8px; }
   }
@@ -104,6 +115,34 @@
         <p class="note">{{ state_badge('active', 'Printed receipt hash matches') }}</p>
       {% elif r.hash_matches == false %}
         <p class="note">{{ state_badge('danger', 'Printed receipt hash does not match') }}</p>
+      {% endif %}
+
+      {% if r.status != 'not_found' %}
+      <div class="checkgrid" aria-label="Receipt verification checks">
+        <div class="check {{ 'ok' if r.verified else 'bad' }}">
+          <span class="cico">{{ '✓' if r.verified else '✕' }}</span>
+          <div><b>Committed event matches</b><span>{{ 'The memory row matches its memory.committed ledger event' if r.verified else 'Committed event missing or does not match the memory row' }}</span></div>
+        </div>
+        <div class="check {{ 'ok' if r.chain.verified else 'bad' }}">
+          <span class="cico">{{ '✓' if r.chain.verified else '✕' }}</span>
+          <div><b>Ledger chain</b><span>{{ 'Hash chain verified across ' ~ r.chain.count ~ ' events' if r.chain.verified else 'Ledger hash chain failed verification' }}</span></div>
+        </div>
+        {% if r.hash_matches is not none %}
+        <div class="check {{ 'ok' if r.hash_matches else 'bad' }}">
+          <span class="cico">{{ '✓' if r.hash_matches else '✕' }}</span>
+          <div><b>Printed receipt hash</b><span>{{ 'Matches this receipt' if r.hash_matches else 'Does not match this receipt' }}</span></div>
+        </div>
+        {% else %}
+        <div class="check warn">
+          <span class="cico">i</span>
+          <div><b>Printed receipt hash</b><span>Not supplied in this link; compare the printed fingerprint above</span></div>
+        </div>
+        {% endif %}
+        <div class="check {{ 'ok' if r.status == 'active' else ('warn' if r.verified else 'bad') }}">
+          <span class="cico">{{ '✓' if r.status == 'active' else ('!' if r.verified else '✕') }}</span>
+          <div><b>Memory status</b><span>{% if r.status == 'active' %}Active, recallable, and owner-approved{% elif r.status == 'forgotten' %}Forgotten — content withheld, tombstone verified{% elif r.status == 'superseded' %}Superseded — claim withheld{% elif r.status == 'expired' %}Expired — claim withheld{% else %}{{ r.status }}{% endif %}</span></div>
+        </div>
+      </div>
       {% endif %}
 
       <dl>

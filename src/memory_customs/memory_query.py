@@ -8,6 +8,7 @@ never surface. Both signals are blended into one score.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 
@@ -33,10 +34,66 @@ class RecallHit:
     matched_terms: list[str]
     semantic: bool = False
     semantic_score: float = field(default=0.0)
+    feedback: str | None = None
 
 
 def _terms(text: str) -> set[str]:
     return {w for w in _WORD_RE.findall(text.lower()) if w not in _STOPWORDS and len(w) > 2}
+
+
+def question_signature(question: str | None) -> tuple[str, list[str]]:
+    """Stable, privacy-preserving query signature for source feedback."""
+    terms = sorted(_terms(question or ""))
+    basis = (
+        " ".join(terms)
+        if terms
+        else " ".join((question or "").lower().split())
+    )
+    if not basis:
+        return "", []
+    return hashlib.sha256(basis.encode()).hexdigest()[:16], terms
+
+
+def _feedback_context(
+    store: Store, question: str, namespace: str | None
+) -> tuple[dict[str, float], dict[str, str]]:
+    """Turn persisted owner ratings into deterministic recall adjustments.
+
+    Exact question signatures carry the full signal (an explicit
+    'not relevant' removes that source for the same question); related
+    questions are nudged with partial weight. Unqualified ratings (no
+    question) move sources slightly in either direction."""
+    q_hash, q_terms = question_signature(question)
+    q_set = set(q_terms)
+    adjustments: dict[str, float] = {}
+    verdicts: dict[str, str] = {}
+    for row in store.list_memory_feedback(namespace):
+        verdict = row.get("verdict")
+        if verdict not in {"relevant", "not_relevant"}:
+            continue
+        mid = row["memory_id"]
+        row_hash = row.get("question_hash") or ""
+        row_terms = set(row.get("question_terms") or [])
+        exact = bool(q_hash and row_hash == q_hash)
+        overlap = len(q_set & row_terms)
+        related = bool(
+            not exact
+            and q_set
+            and row_terms
+            and (overlap >= 2 or overlap / max(len(q_set), 1) >= 0.5)
+        )
+        if exact:
+            weight = 0.25 if verdict == "relevant" else -2.0
+            verdicts[mid] = verdict
+        elif related:
+            weight = 0.1 if verdict == "relevant" else -0.45
+            verdicts.setdefault(mid, verdict)
+        elif not row_hash:
+            weight = 0.03 if verdict == "relevant" else -0.2
+        else:
+            continue
+        adjustments[mid] = adjustments.get(mid, 0.0) + weight
+    return adjustments, verdicts
 
 
 def recall(
@@ -45,6 +102,7 @@ def recall(
     mems = store.active_memories(namespace=namespace)
     by_id = {m["memory_id"]: m for m in mems}
     q_terms = _terms(question)
+    feedback_adjust, feedback_verdicts = _feedback_context(store, question, namespace)
     hits: dict[str, RecallHit] = {}
 
     for mem in mems:
@@ -90,7 +148,15 @@ def recall(
                 semantic_score=sem,
             )
 
-    ordered = sorted(hits.values(), key=lambda h: (-h.score, h.memory["approved_at"]))
+    for mid, adjust in feedback_adjust.items():
+        hit = hits.get(mid)
+        if hit is not None:
+            hit.score += adjust
+            hit.feedback = feedback_verdicts.get(mid)
+    ordered = sorted(
+        (h for h in hits.values() if h.score > 0),
+        key=lambda h: (-h.score, h.memory["approved_at"]),
+    )
     return ordered[:limit]
 
 
