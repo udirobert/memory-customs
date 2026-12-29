@@ -75,6 +75,16 @@ def test_owner_home_is_a_compact_workspace_with_review_and_lab_disclosed(client)
     assert "Security lab" in home
 
 
+def test_owner_ledger_shows_latest_events_with_older_disclosed(client, store):
+    for i in range(12):
+        store.event("scan.completed", f"scan_{i}")
+    home = client.get("/", headers=OWNER).text
+    ledger = home[home.index('id="ledger"'):home.index("Direct intake")]
+    total = len(store.recent_events(50))
+    assert f"{total} events total · latest 8 shown" in ledger
+    assert f"Show {total - 8} older events" in ledger
+
+
 def test_owner_reminders_dedupe_drafts_and_link_guardrails(client, store):
     r = client.post(
         "/intake/text",

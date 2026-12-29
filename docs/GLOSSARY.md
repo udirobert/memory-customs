@@ -23,7 +23,7 @@ descriptions. When a term changes here, update the UI copy map in
 | **Contradiction review** | A draft that conflicts with an active memory; owner decides supersede or reject | Contradiction | `contradiction_review`, `supersedes` |
 | **Approve** | Owner action that commits a draft as memory | Approve | `/approve` |
 | **Reject** | Owner action that discards a draft without creating memory | Reject | `/reject` |
-| **Forget** | Owner-confirmed removal from recall; a tombstone remains in the ledger | Forget | `/memory/{id}/forget`, tombstone event |
+| **Forget** | Owner-confirmed removal from recall and active storage; claim, evidence, draft text, and unshared raw input are purged, while IDs, hashes, metadata, and a tombstone remain auditable | Forget | `/memory/{id}/forget`, `memory.forgotten` |
 | **Supersede** | Replace an active memory with a newer approved claim; old claim is withheld | Superseded | `superseded_by`, `memory_superseded_event` |
 | **Memory passport** | Signed, point-in-time export of owner-approved claims for public verification | Memory passport | `mc-passport/1`, `passport_id`, `/passport/{id}` |
 | **Guardrails** | Global owner controls: approval lock, proposal pause, default retention, default namespace, export | Guardrails | `/memory/controls`, `/memory/export` |

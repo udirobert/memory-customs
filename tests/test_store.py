@@ -59,6 +59,15 @@ def test_contradiction_detection(store):
                                      "Dana prefers concise updates") == []
 
 
+def test_expired_sessions_are_pruned(store):
+    store.create_session("expired-token", "owner@example.com", "user_1", ttl_s=-10)
+    assert store.purge_expired_sessions() == 1
+    assert store.get_session("expired-token") is None
+    store.create_session("lazy-token", "owner@example.com", "user_1", ttl_s=-10)
+    assert store.get_session("lazy-token") is None
+    assert store._conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 0
+
+
 def test_supersede_marks_old_memory(store):
     cid1 = _add_candidate(store, claim="old fact")
     old = store.commit_memory(

@@ -29,8 +29,9 @@ def receipt_hash(memory: dict, ledger_event_hash: str) -> str:
 def proof_for_memory(store, memory: dict) -> dict:
     event = store.memory_committed_event(memory["memory_id"])
     event_hash = event["hash"] if event else ""
+    archived = memory.get("archived_receipt_hash")
     return {
-        "receipt_hash": receipt_hash(memory, event_hash),
+        "receipt_hash": archived or receipt_hash(memory, event_hash),
         "ledger_event": event,
     }
 
@@ -99,7 +100,8 @@ def verify(store, memory_id: str, public_url: str) -> dict:
         "kind": memory["kind"] if active and verified else None,
         "approved_at": memory["approved_at"],
         "source_hash": memory["source_hash"],
-        "receipt_hash": receipt_hash(memory, event["hash"] if event else ""),
+        "receipt_hash": memory.get("archived_receipt_hash")
+        or receipt_hash(memory, event["hash"] if event else ""),
         "ledger_event": ledger_event,
         "chain": chain_summary,
         "verify_url": verify_url,
@@ -112,7 +114,19 @@ def _matches_event(memory: dict, event: dict) -> bool:
     so tampering with a claim/evidence/hash fails verification instead of only
     changing the recomputed receipt hash."""
     payload = event.get("payload") or {}
-    for key in ("claim", "evidence_span", "source_hash", "approved_at"):
+    forgotten = memory.get("superseded_by") == "forgotten"
+    for key in ("claim", "evidence_span"):
+        if key in payload and not forgotten and payload[key] != memory.get(key):
+            return False
+    for key, field in (
+        ("claim_hash", "claim"),
+        ("evidence_span_hash", "evidence_span"),
+    ):
+        if key in payload and not forgotten:
+            digest = hashlib.sha256((memory.get(field) or "").encode()).hexdigest()
+            if payload[key] != digest:
+                return False
+    for key in ("source_hash", "approved_at"):
         if key in payload and payload[key] != memory.get(key):
             return False
     return True

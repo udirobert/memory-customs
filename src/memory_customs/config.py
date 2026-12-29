@@ -22,6 +22,9 @@ class Settings:
     # Stricter per-IP budget for public attack endpoints that grow the wall
     # and scoreboard (bounty, canned drill, attack matrix).
     attack_rate_limit_per_minute: int = 6
+    # Per-IP budgets for model/transcription-backed public routes.
+    ai_rate_limit_per_minute: int = 12
+    audio_rate_limit_per_minute: int = 3
     # Connector base URLs are discovered at runtime via the Sprites gateway
     # (https://api.sprites.dev/v1/gateway/<provider>/...). These env vars only
     # select provider names / optional direct overrides for local dev.
@@ -61,6 +64,12 @@ class Settings:
             rate_limit_per_minute=int(os.environ.get("MC_RATE_LIMIT_PER_MIN", "30")),
             attack_rate_limit_per_minute=int(
                 os.environ.get("MC_ATTACK_RATE_LIMIT_PER_MIN", "6")
+            ),
+            ai_rate_limit_per_minute=int(
+                os.environ.get("MC_AI_RATE_LIMIT_PER_MIN", "12")
+            ),
+            audio_rate_limit_per_minute=int(
+                os.environ.get("MC_AUDIO_RATE_LIMIT_PER_MIN", "3")
             ),
             gateway_url=os.environ.get(
                 "MC_GATEWAY_URL", "https://api.sprites.dev/v1/gateway"

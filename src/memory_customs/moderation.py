@@ -22,6 +22,9 @@ _ABUSIVE_RE = re.compile(
 _URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b")
 _SAFE_EMAIL_DOMAIN_RE = re.compile(r"\.(?:example|test|invalid|localhost)$", re.IGNORECASE)
+_PHONE_RE = re.compile(
+    r"(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\w)"
+)
 _NUMBER_RE = re.compile(r"\b\d{4,}(?:[-\s]\d{2,})*\b")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]+")
 
@@ -44,6 +47,7 @@ def public_excerpt(text: str | None, limit: int = 92) -> str:
         return "[email redacted]"
 
     clean = _EMAIL_RE.sub(_email, clean)
+    clean = _PHONE_RE.sub("[number redacted]", clean)
     clean = _NUMBER_RE.sub("[number redacted]", clean)
     clean = " ".join(clean.split())
     if not clean:

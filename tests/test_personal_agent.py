@@ -92,6 +92,39 @@ def test_forget_is_one_tap_and_auditable(client, store):
     assert "memory.forgotten" in types
 
 
+def test_forget_purges_content_and_keeps_verifiable_tombstone(client, store):
+    cid = _seed_visitor_memory(client)
+    item = client.get("/agent/profile").json()["groups"][0]["items"][0]
+    mid = item["memory_id"]
+    printed_hash = item["receipt_hash"]
+    cand = store.get_candidate(cid)
+    assert "Christmas Day" in cand["claim"]
+    assert "Christmas Day" in store.get_input(cand["input_id"])["content"]
+    committed = store.memory_committed_event(mid)
+    assert "claim" not in committed["payload"]
+    assert "evidence_span" not in committed["payload"]
+    assert "claim_hash" in committed["payload"]
+    # Ledger/API views redact committed content even for legacy-style payloads.
+    assert "Christmas Day" not in client.get("/events", headers=OWNER).text
+    assert store.verify_chain()["verified"] is True
+
+    assert client.post(f"/memory/{mid}/forget").json()["forgotten"] is True
+    memory = store.get_memory(mid)
+    assert memory["claim"] == "" and memory["evidence_span"] == ""
+    assert memory["subject_key"] == ""
+    assert memory["archived_receipt_hash"] == printed_hash
+    assert store.get_candidate(cid)["claim"] == ""
+    assert store.get_input(cand["input_id"])["content"] == ""
+    assert "Christmas Day" not in client.get("/events", headers=OWNER).text
+
+    receipt = client.get(f"/receipt/{mid}", params={"hash": printed_hash}).json()
+    assert receipt["verified"] is True
+    assert receipt["status"] == "forgotten" and receipt["claim"] is None
+    assert receipt["hash_matches"] is True
+    assert receipt["receipt_hash"] == printed_hash
+    assert store.verify_chain()["verified"] is True
+
+
 def test_forget_respects_namespaces(client):
     _seed_visitor_memory(client)
     # The owner's profile view must not even expose the visitor's memory.

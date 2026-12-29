@@ -81,7 +81,8 @@ CREATE TABLE IF NOT EXISTS memories (
     approved_at TEXT NOT NULL,
     expires_at TEXT,
     superseded_by TEXT,
-    export_receipts TEXT NOT NULL DEFAULT '[]'
+    export_receipts TEXT NOT NULL DEFAULT '[]',
+    archived_receipt_hash TEXT
 );
 CREATE TABLE IF NOT EXISTS events (
     event_id TEXT PRIMARY KEY,
@@ -144,7 +145,9 @@ class Store:
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(SCHEMA)
         self._migrate_events_chain()
+        self._migrate_memory_columns()
         self._conn.commit()
+        self.purge_expired_sessions()
 
     def _migrate_events_chain(self) -> None:
         cols = {r[1] for r in self._conn.execute("PRAGMA table_info(events)")}
@@ -173,6 +176,11 @@ class Store:
                     (prev, digest, r["event_id"]),
                 )
                 prev = digest
+
+    def _migrate_memory_columns(self) -> None:
+        cols = {r[1] for r in self._conn.execute("PRAGMA table_info(memories)")}
+        if "archived_receipt_hash" not in cols:
+            self._conn.execute("ALTER TABLE memories ADD COLUMN archived_receipt_hash TEXT")
 
     @staticmethod
     def _event_hash(prev_hash: str, ts: str, type_: str, entity_id: str, payload: str) -> str:
@@ -630,7 +638,7 @@ class Store:
         mid = _id("mem")
         approved_at = _now()
         self._conn.execute(
-            "INSERT INTO memories VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO memories VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 mid,
                 candidate_id,
@@ -646,6 +654,7 @@ class Store:
                 expires_at,
                 None,
                 "[]",
+                None,
             ),
         )
         if supersedes:
@@ -658,10 +667,10 @@ class Store:
             mid,
             {
                 "candidate_id": candidate_id,
-                "claim": claim,
                 "namespace": namespace,
                 "supersedes": supersedes,
-                "evidence_span": evidence_span,
+                "claim_hash": hashlib.sha256(claim.encode()).hexdigest(),
+                "evidence_span_hash": hashlib.sha256(evidence_span.encode()).hexdigest(),
                 "source_hash": source_hash,
                 "approved_at": approved_at,
             },
@@ -673,19 +682,52 @@ class Store:
         return self._memory_dict(r) if r else None
 
     def forget_memory(self, memory_id: str) -> bool:
-        """Owner-directed forgetting: tombstone the memory (superseded_by=
-        'forgotten') so it leaves recall/profile immediately. The row and
-        its provenance stay in the ledger — forgetting is itself auditable,
-        never a silent delete. Idempotent-false if already inactive."""
-        cur = self._conn.execute(
-            "UPDATE memories SET superseded_by='forgotten'"
-            " WHERE memory_id=? AND superseded_by IS NULL",
-            (memory_id,),
+        """Owner-directed forgetting: purge claim/evidence/draft text and any
+        raw input no other live draft or memory depends on, while keeping IDs,
+        hashes, approved metadata, the frozen receipt hash, and an audit
+        tombstone. Idempotent-false if already inactive."""
+        memory = self.get_memory(memory_id)
+        if not memory or memory.get("superseded_by"):
+            return False
+        from .receipts import receipt_hash
+
+        event = self.memory_committed_event(memory_id)
+        archived_hash = memory.get("archived_receipt_hash") or receipt_hash(
+            memory, event["hash"] if event else ""
         )
+        cur = self._conn.execute(
+            "UPDATE memories SET superseded_by='forgotten', claim='',"
+            " evidence_span='', subject_key='',"
+            " archived_receipt_hash=COALESCE(archived_receipt_hash, ?)"
+            " WHERE memory_id=? AND superseded_by IS NULL",
+            (archived_hash, memory_id),
+        )
+        if not cur.rowcount:
+            return False
+        cand = self._conn.execute(
+            "SELECT input_id FROM candidates WHERE candidate_id=?",
+            (memory["candidate_id"],),
+        ).fetchone()
+        self._conn.execute(
+            "UPDATE candidates SET claim='', evidence_span='', contradicts='[]'"
+            " WHERE candidate_id=?",
+            (memory["candidate_id"],),
+        )
+        if cand:
+            other_live = self._conn.execute(
+                "SELECT COUNT(*) FROM candidates WHERE input_id=?"
+                " AND candidate_id != ?"
+                " AND policy_state IN ('pending','contradiction_review','approved')",
+                (cand["input_id"], memory["candidate_id"]),
+            ).fetchone()[0]
+            if not other_live:
+                self._conn.execute(
+                    "UPDATE inputs SET content='' WHERE input_id=?",
+                    (cand["input_id"],),
+                )
         self._conn.commit()
-        if cur.rowcount:
-            self.event("memory.forgotten", memory_id, {})
-        return bool(cur.rowcount)
+        self.event("memory.forgotten", memory_id, {"content_purged": True})
+        return True
 
     def active_memories(self, namespace: str | None = None) -> list[dict]:
         sql = (
@@ -733,12 +775,18 @@ class Store:
 
     # ── owner sessions (WorkOS AuthKit) ──────────────────────────────────
 
+    def purge_expired_sessions(self) -> int:
+        cur = self._conn.execute("DELETE FROM sessions WHERE expires_at <= ?", (_now(),))
+        self._conn.commit()
+        return cur.rowcount
+
     def create_session(
         self, token: str, email: str, workos_user_id: str | None, ttl_s: int = 7 * 86400
     ) -> None:
         import hashlib as _hl
         from datetime import UTC, datetime, timedelta
 
+        self.purge_expired_sessions()
         expiry = (datetime.now(UTC) + timedelta(seconds=ttl_s)).isoformat(timespec="seconds")
         self._conn.execute(
             "INSERT INTO sessions(token_hash, email, workos_user_id, created_at, expires_at)"
@@ -756,10 +804,15 @@ class Store:
     def get_session(self, token: str) -> dict | None:
         import hashlib as _hl
 
+        token_hash = _hl.sha256(token.encode()).hexdigest()
         row = self._conn.execute(
-            "SELECT * FROM sessions WHERE token_hash=?", (_hl.sha256(token.encode()).hexdigest(),)
+            "SELECT * FROM sessions WHERE token_hash=?", (token_hash,)
         ).fetchone()
-        if not row or row["expires_at"] < _now():
+        if not row:
+            return None
+        if row["expires_at"] < _now():
+            self._conn.execute("DELETE FROM sessions WHERE token_hash=?", (token_hash,))
+            self._conn.commit()
             return None
         return dict(row)
 

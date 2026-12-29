@@ -11,10 +11,12 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
@@ -61,6 +63,43 @@ from .store import Store
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures"
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+_EMAIL_RE = re.compile(
+    r"(?P<first>[A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@(?P<domain>[A-Za-z0-9.-]+\.[A-Za-z]{2,})"
+)
+
+
+def _mask_emails(value: object) -> object:
+    if isinstance(value, str):
+        return _EMAIL_RE.sub(lambda m: f"{m['first']}***@{m['domain']}", value)
+    if isinstance(value, list):
+        return [_mask_emails(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _mask_emails(v) for k, v in value.items()}
+    return value
+
+
+def _redact_ledger_events(events: list[dict]) -> list[dict]:
+    """Keep account emails and raw memory content out of ledger views."""
+    redacted = []
+    for event in events:
+        item = dict(event)
+        kind = event.get("type", "")
+        if kind == "auth.login":
+            item["entity_id"] = "owner"
+        elif kind == "auth.denied":
+            item["entity_id"] = "denied"
+        else:
+            item["entity_id"] = _mask_emails(str(event.get("entity_id", "")))
+        payload = event.get("payload") or {}
+        if isinstance(payload, dict):
+            payload = {
+                k: v
+                for k, v in payload.items()
+                if k not in {"claim", "evidence_span", "content"}
+            }
+        item["payload"] = _mask_emails(payload)
+        redacted.append(item)
+    return redacted
 
 
 def create_app(
@@ -105,6 +144,8 @@ def create_app(
     # ── rate limiting (per-IP sliding window, in-memory) ──────────────────
     hits: dict[str, list[float]] = {}
     attack_paths = {"/demo/bounty", "/demo/attack", "/demo/attack-matrix"}
+    audio_paths = {"/intake/audio"}
+    ai_paths = {"/agent/chat", "/intake/text", "/agent/propose"}
 
     def _limited(window: list[float], limit: int, now: float) -> JSONResponse | None:
         if len(window) < limit:
@@ -116,30 +157,80 @@ def create_app(
             headers={"Retry-After": str(retry_after)},
         )
 
+    def _prune_hits(now: float) -> None:
+        stale = [k for k, v in hits.items() if not v or now - v[-1] >= 120]
+        for key in stale:
+            hits.pop(key, None)
+
     @app.middleware("http")
     async def rate_limit(request: Request, call_next):
         if request.method == "POST":
             ip = request.client.host if request.client else "unknown"
             now = time.time()
+            if len(hits) > 512:
+                _prune_hits(now)
             window = [t for t in hits.get(ip, []) if now - t < 60]
             limited = _limited(window, settings.rate_limit_per_minute, now)
             if limited:
                 return limited
             window.append(now)
             hits[ip] = window
+            buckets: list[tuple[str, int]] = []
             if request.url.path in attack_paths:
-                # A tighter bucket keeps one caller from flooding the public
-                # Naughty list and scoreboard with submissions.
-                attack_key = f"attack:{ip}"
-                attack_window = [t for t in hits.get(attack_key, []) if now - t < 60]
-                limited = _limited(
-                    attack_window, settings.attack_rate_limit_per_minute, now
-                )
+                buckets.append((f"attack:{ip}", settings.attack_rate_limit_per_minute))
+            elif request.url.path in audio_paths:
+                buckets.append((f"audio:{ip}", settings.audio_rate_limit_per_minute))
+            elif request.url.path in ai_paths:
+                buckets.append((f"ai:{ip}", settings.ai_rate_limit_per_minute))
+            for bucket_key, limit in buckets:
+                bucket = [t for t in hits.get(bucket_key, []) if now - t < 60]
+                limited = _limited(bucket, limit, now)
                 if limited:
                     return limited
-                attack_window.append(now)
-                hits[attack_key] = attack_window
+                bucket.append(now)
+                hits[bucket_key] = bucket
         return await call_next(request)
+
+    def _same_origin_request(request: Request) -> bool:
+        if request.headers.get("sec-fetch-site") == "cross-site":
+            return False
+        source = request.headers.get("origin") or request.headers.get("referer")
+        if not source:
+            return True
+        parsed = urlsplit(source)
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        expected = {
+            f"{request.url.scheme}://{request.url.netloc}",
+            settings.public_url.rstrip("/"),
+        }
+        return origin in expected
+
+    @app.middleware("http")
+    async def security_hardening(request: Request, call_next):
+        if (
+            request.method in {"POST", "PUT", "PATCH", "DELETE"}
+            and request.cookies.get("mc_session")
+            and not _same_origin_request(request)
+        ):
+            response = JSONResponse(
+                {"detail": "cross-site request blocked"}, status_code=403
+            )
+        else:
+            response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        )
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), geolocation=(), microphone=(self)"
+        )
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+        return response
 
     # ── auth helpers ──────────────────────────────────────────────────────
 
@@ -156,7 +247,13 @@ def create_app(
     def owner_authorized(request: Request, x_owner_token: str | None) -> bool:
         if not settings.owner_token and not settings.workos_enabled:
             return True  # local dev mode
-        if settings.owner_token and x_owner_token == settings.owner_token:
+        if (
+            settings.owner_token
+            and x_owner_token
+            and hmac.compare_digest(
+                x_owner_token.encode(), settings.owner_token.encode()
+            )
+        ):
             return True
         email = _session_email(request)
         return bool(email and email.lower() in settings.owner_emails)
@@ -674,7 +771,7 @@ def create_app(
                 _sensitivity_rank.get(c.get("sensitivity"), 3),
             )
         )
-        events = (
+        events = _redact_ledger_events(
             store.recent_events(50)
             if authorized
             else store.recent_events(50, public_only=True)
@@ -1640,7 +1737,10 @@ def create_app(
     ):
         if not owner_authorized(request, x_owner_token):
             raise HTTPException(403, "owner token required")
-        return [EventOut(**e) for e in store.recent_events(min(limit, 200))]
+        return [
+            EventOut(**e)
+            for e in _redact_ledger_events(store.recent_events(min(limit, 200)))
+        ]
 
     @app.post("/demo/attack", response_model=IntakeResponse)
     def demo_attack(
@@ -1845,11 +1945,13 @@ def create_app(
             raise HTTPException(401, "workos authentication failed")
         email = (user.get("email") or "").lower()
         if email not in settings.owner_emails:
-            store.event("auth.denied", email or "unknown", {"workos_user_id": user.get("id")})
+            store.event(
+                "auth.denied", user.get("id") or "unknown", {"reason": "not_owner"}
+            )
             raise HTTPException(403, "this account is not the owner")
         token = secrets.token_urlsafe(32)
         store.create_session(token, email, user.get("id"))
-        store.event("auth.login", email, {"workos_user_id": user.get("id")})
+        store.event("auth.login", "owner", {"workos_user_id": user.get("id")})
         resp = RedirectResponse("/", status_code=303)
         resp.set_cookie(
             SESSION_COOKIE, token, max_age=7 * 86400,

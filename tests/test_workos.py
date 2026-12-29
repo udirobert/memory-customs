@@ -73,9 +73,43 @@ def test_full_flow_issues_session(workos_settings, wstore, monkeypatch):
         )
         assert r.status_code == 303
         assert "mc_session" in r.headers.get("set-cookie", "")
+        login_event = next(
+            e for e in wstore.recent_events() if e["type"] == "auth.login"
+        )
+        assert login_event["entity_id"] == "owner"
         home = c.get("/").text
         assert "signed in · owner@example.com" in home
         assert "Owner sign-in" not in home
+        ledger = home[home.index('id="ledger"'):home.index("Direct intake")]
+        assert "owner@example.com" not in ledger
+        # Older ledger rows that predate redaction still hide account emails.
+        wstore.event(
+            "auth.login", "LegacyOwner@Example.com", {"email": "LegacyOwner@Example.com"}
+        )
+        legacy_home = c.get("/").text
+        legacy_ledger = legacy_home[
+            legacy_home.index('id="ledger"') : legacy_home.index("Direct intake")
+        ]
+        assert "legacyowner@example.com" not in legacy_ledger.lower()
+        assert "legacyowner@example.com" not in c.get("/events").text.lower()
+        # security headers and cross-site cookie write rejection
+        health = c.get("/health")
+        assert health.headers["x-content-type-options"] == "nosniff"
+        assert health.headers["referrer-policy"] == "no-referrer"
+        assert health.headers["x-frame-options"] == "DENY"
+        assert "frame-ancestors 'none'" in health.headers["content-security-policy"]
+        assert health.headers["strict-transport-security"].startswith("max-age=")
+        blocked = c.post(
+            "/intake/text",
+            json={"content": "Remember the owner prefers tea.", "kind": "text"},
+            headers={
+                "Origin": "https://evil.example",
+                "Sec-Fetch-Site": "cross-site",
+            },
+        )
+        assert blocked.status_code == 403
+        assert blocked.json()["detail"] == "cross-site request blocked"
+        assert blocked.headers["x-frame-options"] == "DENY"
         # session authorizes owner endpoints (empty owner_token + workos on)
         pend = c.get("/memory/pending?namespace=owner")
         assert pend.status_code == 200
@@ -83,6 +117,7 @@ def test_full_flow_issues_session(workos_settings, wstore, monkeypatch):
         resp = c.post(
             "/intake/text",
             json={"content": "Remember the owner prefers tea.", "kind": "text"},
+            headers={"Origin": "https://testserver"},
         )
         assert resp.status_code == 200
 

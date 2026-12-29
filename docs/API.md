@@ -32,8 +32,12 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /memory/pending` — pending drafts in caller scope.
 - `POST /memory/candidates/{candidate_id}/approve` — approve a draft.
 - `POST /memory/candidates/{candidate_id}/reject` — reject a draft.
-- `POST /memory/{memory_id}/forget` — owner forgets a memory (tombstone kept).
-- `GET /events` — ledger events (owner; public-filtered otherwise).
+- `POST /memory/{memory_id}/forget` — owner forgets a memory: purges claim,
+  evidence, draft text, and unshared raw input; keeps IDs, hashes, approval
+  metadata, the frozen receipt hash, and an audit tombstone.
+- `GET /events` — ledger events (owner); public visitors receive only
+  attack/quarantine events. Account emails and committed claim/evidence content
+  are redacted from the response.
 
 ## Guardrails and owner reminders
 
@@ -61,15 +65,27 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `POST /mcp` — MCP Streamable HTTP JSON-RPC 2.0 endpoint (`recall_memory`,
   `propose_memory`, `verify_receipt`, `request_forget`).
 
+## Request hardening and limits
+
+- `POST` requests are rate-limited per IP. Public attack endpoints use a
+  separate stricter bucket (default 6/min); AI intake/chat/propose and audio use
+  their own buckets (defaults 12/min and 3/min).
+- Cookie-authenticated unsafe requests with a cross-site `Origin`/`Referer` or
+  `Sec-Fetch-Site: cross-site` are rejected with `403`.
+- Responses include nosniff, no-referrer, frame-ancestors `'none'`, restricted
+  camera/geolocation permissions, and HSTS headers.
+
 ## Demo, automation, and auth
 
 - `POST /demo/attack` — canned hostile fixture through the real pipeline.
 - `POST /demo/attack-matrix` — four-fixture defense-in-depth drill.
-- `POST /demo/bounty` — public user-supplied attack in visitor namespace.
+- `POST /demo/bounty` — public user-supplied attack in visitor namespace;
+  quarantined excerpts may appear publicly after moderation/redaction.
 - `GET /demo/scoreboard` — ledger-computed public scoreboard + chain head.
 - `POST /automation/digest` — digest for caller namespace; records digest event.
 - `GET /auth/login`, `GET /auth/callback`, `GET /auth/logout` — WorkOS AuthKit
-  owner sign-in flow.
+  owner sign-in flow. Auth ledger events record stable non-email identifiers;
+  legacy email entities are redacted from API/UI responses.
 
 ## Error behavior
 

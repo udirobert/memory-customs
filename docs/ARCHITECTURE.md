@@ -27,6 +27,14 @@ proposal/derived layers only.
 10. **Namespace isolation.** Anonymous traffic writes only to its visitor
     namespace or `demo`; owner data and other visitor namespaces require owner
     auth.
+11. **Forget removes content.** Forgetting purges the memory claim, evidence,
+    candidate text, and any raw input no other live draft/memory depends on.
+    IDs, hashes, approval metadata, and a tombstone stay auditable. New memory
+    commit events record content hashes, not plaintext claims/evidence.
+12. **Least-exposure operations.** Account emails stay out of auth events and
+    ledger views; session-cookie writes reject cross-site origins; public AI
+    routes have tighter per-route limits; responses carry browser security
+    headers.
 
 ## Core flow
 
@@ -101,8 +109,19 @@ reports allowed/refused reasons and the exact owner approval step.
 
 - Synthetic data only; no anonymous uploads or outbound actions.
 - Owner routes require WorkOS session or `X-Owner-Token`.
-- Anonymous traffic is namespace-confined and rate-limited; public attack
-  endpoints have a separate per-IP limit.
-- Quarantined wall excerpts are moderated/redacted.
+- Anonymous traffic is namespace-confined and rate-limited; public attacks,
+  AI intake/chat, and audio uploads use separate tighter per-IP buckets. The
+  in-memory limiter is pruned so stale client keys do not grow without bound.
+- Quarantined wall excerpts are moderated/redacted, and the lab warns that
+  submitted attack excerpts may appear publicly.
+- Session tokens are stored only as hashes; expired sessions are pruned on
+  startup and login. Session-cookie writes with cross-site `Origin`/`Referer`
+  or `Sec-Fetch-Site: cross-site` are refused.
+- Responses set `X-Content-Type-Options`, `Referrer-Policy`, frame-ancestors,
+  `Permissions-Policy`, and HSTS headers. Public verification routes fail closed.
 - Passport issuer key lives beside the ledger on the persistent Sprite disk
   and never leaves the server.
+- **Legacy privacy note:** `memory.committed` events written before the slim
+  payload change may still contain claim/evidence in the raw append-only event
+  row. They are hidden from ledger UI/API responses and receipts keep verifying;
+  byte-level erasure of those legacy rows requires an explicit chain re-anchor.

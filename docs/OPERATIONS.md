@@ -19,6 +19,10 @@
   inject it.
 - `MC_PUBLIC_URL` — canonical public base URL for receipts/passports.
 - `MC_ATTACK_RATE_LIMIT_PER_MIN` (default 6) — separate anonymous attack limit.
+- `MC_AI_RATE_LIMIT_PER_MIN` (default 12) — per-IP bucket for public AI routes
+  (`/intake/text`, `/agent/chat`, `/agent/propose`).
+- `MC_AUDIO_RATE_LIMIT_PER_MIN` (default 3) — stricter per-IP bucket for
+  `/intake/audio` (Deepgram transcription).
 - `MC_LLM_MODEL` — optional Fireworks model override.
 
 ## Deployment (manual)
@@ -79,6 +83,20 @@ expiring-memory, paused-control, and stale-passport reminders.
 
 Sprites have no cron while suspended; use GitHub Actions or an external
 scheduler to wake the agent.
+
+## Privacy and request hardening
+
+- Account emails are excluded from new `auth.login` / `auth.denied` ledger
+  events and redacted from legacy ledger/event responses.
+- New `memory.committed` events store claim/evidence hashes, not plaintext.
+  Forgetting a memory purges its claim/evidence, candidate text, and raw input
+  when no other live draft or memory uses that input; a tombstone and hashes
+  remain. Legacy pre-change event rows may retain content in SQLite; scrubbing
+  those requires a chain re-anchor and is not automatic.
+- Expired WorkOS sessions are deleted on store startup, login, and lazy expiry
+  checks; session tokens remain hashed in SQLite.
+- Session-cookie writes reject cross-site origins, and responses carry
+  nosniff, no-referrer, frame-ancestors, Permissions-Policy, and HSTS headers.
 
 ## Sprite operational notes
 

@@ -89,6 +89,11 @@ colors per page.
   (401/403/409), without showing withheld content.
 - **Forms:** labels above fields; primary action styled gold; secondary actions
   ghost/outline; show inline status near the action.
+- **Forget confirmation:** explain that claim/evidence/draft text and unshared
+  raw input are purged while IDs, hashes, and the audit tombstone remain.
+- **Public attack wall:** keep a visible warning that submitted attack excerpts
+  may appear publicly; moderation redacts links/emails/numbers and withholds
+  abusive content.
 - **Accessibility:** visible focus rings, labeled inputs, `aria-live` result
   regions, reduced-motion respect, responsive single-column layouts under
   760px, and no horizontal overflow at 390px.
