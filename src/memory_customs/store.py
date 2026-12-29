@@ -125,6 +125,11 @@ CREATE TABLE IF NOT EXISTS passports (
     key_id TEXT NOT NULL,
     claims_count INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_candidates_state ON candidates(policy_state);
 CREATE INDEX IF NOT EXISTS idx_memories_ns ON memories(namespace, kind);
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
@@ -177,6 +182,23 @@ class Store:
 
     def close(self) -> None:
         self._conn.close()
+
+    # ── owner controls ────────────────────────────────────────────────────
+
+    def get_setting(self, key: str, default: str | None = None) -> str | None:
+        row = self._conn.execute(
+            "SELECT value FROM settings WHERE key=?", (key,)
+        ).fetchone()
+        return row["value"] if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        self._conn.execute(
+            "INSERT INTO settings(key, value, updated_at) VALUES (?,?,?)"
+            " ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
+            " updated_at=excluded.updated_at",
+            (key, value, _now()),
+        )
+        self._conn.commit()
 
     # ── events ────────────────────────────────────────────────────────────
 
@@ -451,17 +473,40 @@ class Store:
         )
         return sid
 
+    @staticmethod
+    def _event_dict(r: sqlite3.Row) -> dict:
+        d = dict(r)
+        d["payload"] = json.loads(d["payload"])
+        return d
+
     def memory_committed_event(self, memory_id: str) -> dict | None:
         r = self._conn.execute(
             "SELECT * FROM events WHERE entity_id=? AND type='memory.committed'"
             " ORDER BY rowid DESC LIMIT 1",
             (memory_id,),
         ).fetchone()
-        if not r:
-            return None
-        d = dict(r)
-        d["payload"] = json.loads(d["payload"])
-        return d
+        return self._event_dict(r) if r else None
+
+    def memory_forgotten_event(self, memory_id: str) -> dict | None:
+        r = self._conn.execute(
+            "SELECT * FROM events WHERE entity_id=? AND type='memory.forgotten'"
+            " ORDER BY rowid ASC LIMIT 1",
+            (memory_id,),
+        ).fetchone()
+        return self._event_dict(r) if r else None
+
+    def memory_superseded_event(self, memory_id: str) -> dict | None:
+        """Find the commit that replaced this memory (payload.supersedes)."""
+        rows = self._conn.execute(
+            "SELECT * FROM events WHERE type='memory.committed' ORDER BY rowid ASC"
+        ).fetchall()
+        for r in rows:
+            payload = json.loads(r["payload"])
+            if payload.get("supersedes") == memory_id:
+                d = dict(r)
+                d["payload"] = payload
+                return d
+        return None
 
     def get_scan(self, scan_id: str) -> dict | None:
         r = self._conn.execute("SELECT * FROM scans WHERE scan_id=?", (scan_id,)).fetchone()

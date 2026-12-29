@@ -892,6 +892,71 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   border-radius:8px; color:var(--dim); font-family:ui-monospace,Menlo,monospace;
   font-size:10px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
 
+/* view-as-agent preview + global memory controls */
+.preview-panel { margin-top:16px; }
+.preview-form { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) auto;
+  gap:10px; align-items:end; }
+.afield select { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:9px;
+  color:var(--ink); padding:9px 11px; font-family:satoshi,system-ui,sans-serif;
+  font-size:13.5px; letter-spacing:0; text-transform:none; }
+.afield select:focus { outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(212,162,78,.12); }
+.preview-form .bigbtn { min-height:42px; white-space:nowrap; }
+.preview-out { margin-top:12px; border:1px solid #4a3a1a; border-radius:12px;
+  background:linear-gradient(180deg, #261e13, #1c1710); padding:12px; display:grid; gap:8px; }
+.pv-head { display:flex; justify-content:space-between; align-items:baseline; gap:4px 10px;
+  flex-wrap:wrap; }
+.pv-head b { color:var(--ink); font-size:13px; font-weight:900; }
+.pv-head span { color:var(--dim); font-family:ui-monospace,Menlo,monospace; font-size:10px; }
+.pv-claim { background:linear-gradient(172deg, #f2e8d5, #e9dcc4); color:#2a241a;
+  border-radius:4px; padding:10px 12px; display:grid; gap:4px; }
+.pv-claim b { font-size:13px; font-weight:900; line-height:1.4; color:#241e12; }
+.pv-ev { font-size:11.5px; font-style:italic; color:#6d5f45; border-left:2px solid #c9b890;
+  padding-left:8px; overflow-wrap:anywhere; }
+.pv-meta { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:#7a6c50;
+  overflow-wrap:anywhere; }
+.pv-meta a { color:#7a5418; font-weight:700; text-decoration:underline; }
+.pv-empty { color:var(--dim); font-size:12px; line-height:1.5; border:1px dashed var(--line);
+  border-radius:8px; padding:10px; }
+.pv-withheld, .pv-foot { color:var(--dim); font-size:11px; line-height:1.5; }
+.pv-receipt { border-top:1px dashed var(--line); padding-top:8px; display:grid; gap:2px;
+  color:var(--dim); font-size:11px; line-height:1.5; }
+.pv-receipt b { color:var(--accent); font-family:ui-monospace,Menlo,monospace;
+  font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
+.pv-foot { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:#8d826f; }
+.pv-foot b { color:var(--ok); }
+.controls-strip { margin-top:16px; }
+.controls-strip .body { display:grid; gap:12px; }
+.controls-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.control-row { display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+  background:rgba(13,11,8,.45); border:1px solid var(--line); border-radius:10px;
+  padding:10px 12px; }
+.control-row > div { min-width:0; }
+.control-row b { display:block; color:var(--ink); font-size:12.5px; font-weight:900; line-height:1.35; }
+.control-row span:not(.ctl-lock) { display:block; color:var(--dim); font-size:11px; line-height:1.45;
+  margin-top:2px; }
+.control-row input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px;
+  margin-top:2px; flex:none; cursor:pointer; }
+.control-row select, .control-row input[type=text] { background:var(--bg); border:1px solid var(--line);
+  color:var(--ink); border-radius:8px; padding:6px 8px; font-family:satoshi,system-ui,sans-serif;
+  font-size:12px; min-width:104px; flex:none; }
+.control-row input[type=text] { min-width:132px; }
+.ctl-lock { font-family:ui-monospace,Menlo,monospace; font-size:9px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--ok); border:1px solid rgba(63,185,80,.45);
+  background:rgba(63,185,80,.08); border-radius:999px; padding:3px 8px; white-space:nowrap; flex:none; }
+.controls-foot { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.controls-foot .bigbtn { min-height:38px; padding:8px 14px; font-size:12.5px; }
+.controls-status { font-size:11.5px; color:var(--dim); line-height:1.45; }
+.controls-status.ok { color:var(--ok); }
+.controls-status.err { color:var(--danger); }
+.controls-note { color:var(--dim); font-size:11px; line-height:1.5; margin:0; }
+.controls-note b { color:var(--accent); }
+@media (max-width:760px){
+  .preview-form { grid-template-columns:1fr; }
+  .controls-grid { grid-template-columns:1fr; }
+  .control-row { flex-wrap:wrap; }
+}
+
 /* consequence preview dialog */
 .confirm-modal { margin:auto; border:1px solid var(--line); background:transparent; padding:0;
   color:var(--ink); width:min(560px, calc(100vw - 28px)); max-height:86vh; border-radius:16px;
@@ -1355,7 +1420,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
           </label>
           <div class="afield-row">
             <label class="afield">namespace
-              <input id="grantNamespace" value="owner" autocomplete="off" spellcheck="false">
+              <input id="grantNamespace" value="{{ controls.default_agent_namespace }}" autocomplete="off" spellcheck="false">
             </label>
             <label class="afield">expires (days)
               <input id="grantDays" type="number" value="30" min="1" max="365" inputmode="numeric">
@@ -1395,6 +1460,61 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
         </div>
       </div>
     </div>
+
+    <div class="access-panel preview-panel" id="agent-preview">
+      <div class="access-panel-head">
+        <div><div class="ap-kicker">Dry run · no receipt written</div><div class="ap-title">View as agent</div></div>
+        <span class="ap-step">⌕</span>
+      </div>
+      <p class="ap-desc">Choose a key and ask a sample question. You'll see the exact approved claims it would recall, plus what stays withheld. This makes no agent call and writes no receipt.</p>
+      {% if agent_grants %}
+      <div class="preview-form">
+        <label class="afield">agent key
+          <select id="previewGrant">
+            {% for g in agent_grants %}
+            <option value="{{ g.grant_id }}">{{ g.name }} · {{ g.namespace }} · {{ g.status }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="afield">sample question
+          <input id="previewQuestion" placeholder="e.g. what does Dana prefer?" autocomplete="off">
+        </label>
+        <button class="bigbtn gold" id="previewRunBtn" type="button" onclick="runAgentPreview()">preview recall</button>
+      </div>
+      <div class="access-result" id="previewResult" aria-live="polite"></div>
+      {% else %}
+      <div class="access-empty"><span class="ae-ico">⌕</span><span><b>No keys to preview yet.</b> Issue a scoped key above, then preview exactly what it can see.</span></div>
+      {% endif %}
+    </div>
+
+    <details class="strip controls-strip" id="memory-controls">
+      <summary>
+        <span class="s-icon">⚙</span>
+        <span class="s-title">Memory controls</span>
+        <span class="s-sub">approval lock · pause proposals · retention · export</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        <div class="controls-grid">
+          <div class="control-row"><div><b>Owner approval required</b><span>Always on — agents can propose, never commit, approve, or delete.</span></div><span class="ctl-lock">locked on</span></div>
+          <label class="control-row"><div><b>Pause new agent proposals</b><span>Existing memory stays recallable; new agent notes are refused until you resume.</span></div><input type="checkbox" id="ctlPause"{% if controls.pause_agent_proposals %} checked{% endif %}></label>
+          <label class="control-row"><div><b>Default retention for new approvals</b><span>Applied when you approve future memories with no expiry. Never = keep until forgotten.</span></div>
+            <select id="ctlRetention">
+              {% for days, label in [(0,'Never'),(30,'30 days'),(90,'90 days'),(180,'180 days'),(365,'1 year')] %}
+              <option value="{{ days }}"{% if controls.default_retention_days == days %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="control-row"><div><b>Default agent namespace</b><span>Pre-fills new keys. Existing keys and passports keep their namespace.</span></div><input type="text" id="ctlNamespace" value="{{ controls.default_agent_namespace }}" maxlength="40" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <div class="controls-foot">
+          <button class="bigbtn gold" id="saveControlsBtn" type="button" onclick="saveMemoryControls()">save controls</button>
+          <button class="ghost" id="exportMemoryBtn" type="button" onclick="exportMemory()">export approved memory</button>
+          <span class="controls-status" id="controlsStatus" aria-live="polite"></span>
+        </div>
+        <p class="controls-note" id="controlsNote">{{ controls_stats.owner_approved_count }} approved owner claim{{ 's' if controls_stats.owner_approved_count != 1 }} · {% if controls_stats.expiring_soon %}<b>{{ controls_stats.expiring_soon }}</b> expiring within 7 days{% else %}nothing expiring within 7 days{% endif %}.</p>
+      </div>
+    </details>
 
     <div class="access-body">
       <div class="access-subhead"><b>Agent keys</b><span class="count">({{ agent_grants|length }})</span><span class="ash-note">hash-only at rest</span></div>
@@ -2569,6 +2689,107 @@ function copyText(text, btn){
 function copyPassportLink(id, btn){
   copyText(`${location.origin}/passport/${encodeURIComponent(id)}`, btn);
 }
+async function runAgentPreview(){
+  const sel = document.getElementById('previewGrant');
+  const qEl = document.getElementById('previewQuestion');
+  const box = document.getElementById('previewResult');
+  const btn = document.getElementById('previewRunBtn');
+  if(!sel || !qEl || !box) return;
+  const question = qEl.value.trim();
+  if(!question){
+    box.innerHTML = '<div class="access-alert">Ask a sample question first.</div>';
+    qEl.focus();
+    return;
+  }
+  if(btn){ btn.disabled = true; btn.textContent = 'previewing…'; }
+  try {
+    const r = await fetch('/agent/preview', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({grant_id: sel.value, question})
+    });
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      box.innerHTML = `<div class="access-alert">${escapeHtml(j.detail || `preview failed (${r.status})`)}</div>`;
+      return;
+    }
+    if(!j.allowed){
+      box.innerHTML = `<div class="access-alert"><b>This key would be refused.</b><br>${escapeHtml(j.reason || 'Access denied.')}</div>`;
+      return;
+    }
+    const mems = j.memories || [];
+    const cards = mems.length ? mems.map(m=>`<div class="pv-claim">
+      <b>${escapeHtml(m.claim)}</b>
+      <span class="pv-ev">“${escapeHtml(m.evidence_span)}”</span>
+      <span class="pv-meta">${escapeHtml(m.kind)} · receipt ${escapeHtml((m.receipt_hash || '').slice(0, 18))}… · <a href="${escapeHtml(m.verify_path || '#')}" target="_blank" rel="noopener">verify ↗</a></span>
+    </div>`).join('') : '<div class="pv-empty">No approved claims in this namespace matched. The agent would still leave a recall receipt.</div>';
+    const pending = Number(j.withheld?.pending_proposals || 0);
+    box.innerHTML = `<div class="preview-out">
+      <div class="pv-head"><b>${mems.length} approved claim${mems.length === 1 ? '' : 's'} would be returned</b><span>${escapeHtml(j.grant?.name || 'agent')} · namespace ${escapeHtml(j.grant?.namespace || '')}</span></div>
+      ${cards}
+      <div class="pv-withheld">Withheld from this preview: ${pending} pending proposal${pending === 1 ? '' : 's'} · quarantined inputs, other namespaces, and forgotten, superseded or expired claims never appear.</div>
+      <div class="pv-receipt"><b>Receipt that would be written</b><span class="mono">action recall · ${mems.length} memory id${mems.length === 1 ? '' : 's'} · namespace ${escapeHtml(j.grant?.namespace || '')}</span></div>
+      <div class="pv-foot">${escapeHtml(j.note || 'Preview only — no receipt written.')}</div>
+    </div>`;
+  } catch(e) {
+    box.innerHTML = '<div class="access-alert">Network error — preview did not run.</div>';
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = 'preview recall'; }
+  }
+}
+
+async function saveMemoryControls(){
+  const btn = document.getElementById('saveControlsBtn');
+  const status = document.getElementById('controlsStatus');
+  const payload = {
+    pause_agent_proposals: !!document.getElementById('ctlPause')?.checked,
+    default_retention_days: Number(document.getElementById('ctlRetention')?.value || 0),
+    default_agent_namespace: (document.getElementById('ctlNamespace')?.value || '').trim(),
+  };
+  if(btn) btn.disabled = true;
+  if(status){ status.className = 'controls-status'; status.textContent = 'saving…'; }
+  try {
+    const r = await fetch('/memory/controls', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      let msg = j.detail;
+      if(Array.isArray(msg)) msg = msg[0]?.msg || 'invalid controls';
+      if(status){ status.className = 'controls-status err'; status.textContent = msg || `could not save controls (${r.status})`; }
+      return;
+    }
+    const c = j.controls || {};
+    const nsInput = document.getElementById('grantNamespace');
+    if(nsInput && c.default_agent_namespace) nsInput.value = c.default_agent_namespace;
+    if(status){ status.className = 'controls-status ok'; status.textContent = 'saved — future approvals and agent calls follow these controls.'; }
+  } catch(e) {
+    if(status){ status.className = 'controls-status err'; status.textContent = 'Network error — controls were not saved.'; }
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
+
+async function exportMemory(){
+  try {
+    const r = await fetch('/memory/export');
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      alert(`export failed: ${r.status} ${j.detail || ''}`);
+      return;
+    }
+    const blob = new Blob([JSON.stringify(j, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `memory-customs-export-${(j.exported_at || '').slice(0, 10) || 'memory'}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+    thud(64);
+  } catch(e) {
+    alert('export failed: network error');
+  }
+}
+
 async function issueAgentGrant(){
   const box = document.getElementById('grantResult');
   const btn = document.getElementById('issueGrantBtn');

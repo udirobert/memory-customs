@@ -13,7 +13,7 @@ import hmac
 import json
 import secrets
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request, UploadFile
@@ -38,6 +38,7 @@ from .extraction import HeuristicExtractor, LLMExtractor
 from .scanner import ElcaroScanner, Scanner, ScanVerdict
 from .schemas import (
     AgentGrantRequest,
+    AgentPreviewRequest,
     AgentProposeRequest,
     AgentRecallRequest,
     BountyRequest,
@@ -46,6 +47,7 @@ from .schemas import (
     ChatResponse,
     EventOut,
     IntakeResponse,
+    MemoryControlsRequest,
     MemoryOut,
     PassportRequest,
     PassportVerifyRequest,
@@ -298,6 +300,46 @@ def create_app(
                 for m in conflicts
             ]
 
+    def memory_controls() -> dict:
+        try:
+            retention = int(store.get_setting("default_retention_days", "0") or "0")
+        except (TypeError, ValueError):
+            retention = 0
+        namespace = (
+            store.get_setting("default_agent_namespace", settings.owner_namespace)
+            or settings.owner_namespace
+        ).strip()
+        return {
+            "pause_agent_proposals": store.get_setting(
+                "pause_agent_proposals", "0"
+            )
+            == "1",
+            "default_retention_days": max(0, min(retention, 3650)),
+            "default_agent_namespace": namespace or settings.owner_namespace,
+            "approval_required": True,
+        }
+
+    def controls_stats() -> dict:
+        now = datetime.now(UTC)
+        soon = (now + timedelta(days=7)).isoformat(timespec="seconds")
+        mems = store.active_memories(settings.owner_namespace)
+        expiring = sorted(
+            (m for m in mems if m.get("expires_at") and m["expires_at"] <= soon),
+            key=lambda m: m["expires_at"],
+        )
+        return {
+            "owner_approved_count": len(mems),
+            "expiring_soon": len(expiring),
+            "expiring_soon_items": [
+                {
+                    "memory_id": m["memory_id"],
+                    "claim": m["claim"],
+                    "expires_at": m["expires_at"],
+                }
+                for m in expiring[:3]
+            ],
+        }
+
     # ── core pipeline ─────────────────────────────────────────────────────
 
     def ingest_text(
@@ -452,6 +494,10 @@ def create_app(
         }
 
     def _agent_propose(grant: dict, content: str, source_label: str) -> dict:
+        if memory_controls()["pause_agent_proposals"]:
+            raise HTTPException(
+                409, "agent proposals are paused by the owner; memory is unchanged"
+            )
         label = f"agent:{source_label.strip() or grant['name']}"[:120]
         resp = ingest_text(
             content,
@@ -650,6 +696,8 @@ def create_app(
                 ),
                 "agent_access": store.agent_access_log(20) if authorized else [],
                 "scope_notes": agent_access.SCOPE_NOTES,
+                "controls": memory_controls() if authorized else None,
+                "controls_stats": controls_stats() if authorized else None,
                 "scoreboard": store.attack_scoreboard(),
                 "naughty_wall": store.quarantined_wall(8),
                 **_owner_context(request),
@@ -792,6 +840,13 @@ def create_app(
             supersede = None
 
         scan = store.latest_scan_for_input(cand["input_id"])
+        expires_at = cand["expires_at"]
+        if not expires_at:
+            retention_days = memory_controls()["default_retention_days"]
+            if retention_days > 0:
+                expires_at = (
+                    datetime.now(UTC) + timedelta(days=retention_days)
+                ).isoformat(timespec="seconds")
         memory_id = store.commit_memory(
             candidate_id=candidate_id,
             namespace=cand["namespace"],
@@ -802,7 +857,7 @@ def create_app(
             source_hash=inp.get("content_hash", ""),
             scan_id=scan["scan_id"] if scan else None,
             approved_by="owner" if cand["namespace"] == settings.owner_namespace else "demo",
-            expires_at=cand["expires_at"],
+            expires_at=expires_at,
             supersedes=supersede,
         )
         store.set_candidate_state(candidate_id, "approved")
@@ -967,7 +1022,7 @@ def create_app(
             raise HTTPException(422, "grant name is required")
         grant, token = store.create_agent_grant(
             name=name,
-            namespace=body.namespace or settings.owner_namespace,
+            namespace=body.namespace or memory_controls()["default_agent_namespace"],
             purpose=purpose,
             scopes=scopes,
             expires_in_days=body.expires_in_days,
@@ -1010,6 +1065,94 @@ def create_app(
         if not owner_authorized(request, x_owner_token):
             raise HTTPException(403, "owner token required")
         return {"events": store.agent_access_log(max(1, min(limit, 200)))}
+
+    @app.post("/agent/preview")
+    def preview_agent_recall(
+        body: AgentPreviewRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Owner-only dry run: show what a specific key would recall without
+        making an agent call or writing a read receipt."""
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        grant = store.get_agent_grant(body.grant_id)
+        if not grant:
+            raise HTTPException(404, "agent grant not found")
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        if grant.get("revoked_at"):
+            status = "revoked"
+        elif grant.get("expires_at") and grant["expires_at"] <= now:
+            status = "expired"
+        else:
+            status = "active"
+        pending_count = len(store.pending_candidates(grant["namespace"]))
+        base = {
+            "preview": True,
+            "receipt_written": False,
+            "grant": {
+                "grant_id": grant["grant_id"],
+                "name": grant["name"],
+                "namespace": grant["namespace"],
+                "scopes": grant["scopes"],
+                "status": status,
+                "expires_at": grant.get("expires_at"),
+            },
+            "question": body.question,
+            "withheld": {
+                "pending_proposals": pending_count,
+                "note": (
+                    "Pending proposals, quarantined inputs, other namespaces, and "
+                    "forgotten, superseded, or expired claims are never returned."
+                ),
+            },
+        }
+        if status != "active":
+            return {
+                **base,
+                "allowed": False,
+                "reason": f"this key is {status}; an agent call would be refused with 401",
+                "answer": "",
+                "memories": [],
+                "returned_count": 0,
+                "would_write_receipt": None,
+                "note": "Preview only — no agent call was made and no read receipt was written.",
+            }
+        if "recall" not in grant["scopes"]:
+            return {
+                **base,
+                "allowed": False,
+                "reason": (
+                    "this key lacks the recall scope; an agent call would be "
+                    "refused with 403"
+                ),
+                "answer": "",
+                "memories": [],
+                "returned_count": 0,
+                "would_write_receipt": None,
+                "note": "Preview only — no agent call was made and no read receipt was written.",
+            }
+        hits = memory_query.recall(
+            store, body.question, grant["namespace"], limit=body.limit
+        )
+        items = [_agent_memory_item(h.memory, h) for h in hits]
+        return {
+            **base,
+            "allowed": True,
+            "reason": "",
+            "answer": memory_query.format_answer(hits),
+            "memories": items,
+            "returned_count": len(items),
+            "would_write_receipt": {
+                "action": "recall",
+                "agent": grant["name"],
+                "namespace": grant["namespace"],
+                "question": body.question[:240],
+                "memory_ids": [it["memory_id"] for it in items],
+                "count": len(items),
+            },
+            "note": "Preview only — no agent call was made and no read receipt was written.",
+        }
 
     @app.post("/agent/recall")
     def agent_recall_endpoint(body: AgentRecallRequest, request: Request):
@@ -1107,6 +1250,70 @@ def create_app(
                 raise HTTPException(403, "owner token required")
             target = namespace or own
         return [MemoryOut(**m) for m in store.active_memories(target)]
+
+    @app.get("/memory/controls")
+    def get_memory_controls(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        return {"controls": memory_controls(), "stats": controls_stats()}
+
+    @app.post("/memory/controls")
+    def update_memory_controls(
+        body: MemoryControlsRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        namespace = body.default_agent_namespace.strip()
+        store.set_setting(
+            "pause_agent_proposals", "1" if body.pause_agent_proposals else "0"
+        )
+        store.set_setting("default_retention_days", str(body.default_retention_days))
+        store.set_setting("default_agent_namespace", namespace)
+        store.event(
+            "memory.controls.updated",
+            "controls",
+            {
+                "pause_agent_proposals": body.pause_agent_proposals,
+                "default_retention_days": body.default_retention_days,
+                "default_agent_namespace": namespace,
+            },
+        )
+        return {"controls": memory_controls(), "stats": controls_stats()}
+
+    @app.get("/memory/export")
+    def export_memory(
+        request: Request,
+        namespace: str | None = None,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        target = namespace or settings.owner_namespace
+        items = []
+        for memory in store.active_memories(target):
+            proof = receipts.proof_for_memory(store, memory)
+            items.append(
+                {
+                    **memory,
+                    "receipt_hash": proof["receipt_hash"],
+                    "verify_path": f"/receipt/{memory['memory_id']}",
+                }
+            )
+        return {
+            "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "namespace": target,
+            "count": len(items),
+            "note": (
+                "Owner-approved active memories only. Pending proposals, quarantined "
+                "inputs, forgotten and superseded claims are excluded."
+            ),
+            "memories": items,
+        }
 
     @app.get("/receipt/{memory_id}")
     def verify_receipt(memory_id: str, request: Request):

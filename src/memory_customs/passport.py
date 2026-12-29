@@ -203,6 +203,207 @@ def list_passports(store) -> list[dict]:
     return out
 
 
+def _claim_checks(store, claims: list, public_url: str) -> list[dict]:
+    checks = []
+    for raw in claims:
+        claim = raw if isinstance(raw, dict) else {}
+        mid = str(claim.get("memory_id") or "")
+        check = receipts.verify(store, mid, public_url)
+        memory = store.get_memory(mid) if mid else None
+        ok = bool(
+            check["verified"]
+            and check["active"]
+            and check["status"] == "active"
+            and check["receipt_hash"] == claim.get("receipt_hash")
+            and check["claim"] == claim.get("claim")
+        )
+        checks.append(
+            {
+                "memory_id": mid,
+                "ok": ok,
+                "status": check["status"],
+                "expires_at": memory.get("expires_at") if memory else None,
+            }
+        )
+    return checks
+
+
+def _since_issuance(
+    store,
+    *,
+    issued_at: str,
+    expires_at: str | None,
+    revoked_at: str | None,
+    now: str,
+    status: str,
+    claims: list,
+    claim_checks: list[dict],
+    signature_valid: bool,
+    chain: dict,
+) -> dict:
+    covered = len(claims)
+    active_claims = sum(1 for c in claim_checks if c["ok"])
+    withheld_claims = covered - active_claims
+    changes: list[dict] = [
+        {
+            "kind": "issued",
+            "label": "Passport issued",
+            "detail": (
+                f"{covered} claim{'' if covered == 1 else 's'} included in the "
+                "signed bundle."
+            ),
+            "at": issued_at,
+            "tone": "neutral",
+        }
+    ]
+    if revoked_at:
+        changes.append(
+            {
+                "kind": "revoked",
+                "label": "Passport revoked",
+                "detail": (
+                    "The owner revoked this passport; all claims are withheld and "
+                    "this link is no longer valid."
+                ),
+                "at": revoked_at,
+                "tone": "bad",
+            }
+        )
+    elif status == "expired" or (expires_at and expires_at <= now):
+        changes.append(
+            {
+                "kind": "expired",
+                "label": "Passport expired",
+                "detail": "The passport passed its expiry; all claims are withheld.",
+                "at": expires_at,
+                "tone": "warn",
+            }
+        )
+    if not signature_valid:
+        changes.append(
+            {
+                "kind": "verification_failed",
+                "label": "Passport could not be verified",
+                "detail": (
+                    "Signature, bundle hash, or issuer key did not verify. All "
+                    "claims are withheld."
+                ),
+                "at": now,
+                "tone": "bad",
+            }
+        )
+    if not chain["verified"]:
+        changes.append(
+            {
+                "kind": "chain_failed",
+                "label": "Ledger chain failed verification",
+                "detail": "Claims are withheld until the ledger chain verifies.",
+                "at": now,
+                "tone": "bad",
+            }
+        )
+    for check in claim_checks:
+        if check["ok"]:
+            continue
+        mid = check["memory_id"]
+        if check["status"] == "forgotten":
+            event = store.memory_forgotten_event(mid)
+            changes.append(
+                {
+                    "kind": "claim_forgotten",
+                    "label": "Claim withheld — forgotten",
+                    "detail": (
+                        "A claim included at issuance was forgotten; it is no "
+                        "longer shown."
+                    ),
+                    "at": event["ts"] if event else None,
+                    "tone": "bad",
+                }
+            )
+        elif check["status"] == "superseded":
+            event = store.memory_superseded_event(mid)
+            changes.append(
+                {
+                    "kind": "claim_superseded",
+                    "label": "Claim withheld — superseded",
+                    "detail": (
+                        "A claim included at issuance was replaced by a newer "
+                        "approved memory; it is no longer shown."
+                    ),
+                    "at": event["ts"] if event else None,
+                    "tone": "warn",
+                }
+            )
+        elif check["status"] == "expired":
+            changes.append(
+                {
+                    "kind": "claim_expired",
+                    "label": "Claim withheld — expired",
+                    "detail": (
+                        "A claim included at issuance expired; it is no longer shown."
+                    ),
+                    "at": check["expires_at"],
+                    "tone": "warn",
+                }
+            )
+        elif check["status"] == "not_found":
+            changes.append(
+                {
+                    "kind": "claim_missing",
+                    "label": "Claim withheld — no longer in ledger",
+                    "detail": "A claim included at issuance no longer exists in the ledger.",
+                    "at": None,
+                    "tone": "bad",
+                }
+            )
+        else:
+            changes.append(
+                {
+                    "kind": "claim_mismatch",
+                    "label": "Claim withheld — receipt mismatch",
+                    "detail": (
+                        "A claim included at issuance no longer matches its approved "
+                        "ledger receipt."
+                    ),
+                    "at": None,
+                    "tone": "bad",
+                }
+            )
+    if (
+        status == "active"
+        and signature_valid
+        and chain["verified"]
+        and withheld_claims == 0
+    ):
+        changes.append(
+            {
+                "kind": "active",
+                "label": "No changes since issuance",
+                "detail": (
+                    "Every claim covered at issuance is still active and matches "
+                    "the ledger."
+                    if covered
+                    else "No claims were included at issuance; nothing has changed."
+                ),
+                "at": now,
+                "tone": "ok",
+            }
+        )
+    changes.sort(key=lambda e: (e["at"] is None, e["at"] or ""))
+    return {
+        "issued_at": issued_at,
+        "as_of": now,
+        "covered": covered,
+        "active_in_ledger": active_claims,
+        "withheld": withheld_claims,
+        "passport_status": status,
+        "changes": changes,
+        "ledger_head": chain["head"],
+        "ledger_count": chain["count"],
+        "ledger_verified": chain["verified"],
+    }
+
+
 def verify_passport(store, passport_id: str, public_url: str) -> dict:
     now = _now()
     chain = store.verify_chain()
@@ -227,6 +428,7 @@ def verify_passport(store, passport_id: str, public_url: str) -> dict:
             "claims_count": 0,
             "issuer": public_key_info(store),
             "chain": chain_summary,
+            "since_issuance": None,
             "verify_url": f"{public_url}/passport/{passport_id}",
         }
 
@@ -247,19 +449,9 @@ def verify_passport(store, passport_id: str, public_url: str) -> dict:
     status = _passport_status(record, now)
     claims_valid = False
     claims = bundle.get("claims") if isinstance(bundle.get("claims"), list) else []
+    claim_checks = _claim_checks(store, claims, public_url)
     if status == "active" and signature_valid and chain["verified"]:
-        claims_valid = True
-        for claim in claims:
-            check = receipts.verify(store, claim.get("memory_id", ""), public_url)
-            if not (
-                check["verified"]
-                and check["active"]
-                and check["status"] == "active"
-                and check["receipt_hash"] == claim.get("receipt_hash")
-                and check["claim"] == claim.get("claim")
-            ):
-                claims_valid = False
-                break
+        claims_valid = all(c["ok"] for c in claim_checks)
     if status == "active" and not signature_valid:
         status = "invalid"
     elif status == "active" and not claims_valid:
@@ -267,19 +459,34 @@ def verify_passport(store, passport_id: str, public_url: str) -> dict:
     verified = bool(
         signature_valid and status == "active" and claims_valid and chain["verified"]
     )
+    issued_at = bundle.get("issued_at") or record["created_at"]
+    expires_at = bundle.get("expires_at") or record["expires_at"]
+    since_issuance = _since_issuance(
+        store,
+        issued_at=issued_at,
+        expires_at=record["expires_at"] if status == "expired" else expires_at,
+        revoked_at=record.get("revoked_at"),
+        now=now,
+        status=status,
+        claims=claims,
+        claim_checks=claim_checks,
+        signature_valid=bool(signature_valid),
+        chain=chain,
+    )
     return {
         "passport_id": passport_id,
         "found": True,
         "verified": verified,
         "signature_valid": bool(signature_valid),
         "status": status,
-        "issued_at": bundle.get("issued_at") or record["created_at"],
-        "expires_at": bundle.get("expires_at") or record["expires_at"],
+        "issued_at": issued_at,
+        "expires_at": expires_at,
         "purpose": bundle.get("purpose") or record["purpose"],
         "namespace": bundle.get("namespace") or record["namespace"],
         "claims": claims if verified else [],
         "claims_count": len(claims),
         "issuer": bundle.get("issuer") or public_key_info(store),
         "chain": chain_summary,
+        "since_issuance": since_issuance,
         "verify_url": f"{public_url}/passport/{passport_id}",
     }

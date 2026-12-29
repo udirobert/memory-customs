@@ -85,6 +85,30 @@
                  font-family:ui-monospace,Menlo,monospace; font-size:10px; color:#7a6c50;
                  margin-top:10px; padding-top:9px; border-top:1px dashed #c9b890; overflow-wrap:anywhere; }
   .claim .meta a { color:#7a5418; font-weight:700; text-decoration:underline; }
+  .since { margin:0 0 20px; border:1px solid var(--line); border-radius:12px;
+           background:rgba(13,11,8,.35); overflow:hidden; }
+  .since-head { display:flex; align-items:baseline; justify-content:space-between; gap:6px 12px;
+                flex-wrap:wrap; padding:11px 14px; border-bottom:1px solid var(--line); }
+  .since-title { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.16em;
+                 text-transform:uppercase; color:var(--gold); }
+  .since-summary { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:var(--dim);
+                   line-height:1.45; }
+  .timeline { padding:4px 14px 8px; }
+  .tlrow { display:grid; grid-template-columns:12px minmax(0,1fr) auto; gap:10px;
+           align-items:start; padding:9px 0; border-bottom:1px dashed #2c2720; }
+  .tlrow:last-child { border-bottom:none; }
+  .tldot { width:8px; height:8px; border-radius:50%; margin-top:5px; background:var(--dim); }
+  .tlrow.ok .tldot { background:var(--ok); }
+  .tlrow.bad .tldot { background:var(--bad); }
+  .tlrow.warn .tldot { background:var(--warn); }
+  .tlbody b { display:block; font-size:12px; font-weight:900; color:var(--ink); line-height:1.35; }
+  .tlbody span { display:block; font-size:11px; color:var(--dim); line-height:1.5; margin-top:2px; }
+  .tltime { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:var(--dim);
+            white-space:nowrap; padding-top:2px; }
+  .since-foot { border-top:1px solid var(--line); padding:9px 14px;
+                font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:var(--dim);
+                line-height:1.5; overflow-wrap:anywhere; }
+  .since-foot code { color:var(--ink); }
   .doc { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); }
   .doc-title { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.16em;
                text-transform:uppercase; color:var(--gold); margin-bottom:10px; }
@@ -117,6 +141,9 @@
     dd { margin-bottom:8px; }
     .claim { padding:14px 15px; }
     .claim .text { font-size:17.5px; }
+    .since-head { flex-direction:column; gap:3px; }
+    .tlrow { grid-template-columns:10px minmax(0,1fr); }
+    .tltime { grid-column:2; padding-top:0; }
     .foot-actions { width:100%; }
     .btn { min-height:38px; }
   }
@@ -194,6 +221,26 @@
           <span class="cico">{{ '✓' if window_tone == 'ok' else ('✕' if window_tone == 'bad' else '!') }}</span>
           <div><b>Validity window</b><span>{% if p.status == 'active' or p.status == 'stale' %}In date · expires {{ p.expires_at[:10] if p.expires_at else '—' }}{% elif p.status == 'expired' %}Expired {{ p.expires_at[:10] if p.expires_at else '' }}{% elif p.status == 'revoked' %}Revoked by the owner{% elif p.status == 'invalid' %}Not valid{% else %}No passport record{% endif %}</span></div>
         </div>
+      </div>
+      {% endif %}
+
+      {% if p.since_issuance %}
+      {% set si = p.since_issuance %}
+      <div class="since">
+        <div class="since-head">
+          <div class="since-title">Since issuance</div>
+          <div class="since-summary">{{ si.covered }} covered · {{ si.active_in_ledger }} active in ledger{% if si.withheld %} · {{ si.withheld }} withheld{% endif %}{% if si.passport_status == 'revoked' %} · revoked (all withheld){% elif si.passport_status == 'expired' %} · expired (all withheld){% elif si.passport_status == 'invalid' %} · invalid (all withheld){% elif si.passport_status == 'stale' and not si.withheld %} · claims no longer verify{% endif %}</div>
+        </div>
+        <div class="timeline">
+          {% for ev in si.changes %}
+          <div class="tlrow {{ ev.tone }}">
+            <span class="tldot"></span>
+            <div class="tlbody"><b>{{ ev.label }}</b><span>{{ ev.detail }}</span></div>
+            <time class="tltime">{{ ev.at[:16].replace('T',' ') if ev.at else 'time not recorded' }}</time>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="since-foot">Ledger head at verification: <code>{{ si.ledger_head[:16] }}…</code> · {{ si.ledger_count }} events {% if si.ledger_verified %}verified{% else %}FAILED verification{% endif %}</div>
       </div>
       {% endif %}
 

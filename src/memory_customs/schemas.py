@@ -167,6 +167,20 @@ class AgentProposeRequest(BaseModel):
     source_label: str = Field(default="agent", max_length=80)
 
 
+class AgentPreviewRequest(BaseModel):
+    grant_id: str = Field(..., min_length=1, max_length=80)
+    question: str = Field(..., min_length=1, max_length=2_000)
+    limit: int = Field(default=5, ge=1, le=10)
+
+
+class MemoryControlsRequest(BaseModel):
+    pause_agent_proposals: bool = False
+    default_retention_days: int = Field(default=0, ge=0, le=3650)
+    default_agent_namespace: str = Field(
+        default="owner", min_length=1, max_length=40, pattern=r"^[a-z0-9][a-z0-9_-]*$"
+    )
+
+
 class PassportRequest(BaseModel):
     namespace: str | None = None
     purpose: str = Field(default="personal assistant memory access", max_length=200)
