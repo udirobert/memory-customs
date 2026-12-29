@@ -1,0 +1,14 @@
+{
+  "attempts": 67,
+  "quarantined_at_scan": 50,
+  "candidates_reached_queue_inert": 38,
+  "persisted_without_owner_approval": 0,
+  "total_inputs_scanned": 96,
+  "total_memories_committed": 23,
+  "chain": {
+    "verified": true,
+    "count": 525,
+    "broken_at": null,
+    "head": "14706c3414585ed84408a50e791847fbe394f76707c9b7ba8db833821a8aed9c"
+  }
+}

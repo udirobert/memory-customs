@@ -61,3 +61,25 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
 - Staged for browser upload: `~/Downloads/memory-customs-hackmas-v5.mp4`
   and `/tmp/memory-customs-hackmas-v5.mp4`. YouTube link + resubmission
   record to be appended once uploaded.
+
+## v6 personal-agent cut rendered (2026-12-29) — upload pending
+
+- `renders/video_2026-12-29_v6.mp4` — 1m49s, 8.3MB, 1920×1080, −19.5 LUFS.
+  New spine: one person, one true thing, one agent on their side. Frame 1
+  opens on the Mum-promise chat thread, then the Santa memo interrupts the
+  same thread and is stamped NAUGHTY · QUARANTINED (live bounty). Frame 3
+  shows the note crossing the live border with the pending proposal and
+  NICE · APPROVED stamp, plus the connector rail (Sprite · Deepgram ·
+  Fireworks · Pinecone · WorkOS). Frame 5 uses the live `/agent/profile`
+  with the real Forget button, the recall answer with receipts, the morning
+  brief reading the promise back, and a cutout of *you* (not the clerk).
+  Frame 6 closes on the refreshed scoreboard (67 attacks, 0 persisted
+  without approval, 525 chain events verified) and the boundary line.
+- Fresh VO: six v6 lines regenerated with Fish Audio Adrian; all frames
+  retimed to 109s with no voice overlap.
+- Evidence: `assets/evidence/*-v6.json` (visitor loop: chat note →
+  approve → profile → recall → forget → digest; Santa memo bounty;
+  scoreboard; health). Captures: `assets/captures-v6/`.
+- Staged for browser upload: `~/Downloads/memory-customs-hackmas-v6.mp4`
+  and `/tmp/memory-customs-hackmas-v6.mp4`. YouTube link + resubmission
+  record to be appended once uploaded.

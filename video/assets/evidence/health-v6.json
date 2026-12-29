@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "service": "memory-customs",
+  "scanner": "https://api.elcaro.trustfall.xyz",
+  "pinecone": true,
+  "box": false,
+  "deepgram": true,
+  "fireworks": true,
+  "workos": true,
+  "sprite": true
+}

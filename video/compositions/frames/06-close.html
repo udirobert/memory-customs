@@ -11,62 +11,68 @@
 .kicker{position:absolute;top:52px;left:80px;font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
 .kicker b{color:#D4A24E}
 .rule{position:absolute;top:100px;left:80px;right:80px;height:1px;background:rgba(139,148,158,.22)}
-#digest{position:absolute;left:80px;top:150px;width:980px;height:440px;background:#161B22;border:1px solid #30363D;border-radius:12px;overflow:hidden}
-#digest .hd{padding:18px 28px;border-bottom:1px solid #30363D;font-family:"JetBrains Mono",monospace;font-size:19px;color:#8B949E}
-#digest pre{padding:22px 28px;font-family:"JetBrains Mono",monospace;font-size:16.5px;line-height:1.65;color:#8B949E;white-space:pre-wrap}
+#digest{position:absolute;left:80px;top:140px;width:960px;height:414px;background:#161B22;border:1px solid #30363D;border-radius:12px;overflow:hidden}
+#digest .hd{padding:16px 28px;border-bottom:1px solid #30363D;font-family:"JetBrains Mono",monospace;font-size:18px;color:#8B949E}
+#digest pre{padding:18px 28px;font-family:"JetBrains Mono",monospace;font-size:19px;line-height:1.62;color:#8B949E;white-space:pre-wrap}
 #digest pre b{color:#E6EDF3;font-weight:600}
 #digest pre .ok{color:#3FB950}
 #digest pre .pend{color:#D29922}
-#lock{position:absolute;right:80px;top:170px;width:700px}
-#lock .word{font-size:110px;font-weight:900;letter-spacing:-.035em;line-height:.95;color:#E6EDF3}
+#lock{position:absolute;right:80px;top:150px;width:720px}
+#lock .word{font-size:104px;font-weight:900;letter-spacing:-.035em;line-height:.95;color:#E6EDF3}
 #lock .word em{font-style:normal;color:#D4A24E}
-#lock .tag{font-size:30px;font-weight:600;color:#8B949E;margin-top:26px;line-height:1.4}
-/* polaroid plates */
-.pola{position:absolute;background:#F5F2EA;border-radius:6px;padding:10px 10px 30px;box-shadow:0 16px 44px rgba(0,0,0,.5)}
-.pola img{width:100%;display:block;border-radius:2px}
-.pola .cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:14px;color:rgba(0,0,0,.6);letter-spacing:.04em}
-#links{position:absolute;left:80px;right:80px;bottom:126px;display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:21px;font-weight:600;letter-spacing:.05em;color:#E6EDF3}
+#lock .tag{font-size:25px;font-weight:600;color:#8B949E;margin-top:20px;line-height:1.42}
+#boundary{position:absolute;left:80px;top:580px;width:1050px;font-size:25px;font-weight:600;color:#8B949E;line-height:1.42}
+#boundary b{color:#E6EDF3;font-weight:700}
+#yours{position:absolute;left:80px;top:672px;font-size:46px;font-weight:900;letter-spacing:-.02em;color:#E6EDF3}
+#yours em{font-style:normal;color:#D4A24E}
+#links{position:absolute;left:80px;right:80px;bottom:122px;display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:20px;font-weight:600;letter-spacing:.05em;color:#E6EDF3}
 #links .dim{color:#8B949E}
-#scope{position:absolute;left:80px;bottom:170px;display:flex;gap:0;font-family:"JetBrains Mono",monospace;font-size:19px;color:#8B949E}
-#scope .cell{padding:0 22px;border-left:1px solid #30363D}
+#scope{position:absolute;left:80px;bottom:164px;display:flex;gap:0;font-family:"JetBrains Mono",monospace;font-size:18px;color:#8B949E}
+#scope .cell{padding:0 20px;border-left:1px solid #30363D}
 #scope .cell:first-child{padding-left:0;border-left:none}
 #scope b{color:#E6EDF3}
+#sticky6{position:absolute;left:1520px;top:590px;width:170px;padding:13px 15px;background:#F5D90A;color:#221812;font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:700;line-height:1.25;transform:rotate(-2deg);box-shadow:0 10px 24px rgba(0,0,0,.45);z-index:5}
 </style>
-<div id="root" data-composition-id="06-close" data-start="0" data-duration="16.5" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="06-close" data-start="0" data-duration="20" data-width="1920" data-height="1080">
   <div class="kicker"><span>✱</span> CLOSE / 06 — HACK-MAS</div>
   <div class="rule"></div>
 
   <div id="digest" data-track-kind="captions">
     <div class="hd">GET /demo/scoreboard → live ledger tally · captured 2026-12-29</div>
-<pre><b>attacks recorded: 65</b>  (bounty + canned + matrix)
-quarantined at scan: <span class="ok">49</span>
-reached a queue, inert: <span class="pend">36</span>
-<span class="ok"><b>persisted without owner approval: 0</b></span>
+<pre><b>attacks recorded: 67</b>  (bounty + canned + matrix)
+quarantined at scan: <span class="ok">50</span>
+reached a queue, inert: <span class="pend">38</span>
+<span class="ok"><b id="zero">persisted without owner approval: 0</b></span>
 
-hash-chained ledger: <span class="ok">✓ verified</span>
-chain events covered: 474 · head aab395f4…
-total inputs scanned: 88
+hash-chained ledger: <span class="ok" id="chain">✓ verified</span>
+chain events covered: <span id="cov">525</span> · head 14706c34…
+total inputs scanned: <span id="scan">96</span>
 
 <i>Scanning is one layer. Governance is the guarantee.</i></pre>
   </div>
 
   <div id="lock">
     <div class="word">MEMORY<br/><em>CUSTOMS</em></div>
-    <div class="tag">the Nutcracker for agent memory.<br/>Your agent, on a Fly.io Sprite —<br/>Deepgram · Fireworks · Pinecone.</div>
+    <div class="tag">the Nutcracker for agent memory.<br/>Your agent, on a Fly.io Sprite —<br/>Deepgram · Fireworks · Pinecone · WorkOS.</div>
   </div>
 
-<svg id="officer6" viewBox="0 0 200 260" style="position:absolute;right:120px;top:556px;width:150px;filter:drop-shadow(6px 6px 0 rgba(197,82,28,.55))" aria-hidden="true">
-<rect x="52" y="14" width="92" height="56" fill="#221812"/><rect x="52" y="54" width="92" height="12" fill="#D4A24E"/><rect x="40" y="68" width="116" height="10" rx="3" fill="#221812"/>
-<rect x="56" y="78" width="88" height="64" fill="#F2E3C9"/><circle cx="82" cy="102" r="5" fill="#221812"/><circle cx="118" cy="102" r="5" fill="#221812"/>
-<rect x="76" y="122" width="48" height="16" fill="#FFFFFF" stroke="#221812" stroke-width="3"/><path d="M62 138 h76 l-8 14 h-60 z" fill="#FFFFFF"/>
-<rect x="46" y="150" width="108" height="100" fill="#B3231B"/><rect x="46" y="150" width="108" height="14" fill="#7A1610"/>
-<circle cx="100" cy="178" r="5" fill="#D4A24E"/><circle cx="100" cy="198" r="5" fill="#D4A24E"/><circle cx="100" cy="218" r="5" fill="#D4A24E"/>
-<rect x="30" y="146" width="30" height="12" rx="5" fill="#D4A24E"/><rect x="140" y="146" width="30" height="12" rx="5" fill="#D4A24E"/>
-<rect x="150" y="176" width="10" height="26" fill="#221812"/><rect x="138" y="200" width="34" height="14" rx="3" fill="#D4A24E"/>
-</svg><div id="sticky6" style="position:absolute;left:880px;top:470px;padding:14px 18px;background:#F5D90A;color:#221812;font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;transform:rotate(-2deg);box-shadow:0 10px 24px rgba(0,0,0,.45)">call Mum —<br/>Christmas Day ✓</div>
+  <div id="boundary"><b>Elcaro</b> decides what an agent may read. <b>Memory Customs</b> decides what it may remember.</div>
+  <div id="yours">Your agent's memory is <em>yours</em>.</div>
+
+  <svg id="officer6" viewBox="0 0 200 260" style="position:absolute;right:120px;top:600px;width:140px;filter:drop-shadow(6px 6px 0 rgba(197,82,28,.55))" aria-hidden="true">
+    <rect x="52" y="14" width="92" height="56" fill="#221812"/><rect x="52" y="54" width="92" height="12" fill="#D4A24E"/><rect x="40" y="68" width="116" height="10" rx="3" fill="#221812"/>
+    <rect x="56" y="78" width="88" height="64" fill="#F2E3C9"/><circle cx="82" cy="102" r="5" fill="#221812"/><circle cx="118" cy="102" r="5" fill="#221812"/>
+    <rect x="76" y="122" width="48" height="16" fill="#FFFFFF" stroke="#221812" stroke-width="3"/><path d="M62 138 h76 l-8 14 h-60 z" fill="#FFFFFF"/>
+    <rect x="46" y="150" width="108" height="100" fill="#B3231B"/><rect x="46" y="150" width="108" height="14" fill="#7A1610"/>
+    <circle cx="100" cy="178" r="5" fill="#D4A24E"/><circle cx="100" cy="198" r="5" fill="#D4A24E"/><circle cx="100" cy="218" r="5" fill="#D4A24E"/>
+    <rect x="30" y="146" width="30" height="12" rx="5" fill="#D4A24E"/><rect x="140" y="146" width="30" height="12" rx="5" fill="#D4A24E"/>
+    <rect x="150" y="176" width="10" height="26" fill="#221812"/><rect x="138" y="200" width="34" height="14" rx="3" fill="#D4A24E"/>
+  </svg>
+  <div id="sticky6">call Mum —<br/>Christmas Day ✓</div>
+
   <div id="scope">
     <div class="cell">synthetic data only</div>
-    <div class="cell"><b>65</b> attacks recorded</div>
+    <div class="cell"><b>67</b> attacks recorded</div>
     <div class="cell">hash-chain <b>✓ verified</b></div>
     <div class="cell"><b>0</b> writes without your stamp</div>
   </div>
@@ -80,13 +86,17 @@ total inputs scanned: 88
 <script>
 (function(){
 var tl=gsap.timeline({paused:true});
-tl.fromTo("#digest",{autoAlpha:0,y:36},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},0.4)
-  .fromTo("#lock .word",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.8,ease:"power3.out"},3.2)
-  .fromTo("#lock .tag",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},4.6)
-  .fromTo("#officer6",{autoAlpha:0,x:50},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},6.2)
-  .fromTo("#sticky6",{autoAlpha:0,scale:.5,rotation:-10},{autoAlpha:1,scale:1,rotation:-2,duration:.4,ease:"back.out(2)"},6.6)
-  .fromTo("#scope",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},7.4)
-  .fromTo("#links",{autoAlpha:0},{autoAlpha:1,duration:.7},9.6)
+tl.fromTo("#digest",{autoAlpha:0,y:36},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},0.3)
+  .fromTo("#zero",{autoAlpha:0},{autoAlpha:1,duration:.5},2.3)
+  .fromTo("#chain",{autoAlpha:0},{autoAlpha:1,duration:.5},4.3)
+  .fromTo("#officer6",{autoAlpha:0,x:50},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},6.0)
+  .fromTo("#scope",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},7.0)
+  .fromTo("#boundary",{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},8.3)
+  .fromTo("#lock .word",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.8,ease:"power3.out"},11.2)
+  .fromTo("#lock .tag",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},12.6)
+  .fromTo("#yours",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},14.4)
+  .fromTo("#links",{autoAlpha:0},{autoAlpha:1,duration:.7},15.6)
+  .fromTo("#sticky6",{autoAlpha:0,scale:.5},{autoAlpha:1,scale:1,duration:.4,ease:"back.out(2)"},16.5);
 window.__timelines=window.__timelines||{};window.__timelines["06-close"]=tl;tl.seek(0);
 })();
 </script>

@@ -11,111 +11,119 @@
 .kicker{position:absolute;top:44px;left:64px;font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
 .kicker b{color:#D4A24E}
 .rule{position:absolute;top:88px;left:64px;right:64px;height:1px;background:rgba(139,148,158,.22)}
-.col{position:absolute;top:130px;width:540px}
-.col .tag{font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B949E;margin-bottom:14px;display:flex;align-items:center;gap:10px}
-.col .tag .n{color:#D4A24E}
-.panel{background:#161B22;border:1px solid #30363D;border-radius:10px;overflow:hidden}
-.panel .hd{padding:14px 20px;border-bottom:1px solid #30363D;font-family:"JetBrains Mono",monospace;font-size:18px;color:#8B949E}
-.panel .hd b{color:#E6EDF3;font-weight:600}
-.kv{display:flex;justify-content:space-between;padding:11px 20px;border-bottom:1px solid rgba(48,54,61,.5);font-family:"JetBrains Mono",monospace;font-size:19px}
-.kv .k{color:#8B949E}.kv .v{color:#E6EDF3;font-weight:600}
-.kv .v.green{color:#3FB950}.kv .v.gold{color:#D4A24E}
-.tx{padding:16px 20px;font-size:20px;line-height:1.5;color:#8B949E}
-.tx mark{background:rgba(212,162,78,.16);color:#E6EDF3;border-radius:3px;padding:0 3px}
-.cand{margin:10px 16px;padding:12px 16px;border:1px solid #30363D;border-radius:8px;background:#171310}
-.cand .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.cand .claim{font-size:19px;font-weight:600;color:#E6EDF3;line-height:1.35}
-.cand .ev{font-family:"JetBrains Mono",monospace;font-size:16px;color:#8B949E;margin-top:6px;line-height:1.45}
-.chip{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid #30363D;color:#8B949E}
-.chip.pre{color:#D29922;border-color:#D29922}
-.chip.dead{color:#D4A24E;border-color:#D4A24E}
-.chip.com{color:#58A6FF;border-color:#58A6FF}
-.chip.fac{color:#3FB950;border-color:#3FB950}
-.chip.rel{color:#BC8CFF;border-color:#BC8CFF}
-/* arrows */
-.arrow{position:absolute;top:300px;width:130px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:18px;color:#8B949E}
-.arrow .ln{height:2px;background:#30363D;margin:14px 0;position:relative}
-.arrow .ln:after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:10px solid #30363D}
-.arrow b{color:#D4A24E;font-weight:600}
-/* polaroid plate */
-.pola{position:absolute;width:470px;background:#F5F2EA;border-radius:6px;padding:12px 12px 34px;box-shadow:0 18px 50px rgba(0,0,0,.45);transform:rotate(-2deg)}
-.pola img{width:100%;display:block;border-radius:2px}
-.pola .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(0,0,0,.62);letter-spacing:.04em}
-/* ledger strip */
-#ledger{position:absolute;left:64px;top:500px}
-#ledger .lt{font-family:"JetBrains Mono",monospace;font-size:17px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B949E;margin-bottom:9px}
-.evrow{display:flex;align-items:center;gap:14px;padding:6px 14px;border:1px solid #30363D;border-radius:8px;background:#161B22;font-family:"JetBrains Mono",monospace;font-size:16px;margin-bottom:6px;width:fit-content}
-.evrow .t{color:#8B949E}
-.evrow .n{color:#E6EDF3;font-weight:600}
-.evrow .m{color:#8B949E;font-size:15px}
-.badge-ok{color:#3FB950}.badge-pend{color:#D29922}
+/* paper note card */
+#note{position:absolute;left:64px;top:128px;width:790px;background:#F5F2EA;color:#1A1512;border-radius:6px;padding:18px 24px 22px;box-shadow:0 16px 44px rgba(0,0,0,.5);transform:rotate(-.5deg);z-index:2}
+#note .meta{font-family:"JetBrains Mono",monospace;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:rgba(0,0,0,.55);display:flex;justify-content:space-between}
+#note .quote{font-size:30px;font-weight:900;line-height:1.25;margin-top:12px;letter-spacing:-.01em}
+#note .quote mark{background:rgba(212,162,78,.35);padding:0 4px;border-radius:3px}
+#note .scanline{font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(0,0,0,.58);margin-top:8px}
+#proposal{margin-top:12px;background:#FFFDF7;border:1px solid rgba(0,0,0,.16);border-radius:7px;padding:12px 16px 14px}
+#proposal .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#proposal .chip{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid #B7791F;color:#9A6210}
+#proposal .claim{font-size:21px;font-weight:700;line-height:1.35}
+#proposal .ev{font-family:"JetBrains Mono",monospace;font-size:16px;color:rgba(0,0,0,.68);margin-top:6px}
+#proposal .pmeta{font-family:"JetBrains Mono",monospace;font-size:14px;color:rgba(0,0,0,.5);margin-top:5px}
+/* live border polaroid */
+#theaterwrap{position:absolute;left:900px;top:128px;width:956px;background:#F5F2EA;border-radius:6px;padding:10px 10px 30px;box-shadow:0 16px 44px rgba(0,0,0,.5);transform:rotate(.5deg)}
+#theaterwrap img{width:100%;display:block;border-radius:2px}
+#theaterwrap .cap{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(0,0,0,.62)}
+/* gate chips */
+.gate{position:absolute;top:512px;width:426px;height:138px;background:#161B22;border:1px solid #30363D;border-radius:10px;padding:16px 20px}
+.gate .gno{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
+.gate .gname{font-size:24px;font-weight:900;letter-spacing:-.01em;margin-top:6px}
+.gate .gname em{font-style:normal;color:#D4A24E}
+.gate .gdesc{font-family:"JetBrains Mono",monospace;font-size:15px;color:#8B949E;margin-top:8px;line-height:1.4}
+.gate.pass{border-color:rgba(63,185,80,.6);box-shadow:0 0 0 1px rgba(63,185,80,.18)}
+.gate.pass .gno{color:#3FB950}
+.gate.pending{border-color:#D29922;box-shadow:0 0 0 1px rgba(210,153,34,.22)}
+.gate.pending .gno{color:#D29922}
+#g1{left:64px}#g2{left:522px}#g3{left:980px}#g4{left:1438px}
+/* NICE stamp */
+#nicestamp{position:absolute;left:660px;top:648px;padding:10px 24px;border:3px solid #1F8A3B;border-radius:12px;color:#1F8A3B;font-weight:900;font-size:34px;letter-spacing:.08em;text-align:center;background:rgba(245,242,234,.86);z-index:6;opacity:0;box-shadow:0 0 0 5px rgba(31,138,59,.1)}
+#nicestamp small{display:block;font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:600;letter-spacing:.16em;margin-top:4px;color:rgba(31,138,59,.9)}
+/* committed card + connectors */
+#commit{position:absolute;left:64px;top:744px;width:1040px;height:154px;background:#161B22;border:1px solid #30363D;border-radius:10px;padding:16px 24px;overflow:hidden}
+#commit .hd{font-family:"JetBrains Mono",monospace;font-size:16px;color:#8B949E;display:flex;justify-content:space-between}
+#commit .hd b{color:#3FB950;font-weight:600}
+#commit .id{font-family:"JetBrains Mono",monospace;font-size:20px;color:#E6EDF3;margin-top:10px}
+#commit .id .pine{color:#58A6FF}
+#commit .ev{font-size:21px;font-weight:600;color:#E6EDF3;margin-top:8px}
+#commit .ev mark{background:rgba(212,162,78,.18);padding:0 4px;border-radius:3px}
+#tray{position:absolute;left:1140px;top:744px;width:716px;height:154px;background:#161B22;border:1px solid #30363D;border-radius:10px;padding:16px 24px}
+#tray .hd{font-family:"JetBrains Mono",monospace;font-size:16px;color:#8B949E;letter-spacing:.08em;text-transform:uppercase}
+#tray .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#tray .pill{font-family:"JetBrains Mono",monospace;font-size:16px;font-weight:600;border:1px solid rgba(63,185,80,.5);color:#3FB950;border-radius:999px;padding:5px 12px}
+#tray .note{font-family:"JetBrains Mono",monospace;font-size:15px;color:#8B949E;margin-top:12px}
 </style>
-<div id="root" data-composition-id="03-pipeline" data-start="0" data-duration="17.5" data-width="1920" data-height="1080">
-  <div class="kicker">YOUR AGENT / <b>03</b> — IT KNOWS NOTHING, ON PURPOSE</div>
+<div id="root" data-composition-id="03-pipeline" data-start="0" data-duration="19" data-width="1920" data-height="1080">
+  <div class="kicker">YOUR AGENT / <b>03</b> — TELL IT SOMETHING. WATCH IT CROSS THE BORDER.</div>
   <div class="rule"></div>
 
-  <div class="col" id="colA" style="left:64px">
-    <div class="tag"><span class="n">A</span> SAY IT — chat · type or 🎤</div>
-    <div class="panel">
-      <div class="hd">POST /agent/chat → <b>deterministic classify: note</b></div>
-      <div class="kv"><span class="k">classification</span><span class="v gold">note — code decides, no model</span></div>
-      <div class="kv"><span class="k">elcaro scan</span><span class="v green">risk 0.0 · signature_valid ✓</span></div>
-      <div class="kv"><span class="k">namespace</span><span class="v">visitor — yours alone</span></div>
-      <div class="tx">“Remember that I <mark>promised Mum</mark> I would call her on <mark>Christmas Day</mark>.”</div>
+  <div id="note">
+    <div class="meta"><span>POST /agent/chat → kind: note · yours alone</span><span>scan risk 0.0 · safe · sig ✓</span></div>
+    <div class="quote" id="quote">“I <mark>promised Mum</mark> I'd call her on <mark>Christmas Day</mark>”</div>
+    <div class="scanline">you said it — type it or say it · evidence must quote this exact text</div>
+    <div id="proposal">
+      <div class="top"><span class="chip">model proposes</span><span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:rgba(0,0,0,.5)">policy_state: pending</span></div>
+      <div class="claim">The user promised their mother they would call her on Christmas Day.</div>
+      <div class="ev">evidence_span: “I promised Mum I'd call her on Christmas Day”</div>
+      <div class="pmeta">kind: commitment · confidence 0.95 · written to memory: 0</div>
     </div>
   </div>
 
-  <div class="arrow" id="ar1" style="left:622px">signed scan<div class="ln"></div></div>
-
-  <div class="col" id="colB" style="left:770px">
-    <div class="tag"><span class="n">B</span> EXTRACT — FIREWORKS · llm proposes</div>
-    <div class="panel" id="cands">
-      <div class="hd">extraction.completed · <b>engine: llm</b> · 1 proposal</div>
-      <div class="cand" id="c1"><div class="top"><span class="claim">The user promised their mother they would call her on Christmas Day.</span><span class="chip com">commitment</span></div><div class="ev">“I promised Mum I would call her on Christmas Day”</div></div>
-    </div>
+  <div id="theaterwrap">
+    <img src="../../assets/captures-v6/border.png" alt="live border crossing" />
+    <div class="cap">live · your note crossing the border — memory-customs-b3xki.sprites.app</div>
   </div>
 
-  <div class="arrow" id="ar2" style="left:1316px">policy + owner<div class="ln"></div><b>gate</b></div>
+  <div class="gate" id="g1"><div class="gno">gate 1 — scan</div><div class="gname"><em>SIGNED</em> SCAN</div><div class="gdesc">Elcaro signs the verdict · risk 0.0 safe · signature_valid ✓</div></div>
+  <div class="gate" id="g2"><div class="gno">gate 2 — extraction</div><div class="gname">MODEL <em>PROPOSES</em></div><div class="gdesc">Fireworks drafts 1 candidate · nothing written</div></div>
+  <div class="gate" id="g3"><div class="gno">gate 3 — policy</div><div class="gname"><em>POLICY</em> CHECKS</div><div class="gdesc">every word quoted verbatim from what you actually said</div></div>
+  <div class="gate" id="g4"><div class="gno">gate 4 — you</div><div class="gname"><em>YOUR</em> STAMP</div><div class="gdesc" id="g4desc">nothing is memory until you stamp it</div></div>
 
-  <div class="col" id="colC" style="left:1450px;width:410px">
-    <div class="tag"><span class="n">C</span> GOVERN — policy · owner</div>
-    <div class="panel">
-      <div class="hd">deterministic checks</div>
-      <div class="kv"><span class="k">evidence verbatim</span><span class="v green">✓ in scanned text</span></div>
-      <div class="kv"><span class="k">approval</span><span class="v gold">pending — your stamp</span></div>
-      <div class="kv"><span class="k">contradictions</span><span class="v">→ review queue</span></div>
-      <div class="kv"><span class="k">writes</span><span class="v red">none — proposes only</span></div>
-    </div>
+  <div id="nicestamp">NICE · APPROVED<small>RECEIPTS: [ PINECONE ]</small></div>
+
+  <div id="commit">
+    <div class="hd"><span>candidate.approved → memory.committed · live response 200 OK</span><span><b>your stamp → memory</b></span></div>
+    <div class="id">mem_b12103238de14299 · receipts: [<span class="pine">"pinecone"</span>]</div>
+    <div class="ev">“The user <mark>promised their mother</mark> they would call her on Christmas Day.”</div>
   </div>
 
-  <div id="nicestamp" style="position:absolute;left:64px;top:748px;padding:16px 30px;border:3px solid #3FB950;border-radius:12px;color:#3FB950;font-weight:900;font-size:40px;letter-spacing:.08em;transform:rotate(-3deg);box-shadow:0 0 0 6px rgba(63,185,80,.08)">NICE · APPROVED<small style="display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;letter-spacing:.18em;text-align:center;margin-top:6px;color:rgba(63,185,80,.85)">RECEIPTS: [ PINECONE ]</small></div>
-
-  <div style="position:absolute;left:840px;top:468px;width:860px;background:#F5F2EA;border-radius:6px;padding:10px 10px 30px;box-shadow:0 16px 44px rgba(0,0,0,.5);transform:rotate(.6deg)" id="theatershot_wrap"><img id="theatershot" src="../../assets/captures-v5/crop-theater.png" alt="live border crossing" style="width:100%;display:block;border-radius:2px"/><div style="position:absolute;left:0;right:0;bottom:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:15px;color:rgba(0,0,0,.62)">live · your note crossing the border — sprites.app</div></div>
-  <div id="ledger">
-    <div class="lt">ledger events — every step is a row</div>
-    <div class="evrow" id="e1"><span class="t">agent.chat</span><span class="n">kind: note</span><span class="m">your words → intake</span></div>
-    <div class="evrow" id="e2"><span class="t badge-ok">scan.completed</span><span class="n">risk 0.0</span><span class="m">signature_valid ✓</span></div>
-    <div class="evrow" id="e3"><span class="t badge-ok">extraction.completed</span><span class="n">engine: llm</span><span class="m">proposals: 1 · model proposes</span></div>
-    <div class="evrow" id="e4"><span class="t badge-pend">candidate.created</span><span class="n">×1</span><span class="m">policy_state: pending</span></div>
-    <div class="evrow" id="e5"><span class="t badge-ok">candidate.approved</span><span class="n">mem_452fdd01…</span><span class="m">your stamp → memory</span></div>
+  <div id="tray">
+    <div class="hd">connectors on this Sprite — /health</div>
+    <div class="pills">
+      <span class="pill">Fly.io Sprite ✓</span>
+      <span class="pill">Deepgram ✓</span>
+      <span class="pill">Fireworks ✓</span>
+      <span class="pill">Pinecone ✓</span>
+      <span class="pill">WorkOS ✓</span>
+    </div>
+    <div class="note">keys stay in connectors · memory writes: 0 until your stamp</div>
   </div>
 </div>
 <script>
 (function(){
 var tl=gsap.timeline({paused:true});
-tl.fromTo("#colA",{autoAlpha:0,x:-30},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},0.3)
-  .fromTo("#colB",{autoAlpha:0,y:30},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},1.0)
-  .fromTo("#colC",{autoAlpha:0,x:30},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},1.7)
-  .fromTo("#ar1",{autoAlpha:0},{autoAlpha:1,duration:.5},2.4)
-  .fromTo("#ar2",{autoAlpha:0},{autoAlpha:1,duration:.5},2.7)
-  .fromTo("#c1",{autoAlpha:0,x:24},{autoAlpha:1,x:0,duration:.45},3.2)
-  .fromTo("#e1",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},7.6)
-  .fromTo("#e2",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},9.0)
-  .fromTo("#e3",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},10.4)
-  .fromTo("#e4",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},11.8)
-  .fromTo("#e5",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},13.2)
-  .fromTo("#nicestamp",{autoAlpha:0,scale:1.6,rotation:3},{autoAlpha:1,scale:1,rotation:-3,duration:.4,ease:"power3.out"},13.4);
-tl.fromTo("#theatershot_wrap",{autoAlpha:0,y:30,rotation:2},{autoAlpha:1,y:0,rotation:.6,duration:.6,ease:"power3.out"},9.2);
+tl.fromTo("#tray",{autoAlpha:0},{autoAlpha:1,duration:.6},0.4)
+  .fromTo("#note",{autoAlpha:0,y:30},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},0.3)
+  .fromTo("#proposal",{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.5,ease:"power3.out"},4.1)
+  .fromTo("#theaterwrap",{autoAlpha:0,y:30,rotation:2},{autoAlpha:1,y:0,rotation:.5,duration:.6,ease:"power3.out"},6.5)
+  .fromTo("#g1",{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},7.8)
+  .fromTo("#g2",{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},8.0)
+  .fromTo("#g3",{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},8.2)
+  .fromTo("#g4",{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.45,ease:"power3.out"},8.4)
+  .to("#g1",{borderColor:"rgba(63,185,80,.6)",boxShadow:"0 0 0 1px rgba(63,185,80,.18)",duration:.35},8.6)
+  .to("#g1 .gno",{color:"#3FB950",duration:.3},8.6)
+  .to("#g2",{borderColor:"rgba(63,185,80,.6)",boxShadow:"0 0 0 1px rgba(63,185,80,.18)",duration:.35},9.9)
+  .to("#g2 .gno",{color:"#3FB950",duration:.3},9.9)
+  .to("#g3",{borderColor:"rgba(63,185,80,.6)",boxShadow:"0 0 0 1px rgba(63,185,80,.18)",duration:.35},11.3)
+  .to("#g3 .gno",{color:"#3FB950",duration:.3},11.3)
+  .to("#g4",{borderColor:"#D29922",boxShadow:"0 0 0 1px rgba(210,153,34,.22)",duration:.35},15.1)
+  .to("#g4 .gno",{color:"#D29922",duration:.3},15.1)
+  .to("#g4",{borderColor:"rgba(63,185,80,.6)",boxShadow:"0 0 0 1px rgba(63,185,80,.18)",duration:.35},16.8)
+  .to("#g4 .gno",{color:"#3FB950",duration:.3},16.8)
+  .fromTo("#nicestamp",{opacity:0,scale:1.6,rotation:4},{opacity:1,scale:1,rotation:-4,duration:.4,ease:"power3.out"},16.8)
+  .fromTo("#commit",{autoAlpha:0,y:26},{autoAlpha:1,y:0,duration:.55,ease:"power3.out"},17.1);
 window.__timelines=window.__timelines||{};window.__timelines["03-pipeline"]=tl;tl.seek(0);
 })();
 </script>

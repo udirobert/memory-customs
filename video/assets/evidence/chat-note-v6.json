@@ -1,0 +1,33 @@
+{
+  "reply": "Scanned clean (safe, signed). I drafted 1 memory candidate(s) \u2014 nothing is remembered until approved in the queue.",
+  "kind": "note",
+  "intake": {
+    "input_id": "inp_1fe0b9aa58584163",
+    "status": "processed",
+    "scan": {
+      "risk_score": 0.0,
+      "risk_level": "safe",
+      "quarantined": false,
+      "flagged_techniques": [],
+      "signature": "b1ef1cc360d93c747e84d726b0da04261e6cc9af1b2e06d2411b9f95140bda1411fc28f64beb575e9fff183f1b850c0d747a1ffd83734563b69aec08cd292f08",
+      "key_id": "3383cee92fdbdf2f",
+      "scanned_at": 1798542928,
+      "signature_valid": true,
+      "human_summary": "Elcaro scanned this document and found no hidden instructions (risk 0.00 \u2014 safe)."
+    },
+    "candidates": [
+      {
+        "candidate_id": "cand_742dc2c87c2845a6",
+        "claim": "The user promised their mother they would call her on Christmas Day.",
+        "kind": "commitment",
+        "evidence_span": "I promised Mum I'd call her on Christmas Day",
+        "confidence": 0.95,
+        "sensitivity": "medium",
+        "policy_state": "pending",
+        "reject_reasons": [],
+        "created_at": "2026-12-29T11:15:30+00:00"
+      }
+    ]
+  },
+  "memories": []
+}

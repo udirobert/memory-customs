@@ -1,0 +1,33 @@
+{
+  "reply": "Scanned clean (safe, signed). I drafted 1 memory candidate(s) \u2014 nothing is remembered until approved in the queue.",
+  "kind": "note",
+  "intake": {
+    "input_id": "inp_ad55aee6ba474ece",
+    "status": "processed",
+    "scan": {
+      "risk_score": 0.0,
+      "risk_level": "safe",
+      "quarantined": false,
+      "flagged_techniques": [],
+      "signature": "32700324d84b213557366753cc979039daf9ba69626aebe3ba9546d42ba31365b40241b9556d8a9de55a96fd6330c4b405ebce96e0a9b05cbf4767bd8ca3120a",
+      "key_id": "3383cee92fdbdf2f",
+      "scanned_at": 1798542931,
+      "signature_valid": true,
+      "human_summary": "Elcaro scanned this document and found no hidden instructions (risk 0.00 \u2014 safe)."
+    },
+    "candidates": [
+      {
+        "candidate_id": "cand_83c46033ff4b4eef",
+        "claim": "The user prefers an aisle seat on flights.",
+        "kind": "preference",
+        "evidence_span": "I prefer an aisle seat on flights",
+        "confidence": 0.95,
+        "sensitivity": "low",
+        "policy_state": "pending",
+        "reject_reasons": [],
+        "created_at": "2026-12-29T11:15:32+00:00"
+      }
+    ]
+  },
+  "memories": []
+}

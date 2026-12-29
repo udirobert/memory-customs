@@ -1,0 +1,33 @@
+{
+  "namespace": "visitor-4b97ae23ba2aab35",
+  "total": 2,
+  "groups": [
+    {
+      "kind": "commitment",
+      "title": "Things you've committed to",
+      "items": [
+        {
+          "claim": "The user promised their mother they would call her on Christmas Day.",
+          "kind": "commitment",
+          "evidence_span": "I promised Mum I'd call her on Christmas Day",
+          "approved_at": "2026-12-29T11:15:33+00:00",
+          "memory_id": "mem_b12103238de14299"
+        }
+      ]
+    },
+    {
+      "kind": "preference",
+      "title": "How you like things",
+      "items": [
+        {
+          "claim": "The user prefers an aisle seat on flights.",
+          "kind": "preference",
+          "evidence_span": "I prefer an aisle seat on flights",
+          "approved_at": "2026-12-29T11:15:34+00:00",
+          "memory_id": "mem_701cb218728d4098"
+        }
+      ]
+    }
+  ],
+  "note": "Everything here crossed the border: signed scan, exact evidence, deterministic policy, your approval. Correct it by telling me an update \u2014 contradictions come back to you, never silently overwritten."
+}
