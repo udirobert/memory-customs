@@ -75,6 +75,22 @@
   `GET /memory` listings are scoped to the caller's visitor namespace or
   `demo`, while non-public namespaces require owner auth.
 
+## Memory Passport + scoped agent access (2026-12-29)
+
+- New SQLite tables (`agent_grants`, `passports`) are created by `Store` schema
+  on startup; existing ledger data is untouched.
+- Ed25519 issuer key is generated once at `/home/sprite/data/passport_ed25519.pem`
+  (mode 0600, persistent disk beside the ledger). Public key: `GET /passport/pubkey`.
+- Owner-only: `POST/GET /agent/grants`, `POST /agent/grants/{id}/revoke`,
+  `GET /agent/access-log`, `POST /passport`, `GET /passports`,
+  `POST /passports/{id}/revoke`, `GET /events`. Agent keys are hashed at rest
+  and scoped (`recall`, `propose`, `verify`, `forget`).
+- Agent surfaces: REST `/agent/recall`, `/agent/propose`, `/agent/verify/{id}`,
+  `/agent/forget/{id}` (Bearer `mc_agent_...`) and MCP at `POST /mcp`, plus the
+  stdio bridge `scripts/mcp_server.py` (client setup in `docs/MCP.md`).
+- Public passport verification: `GET /passport/{id}` (JSON or HTML), fail-closed
+  for revoked, expired, stale, or tampered passports.
+
 ## Connector notes
 
 - All third-party calls must go through `https://api.sprites.dev/v1/gateway/<provider>`

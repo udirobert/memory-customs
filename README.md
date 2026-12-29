@@ -53,9 +53,14 @@ overwrite; recall always shows provenance; anonymous users write only to the
 `POST /intake/audio` · `GET /memory/pending` ·
 `POST /memory/candidates/{id}/approve` · `POST /memory/candidates/{id}/reject` ·
 `POST /memory/query` · `GET /memory` · `GET /receipt/{memory_id}` ·
-`GET /events` · `POST /agent/chat` · `POST /demo/attack` ·
+`GET /events` (owner) · `POST /agent/chat` · `POST /demo/attack` ·
 `POST /demo/attack-matrix` · `POST /demo/bounty` · `GET /demo/scoreboard` ·
-`POST /automation/digest`
+`POST /automation/digest` · `POST /agent/grants` · `GET /agent/grants` ·
+`POST /agent/grants/{id}/revoke` · `GET /agent/access-log` ·
+`POST /agent/recall` · `POST /agent/propose` · `GET /agent/verify/{id}` ·
+`POST /agent/forget/{id}` · `POST /mcp` · `POST /passport` ·
+`GET /passports` · `POST /passports/{id}/revoke` · `GET /passport/{id}` ·
+`GET /passport/pubkey` · `POST /passport/verify`
 
 ### The personal agent
 
@@ -66,6 +71,33 @@ note. Questions are answered only from owner-approved memory, with
 provenance. Notes enter the governed intake pipeline and can only become
 memory through scan → extraction → policy → owner approval. The agent
 obeys the same rule it enforces: **code decides, models propose.**
+
+### Memory Passport — scoped agent access & verifiable exports
+
+Another agent can use your memory without owning it. In the control room
+(**Agent access — memory passports**) the owner issues a scoped bearer key
+for one agent (`recall`, `propose`, `verify`, `forget`; expiring; revocable).
+Only the token hash is stored; the raw key is shown once. Every agent action
+writes a hash-chained read receipt visible in the owner's access log, and
+`GET /events` is owner-only.
+
+Agent-facing surfaces:
+
+- REST: `POST /agent/recall` · `POST /agent/propose` · `GET /agent/verify/{id}` ·
+  `POST /agent/forget/{id}` with `Authorization: Bearer mc_agent_…`.
+- MCP: `POST /mcp` (JSON-RPC 2.0 tools `recall_memory`, `propose_memory`,
+  `verify_receipt`, `request_forget`) plus the stdio bridge
+  `scripts/mcp_server.py` for Claude Desktop/Cursor — setup in [docs/MCP.md](docs/MCP.md).
+  Proposals still wait for the owner's stamp; forget requests only queue.
+
+`POST /passport` exports a point-in-time snapshot of owner-approved memories
+as a signed `mc-passport/1` bundle (claims, evidence, receipt hashes, Ed25519
+signature, issuer public key). Anyone can verify the signature offline with
+`GET /passport/pubkey` (or `POST /passport/verify`) and check revocation/live
+claim status at `GET /passport/{id}` (JSON or HTML). Revoked, expired, stale
+(forgotten/superseded claim), or tampered passports withhold all claims. The
+issuer key lives on the persistent Sprite disk beside the ledger and never
+leaves the server.
 
 ### Defense in depth — the attack matrix
 

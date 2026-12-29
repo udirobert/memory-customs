@@ -850,6 +850,101 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
     {% endif %}
   </section>
 
+  {% if is_owner %}
+  <section id="agent-access" style="margin-top:44px">
+    <h2>Agent access — memory passports <span class="count">({{ agent_grants|length }})</span></h2>
+    <p class="wall-sub">Give another agent a scoped, revocable key (MCP or HTTP). Every read records a hash-chained read receipt; proposals still wait for your stamp. Export a signed passport to share a point-in-time memory bundle that anyone can verify and you can revoke.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:14px">
+      <div class="card" style="max-width:640px;margin:0;text-align:left;transform:none">
+        <div class="claim" style="font-size:18px">Issue an agent key</div>
+        <div style="display:grid;gap:8px;margin-top:10px" class="mono">
+          <label>agent name <input id="grantName" placeholder="e.g. Claude Desktop" style="width:100%;padding:6px;margin-top:3px"></label>
+          <label>purpose <input id="grantPurpose" value="personal assistant access" style="width:100%;padding:6px;margin-top:3px"></label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <label>namespace <input id="grantNamespace" value="owner" style="width:100px;padding:5px;margin-top:3px"></label>
+            <label>expires (days) <input id="grantDays" type="number" value="30" min="1" max="365" style="width:80px;padding:5px;margin-top:3px"></label>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px">
+            <label><input type="checkbox" id="scopeRecall" checked> recall</label>
+            <label><input type="checkbox" id="scopePropose" checked> propose</label>
+            <label><input type="checkbox" id="scopeVerify" checked> verify</label>
+            <label><input type="checkbox" id="scopeForget"> forget request</label>
+          </div>
+          <button class="bigbtn gold" onclick="issueAgentGrant()">issue scoped key</button>
+        </div>
+        <div id="grantResult" style="margin-top:10px;font-size:12px;overflow-wrap:anywhere"></div>
+      </div>
+      <div class="card" style="max-width:640px;margin:0;text-align:left;transform:none">
+        <div class="claim" style="font-size:18px">Export a signed passport</div>
+        <div style="display:grid;gap:8px;margin-top:10px" class="mono">
+          <label>purpose <input id="passportPurpose" value="personal assistant memory access" style="width:100%;padding:6px;margin-top:3px"></label>
+          <label>expires (days) <input id="passportDays" type="number" value="7" min="1" max="90" style="width:80px;padding:5px;margin-top:3px"></label>
+          <button class="bigbtn gold" onclick="exportPassport()">sign passport</button>
+        </div>
+        <div id="passportResult" style="margin-top:10px;font-size:12px;overflow-wrap:anywhere"></div>
+      </div>
+    </div>
+
+    {% if agent_grants %}
+    <div style="margin-top:18px;display:grid;gap:10px">
+      {% for g in agent_grants %}
+      <div class="card" style="max-width:760px;margin:0;text-align:left;transform:none">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><b>{{ g.name }}</b> <span class="mono" style="font-size:11px;color:#6d5f45">{{ g.token_prefix }} · {{ g.namespace }} · {{ g.purpose }}</span></div>
+          <span class="badge {% if g.status == 'active' %}b-approved{% else %}b-dangerous{% endif %}">{{ g.status }}</span>
+        </div>
+        <div class="meta mono" style="font-size:11px;margin-top:6px">scopes: {{ g.scopes|join(', ') }} · expires {{ g.expires_at[:10] if g.expires_at else '—' }} · last used {{ g.last_used_at[:16].replace('T',' ') if g.last_used_at else 'never' }}</div>
+        {% if g.status == 'active' %}<div class="card-foot"><button class="ghost" onclick="revokeGrant('{{ g.grant_id }}')">Revoke key</button></div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if passports %}
+    <div style="margin-top:18px;display:grid;gap:10px">
+      {% for pp in passports %}
+      <div class="card" style="max-width:760px;margin:0;text-align:left;transform:none">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><b class="mono">{{ pp.passport_id }}</b> <span class="mono" style="font-size:11px;color:#6d5f45">{{ pp.namespace }} · {{ pp.purpose }} · {{ pp.claims_count }} claim(s)</span></div>
+          <span class="badge {% if pp.status == 'active' %}b-approved{% else %}b-dangerous{% endif %}">{{ pp.status }}</span>
+        </div>
+        <div class="meta mono" style="font-size:11px;margin-top:6px">issued {{ pp.created_at[:16].replace('T',' ') }} · expires {{ pp.expires_at[:10] }}</div>
+        <div class="card-foot">
+          <a href="{{ pp.verify_path }}" class="ghost" style="padding:4px 10px">verify page</a>
+          {% if pp.status == 'active' %}<button class="ghost" onclick="revokePassport('{{ pp.passport_id }}')">Revoke passport</button>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <details class="strip" style="margin-top:18px" open>
+      <summary>
+        <span class="s-icon">🔑</span>
+        <span class="s-title">Agent access log — read receipts</span>
+        <span class="s-sub">{{ agent_access|length }} recent agent action(s), hash-chained in the ledger</span>
+        <span class="chev">▶</span>
+      </summary>
+      <div class="body">
+        {% if agent_access %}
+        <table class="ledger">
+          {% for e in agent_access %}
+          <tr>
+            <td>{{ e.ts[5:19] }}</td>
+            <td><span class="badge b-auth">{{ e.type }}</span></td>
+            <td>{{ e.payload.agent }}</td>
+            <td class="entity">{{ e.payload.namespace }}</td>
+            <td>{% if e.payload.question %}“{{ e.payload.question[:90] }}”{% elif e.payload.memory_id %}{{ e.payload.memory_id }}{% else %}{{ e.payload.status or e.payload.input_id or '—' }}{% endif %}</td>
+            <td class="mono" style="font-size:10px">{{ e.hash[:12] }}…</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% else %}<p class="wall-sub">No agent actions yet. Issue a key above and connect an MCP client or call <span class="mono">POST /agent/recall</span>.</p>{% endif %}
+      </div>
+    </details>
+  </section>
+  {% endif %}
+
   <div class="actions">
     <div class="acard">
       <h3>⚔ Attack it yourself</h3>
@@ -1689,6 +1784,67 @@ async function runDigest(){
   const j = await r.json();
   if(j.digest){ res.innerHTML = renderBrief(j.digest); res.scrollIntoView({behavior:'smooth', block:'center'}); }
   else res.textContent = JSON.stringify(j).slice(0,400);
+}
+async function issueAgentGrant(){
+  const box = document.getElementById('grantResult');
+  const scopes = [];
+  if(document.getElementById('scopeRecall')?.checked) scopes.push('recall');
+  if(document.getElementById('scopePropose')?.checked) scopes.push('propose');
+  if(document.getElementById('scopeVerify')?.checked) scopes.push('verify');
+  if(document.getElementById('scopeForget')?.checked) scopes.push('forget');
+  const payload = {
+    name: document.getElementById('grantName')?.value || '',
+    purpose: document.getElementById('grantPurpose')?.value || '',
+    namespace: document.getElementById('grantNamespace')?.value || 'owner',
+    scopes,
+    expires_in_days: Number(document.getElementById('grantDays')?.value || 30),
+  };
+  const r = await fetch('/agent/grants', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ box.textContent = j.detail || `error ${r.status}`; return; }
+  box.innerHTML = `<div class="hint" style="text-align:left"><b>Key for ${escapeHtml(j.grant.name)} — copy it now:</b><br>` +
+    `<code style="display:block;padding:8px;margin:6px 0;background:#efe5d1;color:#241e12;border-radius:6px;user-select:all">${escapeHtml(j.token)}</code>` +
+    `<span>${escapeHtml(j.token_note)}</span><br><a href="#" onclick="location.reload();return false">refresh grant list</a></div>`;
+  if(navigator.clipboard){ navigator.clipboard.writeText(j.token).catch(()=>{}); }
+  thud(64);
+}
+async function revokeGrant(id){
+  if(!confirm('Revoke this agent key immediately?')) return;
+  const r = await fetch(`/agent/grants/${encodeURIComponent(id)}/revoke`, {method:'POST'});
+  if(r.ok) location.reload(); else alert(`revoke failed: ${r.status}`);
+}
+let lastPassport = null;
+async function exportPassport(){
+  const box = document.getElementById('passportResult');
+  box.textContent = 'signing passport…';
+  const r = await fetch('/passport', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+    purpose: document.getElementById('passportPurpose')?.value || 'personal assistant memory access',
+    expires_in_days: Number(document.getElementById('passportDays')?.value || 7),
+  })});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ box.textContent = j.detail || `error ${r.status}`; return; }
+  lastPassport = j;
+  box.innerHTML = `<div class="hint" style="text-align:left"><b>Signed passport ${escapeHtml(j.passport_id)}</b><br>` +
+    `<span>${j.claims?.length || 0} claim(s) · ${escapeHtml(j.issuer?.key_id || '')} · expires ${escapeHtml((j.expires_at || '').slice(0,10))}</span><br>` +
+    `<a href="/passport/${encodeURIComponent(j.passport_id)}" target="_blank" rel="noopener">open verify page</a> · ` +
+    `<button class="ghost" onclick="downloadPassport()">download JSON</button><br>` +
+    `<a href="#" onclick="location.reload();return false">refresh passport list</a></div>`;
+  thud(64);
+}
+function downloadPassport(){
+  if(!lastPassport) return;
+  const blob = new Blob([JSON.stringify(lastPassport, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `memory-passport-${String(lastPassport.passport_id || 'passport')}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+async function revokePassport(id){
+  if(!confirm('Revoke this passport immediately? Existing links will stop showing claims.')) return;
+  const r = await fetch(`/passports/${encodeURIComponent(id)}/revoke`, {method:'POST'});
+  if(r.ok) location.reload(); else alert(`revoke failed: ${r.status}`);
 }
 if(window.matchMedia && window.matchMedia('(pointer:fine)').matches && window.innerWidth >= 640){ document.getElementById('chatmsg')?.focus(); }
 </script>

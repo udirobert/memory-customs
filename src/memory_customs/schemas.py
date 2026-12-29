@@ -147,3 +147,31 @@ class EventOut(BaseModel):
     type: str
     entity_id: str
     payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class AgentGrantRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    purpose: str = Field(default="personal assistant access", max_length=200)
+    namespace: str | None = None
+    scopes: list[str] = Field(default_factory=lambda: ["recall", "propose"])
+    expires_in_days: int = Field(default=30, ge=1, le=365)
+
+
+class AgentRecallRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=2_000)
+    limit: int = Field(default=5, ge=1, le=10)
+
+
+class AgentProposeRequest(BaseModel):
+    content: str = Field(..., min_length=1, max_length=8_000)
+    source_label: str = Field(default="agent", max_length=80)
+
+
+class PassportRequest(BaseModel):
+    namespace: str | None = None
+    purpose: str = Field(default="personal assistant memory access", max_length=200)
+    expires_in_days: int = Field(default=7, ge=1, le=90)
+
+
+class PassportVerifyRequest(BaseModel):
+    bundle: dict[str, Any]

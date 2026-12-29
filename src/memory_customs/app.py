@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import secrets
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request, UploadFile
@@ -19,11 +21,13 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.templating import Jinja2Templates
 
 from . import (
+    agent_access,
     agent_chat,
     automation,
     deepgram,
     fireworks,
     memory_query,
+    passport,
     pinecone_index,
     policy,
     receipts,
@@ -33,6 +37,9 @@ from .config import Settings
 from .extraction import HeuristicExtractor, LLMExtractor
 from .scanner import ElcaroScanner, Scanner, ScanVerdict
 from .schemas import (
+    AgentGrantRequest,
+    AgentProposeRequest,
+    AgentRecallRequest,
     BountyRequest,
     CandidateOut,
     ChatRequest,
@@ -40,6 +47,8 @@ from .schemas import (
     EventOut,
     IntakeResponse,
     MemoryOut,
+    PassportRequest,
+    PassportVerifyRequest,
     QueryRequest,
     QueryResponse,
     ScanVerdictOut,
@@ -159,6 +168,40 @@ def create_app(
             "email": email if email and email.lower() in settings.owner_emails else None,
             "workos_enabled": settings.workos_enabled,
         }
+
+    def grant_list() -> list[dict]:
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        out = []
+        for grant in store.list_agent_grants():
+            if grant.get("revoked_at"):
+                status = "revoked"
+            elif grant.get("expires_at") and grant["expires_at"] <= now:
+                status = "expired"
+            else:
+                status = "active"
+            out.append({**grant, "status": status})
+        return out
+
+    def agent_grant_for(request: Request, scope: str | None = None) -> dict:
+        auth = request.headers.get("authorization", "")
+        token = ""
+        if auth.lower().startswith("bearer "):
+            token = auth[7:].strip()
+        elif request.headers.get("x-agent-token"):
+            token = request.headers["x-agent-token"].strip()
+        if not token:
+            raise HTTPException(401, "agent token required")
+        grant = store.get_agent_grant_by_token(token)
+        if not grant:
+            raise HTTPException(401, "invalid agent token")
+        if grant.get("revoked_at"):
+            raise HTTPException(401, "agent grant revoked")
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        if grant.get("expires_at") and grant["expires_at"] <= now:
+            raise HTTPException(401, "agent grant expired")
+        if scope and scope not in grant["scopes"]:
+            raise HTTPException(403, f"agent grant lacks '{scope}' scope")
+        return grant
 
     VISITOR_COOKIE = "mc_visitor"
 
@@ -345,6 +388,143 @@ def create_app(
             candidates=out_candidates,
         )
 
+    # ── scoped agent actions + MCP tools ─────────────────────────────────
+
+    def _agent_memory_item(memory: dict, hit=None) -> dict:
+        proof = receipts.proof_for_memory(store, memory)
+        item = {
+            **MemoryOut(**memory).model_dump(),
+            "receipt_hash": proof["receipt_hash"],
+            "verify_path": f"/receipt/{memory['memory_id']}",
+            "verify_url": f"{settings.public_url}/receipt/{memory['memory_id']}",
+        }
+        if hit is not None:
+            item["score"] = round(float(hit.score), 4)
+            item["matched_terms"] = hit.matched_terms
+            item["semantic"] = hit.semantic
+        return item
+
+    def _agent_recall(grant: dict, question: str, limit: int) -> dict:
+        hits = memory_query.recall(store, question, grant["namespace"], limit=limit)
+        items = [_agent_memory_item(h.memory, h) for h in hits]
+        read_receipt = store.record_agent_access(
+            grant,
+            "recall",
+            {
+                "question": question[:240],
+                "memory_ids": [it["memory_id"] for it in items],
+                "receipt_hashes": [it["receipt_hash"] for it in items],
+                "count": len(items),
+            },
+        )
+        return {
+            "agent": grant["name"],
+            "namespace": grant["namespace"],
+            "purpose": grant["purpose"],
+            "answer": memory_query.format_answer(hits),
+            "memories": items,
+            "read_receipt": read_receipt,
+        }
+
+    def _agent_propose(grant: dict, content: str, source_label: str) -> dict:
+        label = f"agent:{source_label.strip() or grant['name']}"[:120]
+        resp = ingest_text(
+            content,
+            kind="text",
+            namespace=grant["namespace"],
+            author_type="third_party",
+            source_label=label,
+        )
+        candidate_ids = [c.candidate_id for c in resp.candidates]
+        read_receipt = store.record_agent_access(
+            grant,
+            "propose",
+            {
+                "input_id": resp.input_id,
+                "status": resp.status,
+                "quarantined": bool(resp.scan.quarantined),
+                "scan_risk": resp.scan.risk_score,
+                "candidates_drafted": len(resp.candidates),
+                "candidate_ids": candidate_ids,
+            },
+        )
+        return {
+            **resp.model_dump(),
+            "note": "Proposals are not memory; the owner must approve them in the control room.",
+            "read_receipt": read_receipt,
+        }
+
+    def _agent_verify(grant: dict, memory_id: str) -> dict:
+        memory = store.get_memory(memory_id)
+        if not memory or memory["namespace"] != grant["namespace"]:
+            store.record_agent_access(
+                grant, "verify", {"memory_id": memory_id, "status": "not_found"}
+            )
+            raise HTTPException(404, "memory not found in grant namespace")
+        data = receipts.verify(store, memory_id, settings.public_url)
+        read_receipt = store.record_agent_access(
+            grant,
+            "verify",
+            {
+                "memory_id": memory_id,
+                "verified": data["verified"],
+                "active": data["active"],
+                "status": data["status"],
+            },
+        )
+        return {**data, "read_receipt": read_receipt}
+
+    def _agent_forget(grant: dict, memory_id: str) -> dict:
+        memory = store.get_memory(memory_id)
+        if not memory or memory["namespace"] != grant["namespace"]:
+            store.record_agent_access(
+                grant, "forget_request", {"memory_id": memory_id, "status": "not_found"}
+            )
+            raise HTTPException(404, "memory not found in grant namespace")
+        status = "already_inactive" if memory.get("superseded_by") else "requested"
+        read_receipt = store.record_agent_access(
+            grant,
+            "forget_request",
+            {"memory_id": memory_id, "status": status},
+        )
+        return {
+            "memory_id": memory_id,
+            "status": status,
+            "note": "Owner confirmation is required in the control room; nothing was deleted.",
+            "read_receipt": read_receipt,
+        }
+
+    def _mcp_tool_call(grant: dict, name: str, args: dict) -> dict:
+        scope = agent_access.TOOL_SCOPES.get(name)
+        if not scope:
+            raise HTTPException(400, f"unknown tool: {name}")
+        if scope not in grant["scopes"]:
+            raise HTTPException(403, f"agent grant lacks '{scope}' scope")
+        if name == "recall_memory":
+            question = str(args.get("question") or "").strip()
+            if not question:
+                raise HTTPException(422, "question is required")
+            try:
+                limit = max(1, min(int(args.get("limit", 5)), 10))
+            except (TypeError, ValueError):
+                limit = 5
+            return _agent_recall(grant, question[:2000], limit)
+        if name == "propose_memory":
+            content = str(args.get("content") or "").strip()
+            if not content:
+                raise HTTPException(422, "content is required")
+            if len(content) > 8000:
+                raise HTTPException(422, "content too long")
+            return _agent_propose(grant, content, "mcp")
+        memory_id = str(args.get("memory_id") or "").strip()
+        if not memory_id:
+            raise HTTPException(422, "memory_id is required")
+        if name == "verify_receipt":
+            return _agent_verify(grant, memory_id)
+        if name == "request_forget":
+            return _agent_forget(grant, memory_id)
+        raise HTTPException(400, f"unknown tool: {name}")
+
     # ── routes ────────────────────────────────────────────────────────────
 
     @app.get("/health")
@@ -380,8 +560,10 @@ def create_app(
         return FileResponse(target)
 
     @app.get("/", response_class=HTMLResponse)
-    def control_room(request: Request):
-        authorized = owner_authorized(request, None)
+    def control_room(
+        request: Request, x_owner_token: str | None = Header(default=None)
+    ):
+        authorized = owner_authorized(request, x_owner_token)
         # First visit: issue a per-visitor namespace so the judge's agent
         # starts empty and remembers *their* life, not the shared demo's.
         issued_visitor = None
@@ -420,7 +602,11 @@ def create_app(
                 if c["policy_state"] == "contradiction_review"
                 else []
             )
-        events = store.recent_events(50)
+        events = (
+            store.recent_events(50)
+            if authorized
+            else store.recent_events(50, public_only=True)
+        )
         resp = TEMPLATES.TemplateResponse(
             request,
             "control_room.html",
@@ -432,6 +618,10 @@ def create_app(
                 "profile": memory_query.profile_groups(store, namespace),
                 "profile_total": len(memories),
                 "is_visitor": bool(namespace and namespace.startswith("visitor-")),
+                "is_owner": authorized,
+                "agent_grants": grant_list() if authorized else [],
+                "passports": passport.list_passports(store) if authorized else [],
+                "agent_access": store.agent_access_log(20) if authorized else [],
                 "scoreboard": store.attack_scoreboard(),
                 "naughty_wall": store.quarantined_wall(8),
                 **_owner_context(request),
@@ -718,6 +908,147 @@ def create_app(
             ),
         }
 
+    # ── owner-managed agent grants (Memory Passport access) ──────────────
+
+    @app.post("/agent/grants")
+    def create_agent_grant(
+        body: AgentGrantRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        try:
+            scopes = agent_access.normalize_scopes(body.scopes)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        name = body.name.strip()
+        purpose = body.purpose.strip() or "personal assistant access"
+        if not name:
+            raise HTTPException(422, "grant name is required")
+        grant, token = store.create_agent_grant(
+            name=name,
+            namespace=body.namespace or settings.owner_namespace,
+            purpose=purpose,
+            scopes=scopes,
+            expires_in_days=body.expires_in_days,
+        )
+        return {
+            "grant": {**grant, "status": "active"},
+            "token": token,
+            "token_note": (
+                "Shown once. Store it in the agent's secret config; it cannot be recovered."
+            ),
+        }
+
+    @app.get("/agent/grants")
+    def get_agent_grants(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        return {"grants": grant_list()}
+
+    @app.post("/agent/grants/{grant_id}/revoke")
+    def revoke_agent_grant(
+        grant_id: str,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        if not store.get_agent_grant(grant_id):
+            raise HTTPException(404, "agent grant not found")
+        return {"grant_id": grant_id, "revoked": store.revoke_agent_grant(grant_id)}
+
+    @app.get("/agent/access-log")
+    def get_agent_access_log(
+        request: Request,
+        limit: int = 50,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        return {"events": store.agent_access_log(max(1, min(limit, 200)))}
+
+    @app.post("/agent/recall")
+    def agent_recall_endpoint(body: AgentRecallRequest, request: Request):
+        grant = agent_grant_for(request, "recall")
+        return _agent_recall(grant, body.question, body.limit)
+
+    @app.post("/agent/propose")
+    def agent_propose_endpoint(body: AgentProposeRequest, request: Request):
+        grant = agent_grant_for(request, "propose")
+        return _agent_propose(grant, body.content, body.source_label)
+
+    @app.get("/agent/verify/{memory_id}")
+    def agent_verify_endpoint(memory_id: str, request: Request):
+        grant = agent_grant_for(request, "verify")
+        return _agent_verify(grant, memory_id)
+
+    @app.post("/agent/forget/{memory_id}")
+    def agent_forget_endpoint(memory_id: str, request: Request):
+        grant = agent_grant_for(request, "forget")
+        return _agent_forget(grant, memory_id)
+
+    @app.post("/mcp")
+    async def mcp_endpoint(request: Request):
+        """MCP Streamable HTTP JSON-RPC surface (JSON responses) exposing the
+        owner's approved memory as scoped tools. Auth uses a grant bearer token."""
+        grant = agent_grant_for(request, None)
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(400, "invalid JSON-RPC body") from exc
+        if not isinstance(body, dict):
+            raise HTTPException(400, "JSON-RPC body must be an object")
+        method = body.get("method")
+        req_id = body.get("id")
+        if req_id is None and isinstance(method, str) and method.startswith("notifications/"):
+            return JSONResponse({}, status_code=202)
+        if method == "initialize":
+            params = body.get("params") or {}
+            result = {
+                "protocolVersion": params.get("protocolVersion") or "2025-03-26",
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "memory-customs", "version": "0.1.0"},
+                "instructions": (
+                    "Memory Customs holds owner-approved personal memory. Use "
+                    "recall_memory before answering personal questions; use "
+                    "propose_memory for updates (owner approval required)."
+                ),
+            }
+        elif method == "ping":
+            result = {}
+        elif method == "tools/list":
+            result = {"tools": agent_access.MCP_TOOLS}
+        elif method == "tools/call":
+            params = body.get("params") or {}
+            try:
+                tool_result = _mcp_tool_call(
+                    grant, str(params.get("name") or ""), params.get("arguments") or {}
+                )
+            except HTTPException as exc:
+                code = -32602 if exc.status_code in {400, 422, 404} else -32001
+                return {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {"code": code, "message": str(exc.detail)},
+                }
+            result = {
+                "content": [{"type": "text", "text": json.dumps(tool_result, default=str)}],
+                "structuredContent": tool_result,
+                "isError": False,
+            }
+        else:
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32601, "message": f"method not found: {method}"},
+            }
+        return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
     @app.get("/memory", response_model=list[MemoryOut])
     def list_memories(
         request: Request,
@@ -764,8 +1095,102 @@ def create_app(
             )
         return JSONResponse(data, status_code=status_code)
 
+    @app.get("/passport/pubkey")
+    def passport_pubkey():
+        return passport.public_key_info(store)
+
+    @app.post("/passport/verify")
+    def verify_passport_bundle(body: PassportVerifyRequest):
+        """Check a passport bundle's Ed25519 signature + payload hash. Use
+        GET /passport/{id} for revocation, expiry, and live ledger status."""
+        bundle = body.bundle if isinstance(body.bundle, dict) else {}
+        current_public = passport.public_key_info(store)
+        issuer = bundle.get("issuer") or {}
+        trusted = (
+            current_public["public_key"]
+            if issuer.get("key_id") == current_public["key_id"]
+            and issuer.get("public_key") == current_public["public_key"]
+            else None
+        )
+        return {
+            "signature_valid": bool(trusted)
+            and passport.verify_bundle_signature(bundle, trusted),
+            "passport_id": bundle.get("passport_id"),
+            "payload_hash": bundle.get("payload_hash"),
+            "issuer": bundle.get("issuer"),
+            "note": (
+                "Signature and payload hash checked offline-style. Use the "
+                "passport verification URL for revocation and live claim status."
+            ),
+        }
+
+    @app.post("/passport")
+    def issue_passport(
+        body: PassportRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        bundle = passport.issue_passport(
+            store,
+            namespace=body.namespace or settings.owner_namespace,
+            purpose=body.purpose.strip() or "personal assistant memory access",
+            expires_in_days=body.expires_in_days,
+            public_url=settings.public_url,
+            created_by=_session_email(request) or "owner-token",
+        )
+        return bundle
+
+    @app.get("/passports")
+    def get_passports(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        return {"passports": passport.list_passports(store)}
+
+    @app.post("/passports/{passport_id}/revoke")
+    def revoke_passport(
+        passport_id: str,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        if not store.get_passport(passport_id):
+            raise HTTPException(404, "passport not found")
+        return {
+            "passport_id": passport_id,
+            "revoked": store.revoke_passport(passport_id),
+        }
+
+    @app.get("/passport/{passport_id}")
+    def verify_passport(passport_id: str, request: Request):
+        data = passport.verify_passport(store, passport_id, settings.public_url)
+        status_code = 404 if data["status"] == "not_found" else 200
+        accept = request.headers.get("accept", "")
+        wants_html = (
+            "text/html" in accept and request.query_params.get("format") != "json"
+        )
+        if wants_html:
+            return TEMPLATES.TemplateResponse(
+                request,
+                "passport_verify.html",
+                {"p": data, "status_code": status_code},
+                status_code=status_code,
+            )
+        return JSONResponse(data, status_code=status_code)
+
     @app.get("/events", response_model=list[EventOut])
-    def events(limit: int = 50):
+    def events(
+        request: Request,
+        limit: int = 50,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
         return [EventOut(**e) for e in store.recent_events(min(limit, 200))]
 
     @app.post("/demo/attack", response_model=IntakeResponse)

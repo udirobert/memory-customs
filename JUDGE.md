@@ -14,7 +14,7 @@ uv sync --extra dev
 ## 2. Run the test suite (zero network, fully offline)
 
 ```bash
-uv run pytest -q        # 74 tests: policy, ledger, namespaces, recall, auth, agent chat, receipts
+uv run pytest -q        # 81 tests: policy, ledger, namespaces, recall, auth, chat, receipts, passports, MCP
 uv run ruff check       # lint clean
 ```
 
@@ -39,6 +39,11 @@ uv run ruff check       # lint clean
   verify against the event chain and print the receipt hash; forgotten,
   superseded, expired, or unverifiable receipts withhold the claim. Tampering
   with a stored memory row or the ledger chain makes verification fail closed.
+- **Memory Passport & agent access** (owner view) — in **Agent access —
+  memory passports**, issue a scoped key, export a signed passport, and inspect
+  the read-receipt access log. Verify a passport at `/passport/{id}`; revoke it
+  and watch claims disappear. Agent calls: `POST /agent/recall` with
+  `Authorization: Bearer mc_agent_…`; MCP setup in [docs/MCP.md](docs/MCP.md).
 - **Agent chat panel** in the control room (or `POST /agent/chat`) — tell it
   something, then ask about it. Classification is deterministic, not a model
   call: notes go through the governed pipeline, questions answer only from

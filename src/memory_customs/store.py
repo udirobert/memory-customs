@@ -11,11 +11,11 @@ import hashlib
 import json
 import sqlite3
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import moderation
+from . import agent_access, moderation
 
 
 def _id(prefix: str) -> str:
@@ -99,6 +99,32 @@ CREATE TABLE IF NOT EXISTS sessions (
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS agent_grants (
+    grant_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    scopes TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    token_prefix TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT,
+    revoked_at TEXT,
+    last_used_at TEXT
+);
+CREATE TABLE IF NOT EXISTS passports (
+    passport_id TEXT PRIMARY KEY,
+    namespace TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    bundle TEXT NOT NULL,
+    bundle_hash TEXT NOT NULL,
+    key_id TEXT NOT NULL,
+    claims_count INTEGER NOT NULL DEFAULT 0
+);
 CREATE INDEX IF NOT EXISTS idx_candidates_state ON candidates(policy_state);
 CREATE INDEX IF NOT EXISTS idx_memories_ns ON memories(namespace, kind);
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
@@ -171,10 +197,19 @@ class Store:
         self._conn.commit()
         return eid
 
-    def recent_events(self, limit: int = 50) -> list[dict]:
-        rows = self._conn.execute(
-            "SELECT * FROM events ORDER BY rowid DESC LIMIT ?", (limit,)
-        ).fetchall()
+    def recent_events(self, limit: int = 50, public_only: bool = False) -> list[dict]:
+        if public_only:
+            rows = self._conn.execute(
+                "SELECT * FROM events WHERE type IN"
+                " ('input.quarantined','candidate.auto_rejected',"
+                "'candidate.rejected','scan.failed')"
+                " ORDER BY rowid DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT * FROM events ORDER BY rowid DESC LIMIT ?", (limit,)
+            ).fetchall()
         out = []
         for r in rows:
             d = dict(r)
@@ -691,6 +726,210 @@ class Store:
             (_hl.sha256(token.encode()).hexdigest(),),
         )
         self._conn.commit()
+
+    # ── scoped agent grants (Memory Passport access) ─────────────────────
+
+    @staticmethod
+    def _grant_dict(r: sqlite3.Row) -> dict:
+        d = dict(r)
+        d["scopes"] = json.loads(d.get("scopes") or "[]")
+        d.pop("token_hash", None)
+        return d
+
+    def create_agent_grant(
+        self,
+        *,
+        name: str,
+        namespace: str,
+        purpose: str,
+        scopes: list[str],
+        expires_in_days: int = 30,
+    ) -> tuple[dict, str]:
+        token, token_hash, token_prefix = agent_access.issue_token()
+        grant_id = _id("grant")
+        created = _now()
+        expiry = (
+            datetime.now(UTC) + timedelta(days=expires_in_days)
+        ).isoformat(timespec="seconds")
+        self._conn.execute(
+            "INSERT INTO agent_grants(grant_id, name, namespace, purpose, scopes,"
+            " token_hash, token_prefix, created_at, expires_at, revoked_at, last_used_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                grant_id,
+                name,
+                namespace,
+                purpose,
+                json.dumps(scopes),
+                token_hash,
+                token_prefix,
+                created,
+                expiry,
+                None,
+                None,
+            ),
+        )
+        self._conn.commit()
+        self.event(
+            "agent.grant.created",
+            grant_id,
+            {
+                "grant_id": grant_id,
+                "name": name,
+                "namespace": namespace,
+                "purpose": purpose,
+                "scopes": scopes,
+                "token_prefix": token_prefix,
+                "expires_at": expiry,
+            },
+        )
+        return self.get_agent_grant(grant_id) or {}, token
+
+    def get_agent_grant(self, grant_id: str) -> dict | None:
+        row = self._conn.execute(
+            "SELECT * FROM agent_grants WHERE grant_id=?", (grant_id,)
+        ).fetchone()
+        return self._grant_dict(row) if row else None
+
+    def get_agent_grant_by_token(self, token: str) -> dict | None:
+        row = self._conn.execute(
+            "SELECT * FROM agent_grants WHERE token_hash=?",
+            (agent_access.hash_token(token),),
+        ).fetchone()
+        return self._grant_dict(row) if row else None
+
+    def list_agent_grants(self, limit: int = 50) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT * FROM agent_grants ORDER BY created_at DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [self._grant_dict(r) for r in rows]
+
+    def revoke_agent_grant(self, grant_id: str) -> bool:
+        cur = self._conn.execute(
+            "UPDATE agent_grants SET revoked_at=? WHERE grant_id=? AND revoked_at IS NULL",
+            (_now(), grant_id),
+        )
+        self._conn.commit()
+        if cur.rowcount:
+            self.event("agent.grant.revoked", grant_id, {"grant_id": grant_id})
+            return True
+        return False
+
+    def touch_agent_grant(self, grant_id: str) -> None:
+        self._conn.execute(
+            "UPDATE agent_grants SET last_used_at=? WHERE grant_id=?",
+            (_now(), grant_id),
+        )
+        self._conn.commit()
+
+    def get_event(self, event_id: str) -> dict | None:
+        row = self._conn.execute(
+            "SELECT * FROM events WHERE event_id=?", (event_id,)
+        ).fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        d["payload"] = json.loads(d["payload"])
+        return d
+
+    def record_agent_access(self, grant: dict, action: str, payload: dict) -> dict:
+        eid = self.event(
+            f"agent.{action}",
+            grant["grant_id"],
+            {
+                "grant_id": grant["grant_id"],
+                "agent": grant["name"],
+                "purpose": grant["purpose"],
+                "namespace": grant["namespace"],
+                **payload,
+            },
+        )
+        self.touch_agent_grant(grant["grant_id"])
+        row = self.get_event(eid) or {}
+        return {
+            "receipt_id": eid,
+            "event_hash": row.get("hash", ""),
+            "ts": row.get("ts", _now()),
+            "action": action,
+            "agent": grant["name"],
+            "purpose": grant["purpose"],
+        }
+
+    def agent_access_log(self, limit: int = 50) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT * FROM events WHERE type IN"
+            " ('agent.recall','agent.propose','agent.verify','agent.forget_request')"
+            " ORDER BY rowid DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["payload"] = json.loads(d["payload"])
+            out.append(d)
+        return out
+
+    # ── signed Memory Passports ──────────────────────────────────────────
+
+    def create_passport(
+        self,
+        *,
+        passport_id: str,
+        namespace: str,
+        purpose: str,
+        created_by: str | None,
+        created_at: str,
+        expires_at: str,
+        bundle: dict,
+        bundle_hash: str,
+        key_id: str,
+        claims_count: int,
+    ) -> None:
+        self._conn.execute(
+            "INSERT INTO passports(passport_id, namespace, purpose, created_by,"
+            " created_at, expires_at, revoked_at, bundle, bundle_hash, key_id, claims_count)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                passport_id,
+                namespace,
+                purpose,
+                created_by,
+                created_at,
+                expires_at,
+                None,
+                json.dumps(bundle, sort_keys=True),
+                bundle_hash,
+                key_id,
+                claims_count,
+            ),
+        )
+        self._conn.commit()
+
+    def get_passport(self, passport_id: str) -> dict | None:
+        row = self._conn.execute(
+            "SELECT * FROM passports WHERE passport_id=?", (passport_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def list_passports(self, limit: int = 50) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT passport_id, namespace, purpose, created_by, created_at,"
+            " expires_at, revoked_at, bundle_hash, key_id, claims_count"
+            " FROM passports ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def revoke_passport(self, passport_id: str) -> bool:
+        cur = self._conn.execute(
+            "UPDATE passports SET revoked_at=? WHERE passport_id=? AND revoked_at IS NULL",
+            (_now(), passport_id),
+        )
+        self._conn.commit()
+        if cur.rowcount:
+            self.event("passport.revoked", passport_id, {"passport_id": passport_id})
+            return True
+        return False
 
     @staticmethod
     def _memory_dict(r: sqlite3.Row) -> dict:
