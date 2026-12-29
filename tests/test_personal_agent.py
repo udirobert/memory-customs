@@ -1,4 +1,4 @@
-"""Personal-agent strengthening (from PERSONAL_AGENT_RESEARCH.md):
+"""Personal-agent strengthening:
 agent-voice recall, 'what I know about you' profile, personal brief,
 welcome-back persistence. Claims stay verbatim; provenance stays attached."""
 

@@ -21,10 +21,12 @@ window. Functional implementation is intentionally deferred until the allowed
 Hack-mas build window. If Fly clarifies a different interpretation of the
 rules, this disclosure should be updated to match that clarification.
 
-The UNO TANK follow-on described in [UNO_TANK.md](UNO_TANK.md) is a separate
-post-Hack-mas client plan, not part of the Hack-mas implementation claim. If
-any of it is built during the Hack-mas window, that work should be disclosed
-separately and must not displace the core memory-runtime evidence.
+Internal planning and competitive-research documents from before and during
+the window are retained privately (not published in this repository) and are
+available to Fly/the judges on request. Nothing in them changes the claims
+above: Elcaro is prior art (disclosed), everything functional was built
+in-window (commit history), and no post-window follow-on plan is part of
+this submission's implementation claim.
 
 Recommended question to Fly before or at the start of the event:
 

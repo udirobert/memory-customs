@@ -1,4 +1,4 @@
-"""Request/response and ledger schemas (see docs/HACKMAS_PLAN.md data model)."""
+"""Request/response and ledger schemas."""
 
 from __future__ import annotations
 

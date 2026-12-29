@@ -47,3 +47,9 @@ video/social/renders/
 video/social/.hyperframes/
 video/social/assets/bgm/
 video/social/assets/sfx/
+
+# Internal strategy — competitive analysis, winner research, pre-window
+# planning. Retained locally (and in an out-of-repo backup), never published:
+# competitors gain nothing from our homework. Disclosure of the *existence*
+# and timing of pre-window planning lives in docs/PRIOR_ART.md.
+strategy/
