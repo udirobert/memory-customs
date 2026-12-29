@@ -621,20 +621,21 @@ def create_app(
             source_label="agent-chat",
         )
         if resp.status == "quarantined":
+            why = (resp.scan.human_summary or "it was quarantined").rstrip(". ")
             reply = (
-                f"I scanned that note first: {resp.scan.human_summary or 'it was quarantined'}"
+                f"I stopped that at the border before any model saw it: {why}."
                 " Nothing from it was remembered."
             )
         elif resp.candidates:
             reply = (
                 f"Scanned clean ({resp.scan.risk_level}, signed). I drafted "
                 f"{len(resp.candidates)} memory candidate(s) — nothing is remembered "
-                "until approved in the queue."
+                "until you stamp it in the queue."
             )
         else:
             reply = (
-                f"Scanned clean ({resp.scan.risk_level}, signed), but I found no "
-                "memory-worthy facts in that note."
+                f"Scanned clean ({resp.scan.risk_level}, signed), but I found nothing "
+                "I could quote as a memory in that note."
             )
         return ChatResponse(reply=reply, kind=kind, intake=resp)
 

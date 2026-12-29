@@ -79,6 +79,22 @@ header .spacer { flex:1; }
 
 .banner { background:#2a2111; border-bottom:1px solid #4a3a1a; color:var(--accent);
           padding:9px 28px; font-size:12.5px; letter-spacing:.02em; text-align:center; }
+.welcomeback { display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:10px; align-items:center;
+  text-align:left; max-width:820px; margin:16px auto 0; padding:10px 12px; background:#2a2111;
+  border:1px solid #4a3a1a; border-radius:14px; }
+.wb-chr { width:42px; height:50px; filter:drop-shadow(2px 2px 0 rgba(197,82,28,.45)); }
+.wb-body b { display:block; color:var(--accent); font-size:13px; font-weight:900; line-height:1.35; }
+.wb-body span { display:block; color:var(--dim); font-size:11.5px; margin-top:1px; }
+.wb-sticky { max-width:230px; padding:7px 10px 8px; background:#F5D90A; color:#221812; transform:rotate(1.5deg);
+  box-shadow:0 4px 12px rgba(0,0,0,.4); }
+.wb-sticky span { display:block; font-family:ui-monospace,Menlo,monospace; font-size:8px; letter-spacing:.12em;
+  text-transform:uppercase; opacity:.65; margin-bottom:2px; }
+.wb-sticky b { display:block; font-size:11.5px; line-height:1.35; font-weight:700; }
+@media (max-width:640px){
+  .welcomeback { grid-template-columns:32px minmax(0,1fr); gap:8px; padding:9px 10px; }
+  .wb-chr { width:30px; height:36px; }
+  .wb-sticky { grid-column:1 / -1; max-width:none; transform:rotate(.8deg); margin-top:2px; }
+}
 /* festive garland — the Nutcracker border post at Christmas, kept in the
    same gold/red/green ink palette as the stamps, not a sweater costume */
 .garland { height:14px; display:flex; align-items:center; justify-content:center; gap:14px;
@@ -160,10 +176,13 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
 .chatlog { min-height:120px; max-height:340px; overflow-y:auto; background:var(--surface);
            border:1px solid var(--line); border-radius:16px; padding:16px; text-align:left; }
 .chatlog .hint { color:var(--dim); font-size:13px; text-align:center; padding:26px 12px; }
-.bubble { max-width:85%; padding:10px 14px; border-radius:14px; margin-bottom:10px; font-size:14px;
-          animation:rise .25s ease; overflow-wrap:anywhere; }
 @keyframes rise { from { opacity:0; transform:translateY(6px); } }
-.bubble.user { background:#1f3451; margin-left:auto; border-bottom-right-radius:4px; }
+.msg { display:flex; align-items:flex-end; gap:7px; margin-bottom:10px; animation:rise .25s ease; }
+.msg.user { flex-direction:row-reverse; }
+.msg .avatar { width:24px; height:24px; flex:none; border-radius:50%; filter:drop-shadow(1px 1px 0 rgba(0,0,0,.35)); }
+.bubble { padding:10px 14px; border-radius:14px; font-size:14px; overflow-wrap:anywhere; max-width:100%; }
+.msg .bubble { max-width:calc(100% - 34px); }
+.bubble.user { background:#1f3451; border-bottom-right-radius:4px; }
 .bubble.agent { background:var(--surface2); border:1px solid var(--line); border-bottom-left-radius:4px; }
 .bubble .prov { display:block; margin-top:8px; font-size:11.5px; color:var(--dim);
                 font-family:ui-monospace,Menlo,monospace; white-space:pre-wrap; }
@@ -208,7 +227,10 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
 .t-gate.lit { opacity:1; }
 .t-gate .node { width:44px; height:44px; border-radius:12px; border:2px solid var(--line);
                 background:var(--bg); margin:0 auto; display:flex; align-items:center; justify-content:center;
-                font-size:19px; position:relative; z-index:2; transition:all .3s; }
+                font-size:19px; position:relative; z-index:2; transition:all .3s; padding:3px; }
+.t-gate .node svg { display:block; width:29px; height:34px; }
+.t-gate .node svg.node-badge { width:34px; height:34px; }
+.t-gate .node svg.node-scales { width:30px; height:30px; }
 .t-gate.lit .node { border-color:var(--accent); }
 .t-gate.pass .node { border-color:var(--ok); background:#0d2013; }
 .t-gate.fail .node { border-color:var(--danger); background:#2a0f0d; animation:shake .4s ease; }
@@ -341,7 +363,10 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
   .theater { padding:16px 10px 12px; border-radius:14px; }
   .t-track { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:0; }
   .t-line, .t-doc { display:none; }
-  .t-gate .node { width:38px; height:38px; font-size:17px; border-radius:10px; }
+  .t-gate .node { width:38px; height:38px; font-size:17px; border-radius:10px; padding:2px; }
+  .t-gate .node svg { width:25px; height:30px; }
+  .t-gate .node svg.node-badge { width:30px; height:30px; }
+  .t-gate .node svg.node-scales { width:26px; height:26px; }
   .t-gate .gname { font-size:9.5px; letter-spacing:.03em; margin-top:7px; }
   .t-gate .gresult { font-size:10px; padding:0 1px; line-height:1.35; min-height:30px; }
   .t-verdict { font-size:13px; }
@@ -405,11 +430,12 @@ section h2 .count { color:var(--accent); }
 .card .evidence { margin-top:8px; font-size:12px; color:#6d5f45; font-style:italic;
                   border-left:2px solid #c9b890; padding-left:10px; overflow-wrap:anywhere; }
 .card .mono { color:#8a7a58; }
-/* committed documents carry a faint permanent approval watermark */
-#committed .card::after { content:"MEMORY CUSTOMS · APPROVED"; position:absolute; right:-30px; bottom:16px;
-  transform:rotate(-14deg); font-weight:900; font-size:12px; letter-spacing:.14em;
-  color:rgba(46,125,60,.16); border:2px solid rgba(46,125,60,.16); border-radius:5px;
-  padding:2px 10px 1px; pointer-events:none; white-space:nowrap; }
+/* committed documents carry a visible owner seal, not just a watermark */
+.seal { display:inline-flex; align-items:center; gap:4px; margin-top:8px; padding:2px 7px 2px 4px;
+  border:1.5px solid #2e7d3c; border-radius:5px; color:#2e7d3c; background:rgba(46,125,60,.06);
+  font-family:ui-monospace,Menlo,monospace; font-size:9px; font-weight:700; letter-spacing:.04em;
+  text-transform:uppercase; transform:rotate(-1.5deg); white-space:nowrap; }
+.seal .you-mini { width:13px; height:13px; margin-right:0; vertical-align:0; filter:none; }
 /* pending paper is unstamped — slightly colder, waiting */
 #queue .card { background:linear-gradient(172deg, #ece7db, #dfd8c8); }
 .badge { border:1px solid var(--line); border-radius:999px; padding:1px 9px; font-size:10.5px;
@@ -446,7 +472,19 @@ button.solid:active { transform:translateY(1px); box-shadow:none; }
               font-size:22px; font-weight:900; letter-spacing:.08em; opacity:0; pointer-events:none;
               z-index:5; background:rgba(13,17,23,.85); white-space:nowrap; }
 .card-stamp.red { border-color:var(--danger); color:var(--danger); }
+.card-stamp.forget { border-color:#96650f; color:#96650f; font-size:15px; letter-spacing:.04em;
+  white-space:normal; width:max-content; max-width:calc(100% - 18px); padding:5px 10px; text-align:center; }
+.card-stamp small { display:block; font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  letter-spacing:.08em; margin-top:3px; font-weight:700; }
 .card-stamp.slam { animation:stampslam .4s cubic-bezier(.2,1.4,.4,1) forwards; }
+.forget-toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%, 14px); opacity:0; z-index:160;
+  display:flex; align-items:center; gap:8px; padding:10px 16px; background:var(--surface);
+  border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 34px rgba(0,0,0,.55);
+  transition:opacity .25s ease, transform .25s ease; max-width:calc(100vw - 28px); pointer-events:none; }
+.forget-toast.show { opacity:1; transform:translate(-50%, 0); }
+.forget-toast .you-mini { margin-right:0; width:22px; height:22px; }
+.forget-toast b { display:block; font-size:13px; color:var(--ink); font-weight:900; }
+.forget-toast span { display:block; font-family:ui-monospace,Menlo,monospace; font-size:10.5px; color:var(--dim); margin-top:1px; }
 .card.done { transition:opacity .6s, transform .6s; opacity:0; transform:scale(.96); }
 
 /* ── machinery (progressive disclosure) ───────────────── */
@@ -579,6 +617,27 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
     <rect x="38" y="42" width="22" height="12" rx="2" fill="#F5D90A" transform="rotate(-5 49 48)"/>
     <text x="43" y="51" font-family="'JetBrains Mono',ui-monospace,monospace" font-size="8.5" font-weight="700" fill="#221812" transform="rotate(-5 49 48)">you</text>
   </symbol>
+  <symbol id="chr-agent-badge" viewBox="0 0 64 64">
+    <clipPath id="agentbclip"><circle cx="32" cy="32" r="29"/></clipPath>
+    <circle cx="32" cy="32" r="31" fill="#1d1a16" stroke="#D4A24E" stroke-width="2"/>
+    <g clip-path="url(#agentbclip)">
+      <rect x="14" y="24" width="36" height="32" rx="9" fill="#F2E3C9"/>
+      <rect x="19" y="30" width="26" height="17" rx="5" fill="#221812"/>
+      <circle cx="27" cy="38.5" r="2.4" fill="#D4A24E"/><circle cx="37" cy="38.5" r="2.4" fill="#D4A24E"/>
+      <path d="M29 43 q3 2.5 6 0" stroke="#F2E3C9" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <rect x="24" y="51" width="16" height="12" rx="4" fill="#2E5A4B"/>
+      <line x1="32" y1="24" x2="32" y2="15" stroke="#221812" stroke-width="3"/>
+      <circle cx="32" cy="12" r="4.5" fill="#D4A24E"/>
+    </g>
+  </symbol>
+  <symbol id="chr-scales" viewBox="0 0 64 64">
+    <rect x="29" y="10" width="6" height="44" rx="3" fill="#D4A24E"/>
+    <rect x="14" y="16" width="36" height="5" rx="2.5" fill="#D4A24E"/>
+    <rect x="20" y="52" width="24" height="6" rx="3" fill="#D4A24E"/>
+    <path d="M14 21 L6 38 h16 z" fill="none" stroke="#D4A24E" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M50 21 L42 38 h16 z" fill="none" stroke="#D4A24E" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="14" cy="40" r="5" fill="#D4A24E"/><circle cx="50" cy="40" r="5" fill="#D4A24E"/>
+  </symbol>
   <symbol id="chr-guard" viewBox="0 0 200 260">
     <rect x="52" y="14" width="92" height="56" fill="#221812"/><rect x="52" y="54" width="92" height="12" fill="#D4A24E"/><rect x="40" y="68" width="116" height="10" rx="3" fill="#221812"/>
     <rect x="56" y="78" width="88" height="64" fill="#F2E3C9"/><circle cx="82" cy="102" r="5" fill="#221812"/><circle cx="118" cy="102" r="5" fill="#221812"/>
@@ -661,7 +720,11 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
       <div class="starr">→</div>
       <div class="st" id="st3"><span class="stn">3</span>stamp it yourself</div>
     </div>
-{% if is_visitor and memories %}<div class="banner" style="border-radius:999px;max-width:720px;margin:16px auto 0">👋 Welcome back — I still remember {{ memories|length }} thing{{ 's' if memories|length != 1 }} you approved. Nothing was forgotten while you were away.</div>{% endif %}
+{% if is_visitor and memories %}<div class="welcomeback">
+      <svg class="chr wb-chr" viewBox="0 0 220 260" aria-hidden="true"><use href="#chr-agent"/></svg>
+      <div class="wb-body"><b>👋 Welcome back — I still remember {{ memories|length }} thing{{ 's' if memories|length != 1 }} you approved.</b><span>Nothing was forgotten while you were away.</span></div>
+      <div class="wb-sticky"><span>your agent kept</span><b>“{{ memories[-1].claim|truncate(72, true, '…') }}”</b></div>
+    </div>{% endif %}
     <div class="pipe-strip">
       <span class="step"><b>scan</b> signed · ed25519</span><span class="arr">→</span>
       <span class="step"><b>extraction</b> model proposes</span><span class="arr">→</span>
@@ -730,22 +793,22 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
         <div class="t-line"></div>
         <div class="t-doc" id="tdoc">📄</div>
         <div class="t-gate" id="g-scan">
-          <div class="node">🛂</div>
+          <div class="node"><svg viewBox="0 0 200 260" aria-hidden="true"><use href="#chr-guard"/></svg></div>
           <div class="gname">scan</div>
           <div class="gresult" id="gr-scan">waiting…</div>
         </div>
         <div class="t-gate" id="g-extract">
-          <div class="node">✍️</div>
+          <div class="node"><svg viewBox="0 0 220 260" aria-hidden="true"><use href="#chr-agent"/></svg></div>
           <div class="gname">extraction</div>
           <div class="gresult" id="gr-extract"></div>
         </div>
         <div class="t-gate" id="g-policy">
-          <div class="node">⚖️</div>
+          <div class="node"><svg class="node-scales" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-scales"/></svg></div>
           <div class="gname">policy</div>
           <div class="gresult" id="gr-policy"></div>
         </div>
         <div class="t-gate" id="g-owner">
-          <div class="node">🫵</div>
+          <div class="node"><svg class="node-badge" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg></div>
           <div class="gname">you</div>
           <div class="gresult" id="gr-owner"></div>
         </div>
@@ -764,7 +827,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
       <div style="font-weight:900;font-size:13px;color:var(--accent);margin-bottom:8px">{{ g['title'] }}</div>
       <div class="queuegrid">
       {% for it in g['items'] %}
-        <div class="card"><div class="claim">{{ it.claim }}</div><div class="evidence">“{{ it.evidence_span }}”</div><div class="meta mono">approved {{ it.approved_at[:10] }}</div><div style="margin-top:8px"><button class="ghost" onclick="forgetMemory('{{ it.memory_id }}')"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Forget this</button></div></div>
+        <div class="card"><div class="claim">{{ it.claim }}</div><div class="evidence">“{{ it.evidence_span }}”</div><div class="meta mono">approved {{ it.approved_at[:10] }}</div><div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><button class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Forget this</button><span class="seal"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>approved by you · {{ it.approved_at[:10] }} · {{ it.memory_id[:12] }}…</span></div></div>
       {% endfor %}
       </div>
     </div>
@@ -846,6 +909,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
             {{ m.approved_at[:10] }}
           </div>
           <div class="evidence">“{{ m.evidence_span }}” · <span class="mono">{{ m.source_hash[:14] }}…</span></div>
+          <span class="seal"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>approved by you · {{ m.approved_at[:10] }} · {{ m.memory_id[:12] }}…</span>
         </div>
       {% endfor %}
       </div>
@@ -988,18 +1052,31 @@ function thud(freq=70){
 
 /* ── chat ── */
 const log = document.getElementById('chatlog');
+function makeBubbleRow(who){
+  const NS = 'http://www.w3.org/2000/svg';
+  const row = document.createElement('div');
+  row.className = 'msg ' + who;
+  const av = document.createElementNS(NS, 'svg');
+  av.setAttribute('class', 'avatar'); av.setAttribute('viewBox', '0 0 64 64'); av.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', who === 'user' ? '#chr-you-badge' : '#chr-agent-badge');
+  av.appendChild(use); row.appendChild(av);
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + who;
+  row.appendChild(bubble);
+  return {row, bubble};
+}
 function renderBubble(who, text, prov){
   const hint = document.getElementById('chathint');
   if(hint) hint.remove();
-  const d = document.createElement('div');
-  d.className = 'bubble ' + who;
+  const {row, bubble: d} = makeBubbleRow(who);
   d.textContent = text;
   if(prov){
     const p = document.createElement('span');
     p.className = 'prov'; p.textContent = prov;
     d.appendChild(p);
   }
-  log.appendChild(d);
+  log.appendChild(row);
   log.scrollTop = log.scrollHeight;
 }
 function saveTranscript(){
@@ -1045,10 +1122,10 @@ async function sendChat(){
   renderBubble('user', text);
   saveTranscript();
   advanceStep(2);
-  const thinking = document.createElement('div');
-  thinking.className = 'bubble agent';
+  const thinkRow = makeBubbleRow('agent');
+  const thinking = thinkRow.bubble;
   thinking.innerHTML = `<span class="scanbubble"><span class="docbit"><span class="beam"></span></span><span class="scanword">inspecting…</span></span>`;
-  log.appendChild(thinking);
+  log.appendChild(thinkRow.row);
   log.scrollTop = log.scrollHeight;
   const scanwords = ['inspecting…','checking the signature…','scanning for injection…','weighing evidence…'];
   let swi = 0;
@@ -1065,7 +1142,7 @@ async function sendChat(){
     });
     const j = await r.json();
     clearInterval(scanTimer);
-    thinking.remove();
+    thinkRow.row.remove();
     if(j.kind === 'note' && j.intake){
       const verdict = j.intake.scan.quarantined
         ? 'quarantined at the border — nothing extracted.'
@@ -1439,10 +1516,30 @@ function renderBrief(text){
   }
   return `<div class="card" style="max-width:640px;margin:14px auto;text-align:left;transform:none">${html}</div>`;
 }
-async function forgetMemory(id){
+async function forgetMemory(id, btn){
   const r = await fetch(`/memory/${id}/forget`, {method:'POST'});
-  if(r.status === 200){ location.reload(); }
-  else { document.getElementById('result').textContent = `forget: ${r.status} — that memory is not yours to erase.`; }
+  if(r.status !== 200){
+    document.getElementById('result').textContent = `forget: ${r.status} — that memory is not yours to erase.`;
+    return;
+  }
+  const j = await r.json().catch(()=>({}));
+  const card = btn && btn.closest ? btn.closest('.card') : null;
+  if(card){
+    const stamp = document.createElement('div');
+    stamp.className = 'card-stamp ink forget';
+    stamp.innerHTML = 'FORGOTTEN · ON THE RECORD<small>never a silent delete</small>';
+    card.appendChild(stamp);
+    requestAnimationFrame(()=>stamp.classList.add('slam'));
+  }
+  thud(56);
+  const toast = document.createElement('div');
+  toast.className = 'forget-toast';
+  toast.innerHTML = `<svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>` +
+    `<div><b>Forgotten — on the record.</b><span>tombstoned in the ledger · off recall · memory ${escapeHtml(String(j.memory_id || id).slice(0,14))}…</span></div>`;
+  document.body.appendChild(toast);
+  requestAnimationFrame(()=>toast.classList.add('show'));
+  setTimeout(()=>{ if(card) card.classList.add('shredding'); }, 850);
+  setTimeout(()=>location.reload(), 1800);
 }
 async function runDigest(){
   const res = document.getElementById('result');
