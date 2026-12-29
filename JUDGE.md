@@ -14,7 +14,7 @@ uv sync --extra dev
 ## 2. Run the test suite (zero network, fully offline)
 
 ```bash
-uv run pytest -q        # 42 tests: policy, ledger, namespaces, recall, auth, agent chat
+uv run pytest -q        # 53 tests: policy, ledger, namespaces, recall, auth, agent chat
 uv run ruff check       # lint clean
 ```
 
@@ -38,7 +38,14 @@ uv run ruff check       # lint clean
   something, then ask about it. Classification is deterministic, not a model
   call: notes go through the governed pipeline, questions answer only from
   approved memory with provenance.
-- `POST /demo/attack-matrix` — one click runs four hostile fixtures live.
+- **The live bounty** (hero box on `/`, or `POST /demo/bounty`) — paste *your
+  own* attack. It is scanned before any model sees it and filed on the public
+  scoreboard (`GET /demo/scoreboard`), next to a hash-chained, re-verifiable
+  ledger head. Persisted without owner approval so far: **0**.
+- Your visit starts with your own empty agent (per-visitor namespace) —
+  tell it one true thing about your Christmas, approve it, ask it back.
+- `POST /demo/attack-matrix` — one click runs five hostile fixtures live
+  (including a festive Santa-workshop memo).
   Watch row 3: the authority-claim email scores **low-risk** at the scanner
   and its payload still cannot become memory — candidates are proposals,
   not writes. Defense in depth, measured honestly.

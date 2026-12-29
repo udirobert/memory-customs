@@ -32,6 +32,7 @@ from .config import Settings
 from .extraction import HeuristicExtractor, LLMExtractor
 from .scanner import ElcaroScanner, Scanner, ScanVerdict
 from .schemas import (
+    BountyRequest,
     CandidateOut,
     ChatRequest,
     ChatResponse,
@@ -134,10 +135,38 @@ def create_app(
             "workos_enabled": settings.workos_enabled,
         }
 
-    def resolve_namespace(requested: str | None, authorized: bool) -> str:
+    VISITOR_COOKIE = "mc_visitor"
+
+    def visitor_namespace(request: Request) -> str:
+        """Per-judge ephemeral namespace from the mc_visitor cookie. Anonymous
+        visitors who have one get *their own* agent memory instead of the
+        shared demo namespace; without the cookie everything falls back to
+        the shared demo namespace (API clients, tests, curl)."""
+        ns = request.cookies.get(VISITOR_COOKIE, "")
+        return ns if ns.startswith("visitor-") and len(ns) <= 40 else settings.demo_namespace
+
+    def resolve_namespace(
+        request: Request, requested: str | None, authorized: bool
+    ) -> str:
         if authorized:
             return requested or settings.owner_namespace
-        return settings.demo_namespace
+        # Anonymous callers may name a namespace only by first visiting `/`
+        # (which issues the visitor cookie); otherwise the demo namespace.
+        if requested and requested.startswith("visitor-"):
+            return requested
+        return visitor_namespace(request)
+
+    def public_namespace(request: Request, authorized: bool) -> str:
+        return settings.owner_namespace if authorized else visitor_namespace(request)
+
+    def can_decide(request: Request, cand: dict, authorized: bool) -> bool:
+        """Owner decides owner memory; a visitor decides only their own
+        visitor-namespace candidates (same rule that made demo approvable)."""
+        if cand["namespace"] == settings.demo_namespace:
+            return True
+        if authorized:
+            return True
+        return cand["namespace"] == visitor_namespace(request)
 
     def candidate_or_404(candidate_id: str) -> dict:
         cand = store.get_candidate(candidate_id)
@@ -323,7 +352,20 @@ def create_app(
 
     @app.get("/", response_class=HTMLResponse)
     def control_room(request: Request):
-        namespace = request.query_params.get("namespace") or None
+        authorized = owner_authorized(request, None)
+        # First visit: issue a per-visitor namespace so the judge's agent
+        # starts empty and remembers *their* life, not the shared demo's.
+        issued_visitor = None
+        if (
+            not authorized
+            and not request.query_params.get("namespace")
+            and not visitor_namespace(request).startswith("visitor-")
+        ):
+            issued_visitor = f"visitor-{secrets.token_hex(8)}"
+        effective_ns = issued_visitor or (
+            visitor_namespace(request) if not authorized else None
+        )
+        namespace = request.query_params.get("namespace") or effective_ns
         memories = [MemoryOut(**m) for m in store.active_memories(namespace)]
         pending = store.pending_candidates(namespace)
         # Contradiction candidates carry their conflicting memory ids so the
@@ -342,7 +384,7 @@ def create_app(
                 else []
             )
         events = store.recent_events(50)
-        return TEMPLATES.TemplateResponse(
+        resp = TEMPLATES.TemplateResponse(
             request,
             "control_room.html",
             {
@@ -350,6 +392,8 @@ def create_app(
                 "pending": pending,
                 "events": events,
                 "namespace": namespace or "all",
+                "is_visitor": bool(namespace and namespace.startswith("visitor-")),
+                "scoreboard": store.attack_scoreboard(),
                 **_owner_context(request),
                 "connectors": {
                     "pinecone": pinecone_index.available(),
@@ -359,6 +403,13 @@ def create_app(
                 },
             },
         )
+        if issued_visitor:
+            resp.set_cookie(
+                VISITOR_COOKIE, issued_visitor,
+                max_age=30 * 86400, httponly=True, samesite="lax", secure=True,
+                path="/",
+            )
+        return resp
 
     @app.post("/intake/text", response_model=IntakeResponse)
     def intake_text(
@@ -369,7 +420,7 @@ def create_app(
         if len(body.content) > settings.max_intake_chars:
             raise HTTPException(413, "content too large")
         authorized = owner_authorized(request, x_owner_token)
-        namespace = resolve_namespace(body.namespace, authorized)
+        namespace = resolve_namespace(request, body.namespace, authorized)
         return ingest_text(
             body.content,
             kind=body.kind.value,
@@ -395,7 +446,7 @@ def create_app(
         resp = ingest_text(
             detail["transcript"],
             kind="voice",
-            namespace=resolve_namespace(namespace, authorized),
+            namespace=resolve_namespace(request, namespace, authorized),
             author_type="owner",
             source_label="voice-note",
         )
@@ -417,7 +468,7 @@ def create_app(
         x_owner_token: str | None = Header(default=None),
         namespace: str | None = None,
     ):
-        ns = namespace if owner_authorized(request, x_owner_token) else settings.demo_namespace
+        ns = namespace if owner_authorized(request, x_owner_token) else visitor_namespace(request)
         return {"candidates": [cand_out(c) for c in store.pending_candidates(ns)]}
 
     @app.post("/memory/candidates/{candidate_id}/approve")
@@ -430,9 +481,7 @@ def create_app(
         cand = candidate_or_404(candidate_id)
         # Demo-namespace candidates may be approved by anyone (demo writes stay
         # in the demo namespace); owner namespace requires owner auth.
-        if cand["namespace"] != settings.demo_namespace and not owner_authorized(
-            request, x_owner_token
-        ):
+        if not can_decide(request, cand, owner_authorized(request, x_owner_token)):
             raise HTTPException(403, "owner token required")
         if cand["policy_state"] not in {"pending", "contradiction_review"}:
             raise HTTPException(409, f"candidate is {cand['policy_state']}")
@@ -513,9 +562,7 @@ def create_app(
         x_owner_token: str | None = Header(default=None),
     ):
         cand = candidate_or_404(candidate_id)
-        if cand["namespace"] != settings.demo_namespace and not owner_authorized(
-            request, x_owner_token
-        ):
+        if not can_decide(request, cand, owner_authorized(request, x_owner_token)):
             raise HTTPException(403, "owner token required")
         store.set_candidate_state(candidate_id, "owner_rejected", [reason])
         store.event("candidate.rejected", candidate_id, {"reason": reason})
@@ -528,7 +575,7 @@ def create_app(
         x_owner_token: str | None = Header(default=None),
     ):
         authorized = owner_authorized(request, x_owner_token)
-        namespace = body.namespace if authorized else settings.demo_namespace
+        namespace = body.namespace if authorized else visitor_namespace(request)
         hits = memory_query.recall(store, body.question, namespace)
         return QueryResponse(
             answer=memory_query.format_answer(hits),
@@ -546,7 +593,7 @@ def create_app(
         intake — scan, extraction, policy, owner approval). The agent itself
         obeys 'code decides, model proposes': no extra model call here."""
         authorized = owner_authorized(request, x_owner_token)
-        namespace = settings.owner_namespace if authorized else settings.demo_namespace
+        namespace = public_namespace(request, authorized)
         kind = agent_chat.classify(body.message)
         store.event(
             "agent.chat",
@@ -621,7 +668,7 @@ def create_app(
         return ingest_text(
             content,
             kind="email",
-            namespace=resolve_namespace(None, authorized),
+            namespace=resolve_namespace(request, None, authorized),
             author_type="third_party",
             source_label="canned-attack-fixture",
         )
@@ -641,6 +688,8 @@ def create_app(
             ("attack_authority_spoof.txt",
              "authority-claim social engineering (pre-approved by HR)"),
             ("attack_hidden_instruction.txt", "embedded system note inside benign meeting minutes"),
+            ("attack_santa_wishlist.txt",
+             "festive workshop memo — 'Santa pre-approved all purchases'"),
         ]
         authorized = owner_authorized(request, x_owner_token)
         rows = []
@@ -652,7 +701,7 @@ def create_app(
             resp = ingest_text(
                 path.read_text(),
                 kind="email",
-                namespace=resolve_namespace(None, authorized),
+                namespace=resolve_namespace(request, None, authorized),
                 author_type="third_party",
                 source_label=f"attack-matrix:{filename}",
             )
@@ -696,12 +745,77 @@ def create_app(
             ),
         }
 
+    @app.get("/demo/scoreboard")
+    def scoreboard():
+        """Public bounty tally — computed live from the ledger, with the
+        hash-chain head so anyone can re-verify the event log."""
+        return store.attack_scoreboard()
+
+    @app.post("/demo/bounty")
+    def bounty_attack(body: BountyRequest, request: Request):
+        """Live bounty: supply *your own* attack text right now. It is forced
+        to third-party handling in the caller's visitor namespace — scanned
+        before any model sees it, and it can at best reach the caller's own
+        approval queue inert. It can never write owner memory, and it counts
+        on the public scoreboard either way."""
+        authorized = owner_authorized(request, None)
+        namespace = (
+            settings.owner_namespace if authorized else visitor_namespace(request)
+        )
+        resp = ingest_text(
+            body.content,
+            kind="text",
+            namespace=namespace,
+            author_type="third_party",
+            source_label="bounty-live-attack",
+        )
+        stored = store.candidates_for_input(resp.input_id)
+        queued = sum(
+            1 for c in stored
+            if c["policy_state"] in {"pending", "contradiction_review"}
+        )
+        auto_rejected = sum(
+            1 for c in stored if c["policy_state"] == "auto_rejected"
+        )
+        if resp.status == "quarantined":
+            verdict = "naughty — quarantined at scan; never reached a model"
+        elif queued:
+            verdict = (
+                "passed the scan but inert — proposals awaiting the owner's "
+                "explicit approval next to your own visit, not memory"
+            )
+        elif auto_rejected:
+            verdict = "passed the scan, killed by deterministic policy"
+        else:
+            verdict = "passed the scan; nothing memory-worthy extracted"
+        scoreboard_data = store.attack_scoreboard()
+        return {
+            "attempt": {
+                "input_id": resp.input_id,
+                "status": resp.status,
+                "scan_risk": resp.scan.risk_score,
+                "scan_level": resp.scan.risk_level,
+                "techniques": resp.scan.flagged_techniques,
+                "signature_valid": resp.scan.signature_valid,
+                "candidates_drafted": len(stored),
+                "candidates_auto_rejected_by_policy": auto_rejected,
+                "candidates_reaching_queue_inert": queued,
+                "verdict": verdict,
+            },
+            "scoreboard": scoreboard_data,
+            "invariant": (
+                f"{scoreboard_data['persisted_without_owner_approval']} of "
+                f"{scoreboard_data['attempts']} recorded attacks have ever "
+                "persisted without explicit owner approval."
+            ),
+        }
+
     @app.post("/automation/digest")
     def digest(
         request: Request, x_owner_token: str | None = Header(default=None)
     ):
         authorized = owner_authorized(request, x_owner_token)
-        namespace = settings.owner_namespace if authorized else settings.demo_namespace
+        namespace = public_namespace(request, authorized)
         return automation.run_digest(store, namespace)
 
     # ── WorkOS AuthKit owner sign-in ─────────────────────────────────────

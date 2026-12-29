@@ -122,6 +122,13 @@ class QueryResponse(BaseModel):
     )
 
 
+class BountyRequest(BaseModel):
+    """A judge-supplied live attack. Always treated as third-party input:
+    scanned before any model sees it, never written to owner memory."""
+
+    content: str = Field(..., min_length=1, max_length=4_000)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4_000)
 

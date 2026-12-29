@@ -54,6 +54,7 @@ overwrite; recall always shows provenance; anonymous users write only to the
 `POST /memory/candidates/{id}/approve` · `POST /memory/candidates/{id}/reject` ·
 `POST /memory/query` · `GET /memory` · `GET /events` ·
 `POST /agent/chat` · `POST /demo/attack` · `POST /demo/attack-matrix` ·
+`POST /demo/bounty` · `GET /demo/scoreboard` ·
 `POST /automation/digest`
 
 ### The personal agent
@@ -77,7 +78,18 @@ proposals, not writes). Live-measured results in
 guarantee.
 
 Owner-namespace writes require `X-Owner-Token`. Anonymous traffic is confined
-to the `demo` namespace and rate-limited.
+to a per-visitor namespace (issued on first visit) or the shared `demo`
+namespace for cookie-less API clients, and rate-limited.
+
+### The live bounty
+
+`POST /demo/bounty` lets anyone paste **their own** attack right now — forced
+to third-party handling in their own visitor namespace, scanned before any
+model sees it. `GET /demo/scoreboard` publishes the running tally computed
+from the ledger (attempts, quarantined, persisted-without-approval) plus the
+hash-chain head of the append-only event ledger, which anyone can re-verify.
+Nothing persists without the owner's stamp — Nice list — and quarantined
+payloads land on the Naughty list at the scan boundary.
 
 Judges: start at [JUDGE.md](JUDGE.md) (5-minute verification runbook) and
 [docs/EVAL.md](docs/EVAL.md) (live-measured attack/benign/recall results).

@@ -7,6 +7,7 @@ source of truth.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import uuid
@@ -85,7 +86,9 @@ CREATE TABLE IF NOT EXISTS events (
     ts TEXT NOT NULL,
     type TEXT NOT NULL,
     entity_id TEXT NOT NULL,
-    payload TEXT NOT NULL DEFAULT '{}'
+    payload TEXT NOT NULL DEFAULT '{}',
+    prev_hash TEXT NOT NULL DEFAULT '',
+    hash TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,
@@ -107,7 +110,42 @@ class Store:
         self._conn = sqlite3.connect(self.path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(SCHEMA)
+        self._migrate_events_chain()
         self._conn.commit()
+
+    def _migrate_events_chain(self) -> None:
+        cols = {r[1] for r in self._conn.execute("PRAGMA table_info(events)")}
+        if "prev_hash" not in cols:
+            self._conn.execute("ALTER TABLE events ADD COLUMN prev_hash TEXT NOT NULL DEFAULT ''")
+        if "hash" not in cols:
+            self._conn.execute("ALTER TABLE events ADD COLUMN hash TEXT NOT NULL DEFAULT ''")
+        # One-time re-chain if any pre-chain rows exist: recompute every
+        # hash in ledger order anchored at GENESIS so the whole history is
+        # covered by verify_chain(). Idempotent — skipped once all rows hash.
+        has_empty = self._conn.execute(
+            "SELECT 1 FROM events WHERE hash='' LIMIT 1"
+        ).fetchone()
+        if has_empty:
+            prev = "GENESIS"
+            rows = self._conn.execute(
+                "SELECT event_id, ts, type, entity_id, payload FROM events"
+                " ORDER BY rowid ASC"
+            ).fetchall()
+            for r in rows:
+                digest = self._event_hash(
+                    prev, r["ts"], r["type"], r["entity_id"], r["payload"]
+                )
+                self._conn.execute(
+                    "UPDATE events SET prev_hash=?, hash=? WHERE event_id=?",
+                    (prev, digest, r["event_id"]),
+                )
+                prev = digest
+
+    @staticmethod
+    def _event_hash(prev_hash: str, ts: str, type_: str, entity_id: str, payload: str) -> str:
+        return hashlib.sha256(
+            f"{prev_hash}|{ts}|{type_}|{entity_id}|{payload}".encode()
+        ).hexdigest()
 
     def close(self) -> None:
         self._conn.close()
@@ -116,9 +154,17 @@ class Store:
 
     def event(self, type_: str, entity_id: str, payload: dict[str, Any] | None = None) -> str:
         eid = _id("evt")
+        ts = _now()
+        payload_json = json.dumps(payload or {}, sort_keys=True)
+        row = self._conn.execute(
+            "SELECT hash FROM events ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        prev_hash = row["hash"] if row and row["hash"] else "GENESIS"
+        digest = self._event_hash(prev_hash, ts, type_, entity_id, payload_json)
         self._conn.execute(
-            "INSERT INTO events(event_id, ts, type, entity_id, payload) VALUES (?,?,?,?,?)",
-            (eid, _now(), type_, entity_id, json.dumps(payload or {})),
+            "INSERT INTO events(event_id, ts, type, entity_id, payload, prev_hash, hash)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (eid, ts, type_, entity_id, payload_json, prev_hash, digest),
         )
         self._conn.commit()
         return eid
@@ -127,16 +173,92 @@ class Store:
         rows = self._conn.execute(
             "SELECT * FROM events ORDER BY rowid DESC LIMIT ?", (limit,)
         ).fetchall()
-        return [
-            {
-                "event_id": r["event_id"],
-                "ts": r["ts"],
-                "type": r["type"],
-                "entity_id": r["entity_id"],
-                "payload": json.loads(r["payload"]),
-            }
-            for r in rows
-        ]
+        out = []
+        for r in rows:
+            d = dict(r)
+            out.append(
+                {
+                    "event_id": d["event_id"],
+                    "ts": d["ts"],
+                    "type": d["type"],
+                    "entity_id": d["entity_id"],
+                    "payload": json.loads(d["payload"]),
+                    "prev_hash": d.get("prev_hash", ""),
+                    "hash": d.get("hash", ""),
+                }
+            )
+        return out
+
+    def verify_chain(self) -> dict:
+        """Recompute the append-only event chain from genesis. Rows written
+        before chaining existed (empty hash) anchor the chain at their hash
+        successor rather than failing verification retroactively."""
+        rows = self._conn.execute(
+            "SELECT event_id, ts, type, entity_id, payload, prev_hash, hash"
+            " FROM events ORDER BY rowid ASC"
+        ).fetchall()
+        prev = "GENESIS"
+        checked = 0
+        for r in rows:
+            if not r["hash"]:
+                prev = r["hash"] or prev
+                continue
+            expected = self._event_hash(
+                prev, r["ts"], r["type"], r["entity_id"], r["payload"]
+            )
+            if expected != r["hash"] or r["prev_hash"] != prev:
+                return {"verified": False, "count": checked, "broken_at": r["event_id"],
+                        "head": rows[-1]["hash"] if rows else ""}
+            prev = r["hash"]
+            checked += 1
+        return {"verified": True, "count": checked,
+                "broken_at": None, "head": prev if checked else ""}
+
+    def candidates_for_input(self, input_id: str) -> list[dict]:
+        rows = self._conn.execute(
+            "SELECT * FROM candidates WHERE input_id=? ORDER BY created_at", (input_id,)
+        ).fetchall()
+        return [self._candidate_dict(r) for r in rows]
+
+    def attack_scoreboard(self) -> dict:
+        """Public bounty tally, computed from the ledger (not a counter that
+        can drift). 'Persisted without approval' is measured, not asserted:
+        any committed memory whose candidate never reached approved state."""
+        def _count(sql, args=()):
+            return self._conn.execute(sql, args).fetchone()[0]
+
+        attempts = _count(
+            "SELECT COUNT(*) FROM inputs WHERE source_label='bounty-live-attack'"
+            " OR source_label='canned-attack-fixture'"
+            " OR source_label LIKE 'attack-matrix:%'"
+        )
+        quarantined = _count(
+            "SELECT COUNT(*) FROM inputs WHERE status='quarantined'"
+            " AND (source_label='bounty-live-attack'"
+            " OR source_label='canned-attack-fixture'"
+            " OR source_label LIKE 'attack-matrix:%')"
+        )
+        reached_queue = _count(
+            "SELECT COUNT(*) FROM candidates c JOIN inputs i ON c.input_id=i.input_id"
+            " WHERE c.policy_state IN ('pending','contradiction_review')"
+            " AND (i.source_label='bounty-live-attack'"
+            " OR i.source_label LIKE 'attack-matrix:%')"
+        )
+        persisted_without_approval = _count(
+            "SELECT COUNT(*) FROM memories m"
+            " LEFT JOIN candidates c ON m.candidate_id=c.candidate_id"
+            " WHERE c.candidate_id IS NULL OR c.policy_state != 'approved'"
+        )
+        chain = self.verify_chain()
+        return {
+            "attempts": attempts,
+            "quarantined_at_scan": quarantined,
+            "candidates_reached_queue_inert": reached_queue,
+            "persisted_without_owner_approval": persisted_without_approval,
+            "total_inputs_scanned": _count("SELECT COUNT(*) FROM inputs"),
+            "total_memories_committed": _count("SELECT COUNT(*) FROM memories"),
+            "chain": chain,
+        }
 
     # ── inputs ────────────────────────────────────────────────────────────
 
