@@ -498,6 +498,21 @@ class Store:
         r = self._conn.execute("SELECT * FROM memories WHERE memory_id=?", (memory_id,)).fetchone()
         return self._memory_dict(r) if r else None
 
+    def forget_memory(self, memory_id: str) -> bool:
+        """Owner-directed forgetting: tombstone the memory (superseded_by=
+        'forgotten') so it leaves recall/profile immediately. The row and
+        its provenance stay in the ledger — forgetting is itself auditable,
+        never a silent delete. Idempotent-false if already inactive."""
+        cur = self._conn.execute(
+            "UPDATE memories SET superseded_by='forgotten'"
+            " WHERE memory_id=? AND superseded_by IS NULL",
+            (memory_id,),
+        )
+        self._conn.commit()
+        if cur.rowcount:
+            self.event("memory.forgotten", memory_id, {})
+        return bool(cur.rowcount)
+
     def active_memories(self, namespace: str | None = None) -> list[dict]:
         sql = (
             "SELECT * FROM memories WHERE superseded_by IS NULL "

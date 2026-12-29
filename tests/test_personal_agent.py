@@ -74,6 +74,44 @@ def test_digest_empty_memory_is_an_invitation(store):
     assert "don't know anything about you yet" in text
 
 
+def test_forget_is_one_tap_and_auditable(client, store):
+    _seed_visitor_memory(client)
+    prof = client.get("/agent/profile").json()
+    mid = prof["groups"][0]["items"][0]["memory_id"]
+    r = client.post(f"/memory/{mid}/forget")
+    assert r.status_code == 200 and r.json()["forgotten"] is True
+    # Idempotent second tap: nothing left to forget, no error.
+    assert client.post(f"/memory/{mid}/forget").json()["forgotten"] is False
+    # Gone from profile and recall; the forgetting itself is a ledger event.
+    assert client.get("/agent/profile").json()["total"] == 0
+    q = client.post("/agent/chat", json={"message": "what did I promise Mum?"}).json()
+    assert "approved memory for that yet" in q["reply"]
+    types = [e["type"] for e in store.recent_events(50)]
+    assert "memory.forgotten" in types
+
+
+def test_forget_respects_namespaces(client):
+    _seed_visitor_memory(client)
+    # The owner's profile view must not even expose the visitor's memory.
+    other = client.get("/agent/profile", headers=OWNER).json()
+    assert other["total"] == 0  # owner namespace is separate and empty here
+    # Owner forgets an owner memory (seeded via owner intake + approve).
+    client.post(
+        "/intake/text",
+        json={"content": "Dana prefers concise Friday updates."},
+        headers=OWNER,
+    )
+    cand = client.get("/memory/pending", headers=OWNER).json()["candidates"][0]
+    client.post(f"/memory/candidates/{cand['candidate_id']}/approve", headers=OWNER)
+    owner_mid = client.get("/agent/profile", headers=OWNER).json()["groups"][0]["items"][0][
+        "memory_id"
+    ]
+    # This visitor (no owner auth) cannot forget the owner's memory.
+    assert client.post(f"/memory/{owner_mid}/forget").status_code == 403
+    # Owner can.
+    assert client.post(f"/memory/{owner_mid}/forget", headers=OWNER).json()["forgotten"]
+
+
 def test_welcome_back_banner_after_return_visit(client):
     _seed_visitor_memory(client)
     home = client.get("/").text

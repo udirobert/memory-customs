@@ -637,6 +637,31 @@ def create_app(
             )
         return ChatResponse(reply=reply, kind=kind, intake=resp)
 
+    @app.post("/memory/{memory_id}/forget")
+    def forget_memory(
+        memory_id: str,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """One-tap correction from the profile view: the owner (or the
+        visitor whose namespace it is) can make the agent forget a memory.
+        Tombstoned in the ledger, dropped from recall and any derived
+        index — forgetting is an auditable event, not a silent delete."""
+        memory = store.get_memory(memory_id)
+        if not memory:
+            raise HTTPException(404, "memory not found")
+        authorized = owner_authorized(request, x_owner_token)
+        if not can_decide(
+            request,
+            {"namespace": memory["namespace"]},
+            authorized,
+        ):
+            raise HTTPException(403, "owner token required")
+        forgotten = store.forget_memory(memory_id)
+        if forgotten:
+            pinecone_index.delete_memory(memory_id)
+        return {"memory_id": memory_id, "forgotten": forgotten}
+
     @app.get("/agent/profile")
     def agent_profile(
         request: Request,

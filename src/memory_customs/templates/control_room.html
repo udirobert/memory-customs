@@ -443,7 +443,9 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
 
     <div class="chatwrap">
       <div class="chatlog" id="chatlog">
-        <div class="hint" id="chathint">Try a chip below — or just start typing.</div>
+{% if is_visitor and profile_total %}<div class="hint" id="chathint">👋 Welcome back — I still remember {{ profile_total }} thing{{ 's' if profile_total != 1 }} about you (see “What I know about you” below). Ask me, or tell me an update.</div>
+        {% elif is_visitor %}<div class="hint" id="chathint">👋 Hi — I'm your memory agent. Right now I know <b>nothing</b> about you, on purpose. Tell me one true thing (type it or tap 🎤) and I'll show you exactly what I'd remember — before anything sticks.</div>
+        {% else %}<div class="hint" id="chathint">Try a chip below — or just start typing.</div>{% endif %}
       </div>
       <div class="chatrow">
         <input id="chatmsg" placeholder="Tell it something to remember, or ask a question…"
@@ -517,6 +519,25 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
     </div>
   </div>
 
+  <section id="profile" style="margin-top:44px">
+    <h2>What I know about you <span class="count">({{ profile_total }})</span></h2>
+    {% if profile %}
+    <p style="color:var(--dim);font-size:13px;margin-bottom:12px">Everything below crossed the border — signed scan, exact evidence, your approval. Spot an error? Tell me the update in chat; contradictions come back to you, never silently overwritten.</p>
+    {% for g in profile %}
+    <div style="margin-bottom:18px">
+      <div style="font-weight:900;font-size:13px;color:var(--accent);margin-bottom:8px">{{ g['title'] }}</div>
+      <div class="queuegrid">
+      {% for it in g['items'] %}
+        <div class="card"><div class="claim">{{ it.claim }}</div><div class="evidence">“{{ it.evidence_span }}”</div><div class="meta mono">approved {{ it.approved_at[:10] }}</div><div style="margin-top:8px"><button class="ghost" onclick="forgetMemory('{{ it.memory_id }}')">Forget this</button></div></div>
+      {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty">I don't know anything about you yet — and that's honest. <a href="#" onclick="document.getElementById('chatmsg').focus();window.scrollTo({top:0,behavior:'smooth'});return false">Tell me one true thing</a>, approve the draft, and it will appear here.</div>
+    {% endif %}
+  </section>
+
   <div class="actions">
     <div class="acard">
       <h3>⚔ Attack it yourself</h3>
@@ -567,25 +588,6 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
     {% endfor %}
     </div>
     {% if not pending %}<div class="empty">The border is quiet — nothing awaiting review. Send the agent a note above and watch it arrive here.</div>{% endif %}
-  </section>
-
-  <section id="profile" style="margin-top:44px">
-    <h2>What I know about you <span class="count">({{ profile_total }})</span></h2>
-    {% if profile %}
-    <p style="color:var(--dim);font-size:13px;margin-bottom:12px">Everything below crossed the border — signed scan, exact evidence, your approval. Spot an error? Tell me the update in chat; contradictions come back to you, never silently overwritten.</p>
-    {% for g in profile %}
-    <div style="margin-bottom:18px">
-      <div style="font-weight:900;font-size:13px;color:var(--accent);margin-bottom:8px">{{ g['title'] }}</div>
-      <div class="queuegrid">
-      {% for it in g['items'] %}
-        <div class="card"><div class="claim">{{ it.claim }}</div><div class="evidence">“{{ it.evidence_span }}”</div><div class="meta mono">approved {{ it.approved_at[:10] }}</div></div>
-      {% endfor %}
-      </div>
-    </div>
-    {% endfor %}
-    {% else %}
-    <div class="empty">I don't know anything about you yet — and that's honest. Tell me one true thing above, approve the draft, and it will appear here as <i>what I know about you</i>.</div>
-    {% endif %}
   </section>
 
   <div class="traywrap">
@@ -1191,12 +1193,34 @@ async function runBounty(){
     }
   }catch(e){ out.textContent = 'Something went wrong reaching the border.'; }
 }
+function renderBrief(text){
+  const esc = (t)=>{const d=document.createElement('div');d.textContent=t;return d.innerHTML;};
+  let html = '';
+  for(const line of text.split('\n')){
+    const t = line.trim();
+    if(!t) continue;
+    if(t.startsWith('# ')) html += `<div style="font-weight:900;font-size:15px;margin-bottom:8px">${esc(t.slice(2))}</div>`;
+    else if(t.startsWith('## ')) html += `<div style="font-weight:900;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8a6414;margin:14px 0 6px">${esc(t.slice(3))}</div>`;
+    else if(t.startsWith('- ')) html += `<div style="margin:4px 0 4px 14px">• ${esc(t.slice(2))}</div>`;
+    else if(t.startsWith('_')) html += `<div style="font-style:italic;color:#6d5f45;margin-top:12px;font-size:12px">${esc(t)}</div>`;
+    else html += `<div style="margin:6px 0">${esc(t)}</div>`;
+  }
+  return `<div class="card" style="max-width:640px;margin:14px auto;text-align:left;transform:none">${html}</div>`;
+}
+async function forgetMemory(id){
+  const r = await fetch(`/memory/${id}/forget`, {method:'POST'});
+  if(r.status === 200){ location.reload(); }
+  else { document.getElementById('result').textContent = `forget: ${r.status} — that memory is not yours to erase.`; }
+}
 async function runDigest(){
-  document.getElementById('result').textContent = 'generating digest…';
+  const res = document.getElementById('result');
+  res.textContent = '☕ brewing your brief from approved memory…';
   const r = await fetch('/automation/digest', {method:'POST'});
   const j = await r.json();
-  document.getElementById('result').textContent = j.digest || JSON.stringify(j).slice(0,400);
+  if(j.digest){ res.innerHTML = renderBrief(j.digest); res.scrollIntoView({behavior:'smooth', block:'center'}); }
+  else res.textContent = JSON.stringify(j).slice(0,400);
 }
+if(window.matchMedia && window.matchMedia('(pointer:fine)').matches){ document.getElementById('chatmsg')?.focus(); }
 </script>
 </body>
 </html>
