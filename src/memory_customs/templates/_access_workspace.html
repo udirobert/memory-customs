@@ -1,0 +1,234 @@
+<div class="wpanel" id="access" data-wpanel="access">
+  <section id="agent-access" style="margin-top:0">
+    <div class="access-head">
+      <h2>Agent access <span class="count">({{ agent_grants|length }})</span></h2>
+      <span class="access-tag">owner-only console</span>
+    </div>
+    <p class="access-lede">Let another agent use your memory without owning it. Issue a scoped, revocable agent key for MCP or REST — every action leaves a hash-chained receipt. Or issue a portable memory passport that anyone can verify and you can revoke.</p>
+    <div class="access-principles" aria-label="How access works">
+      <div class="ap"><div class="ap-ico">◈</div><div><b>Scoped by default</b><span>Pick exactly what an agent can do. Only a hash of its key is stored.</span></div></div>
+      <div class="ap"><div class="ap-ico">▤</div><div><b>Every action leaves a receipt</b><span>Recalls, drafts, verifications and forget requests land in the ledger.</span></div></div>
+      <div class="ap"><div class="ap-ico">✦</div><div><b>You stay the gate</b><span>Agents draft and request; only your approval commits or forgets.</span></div></div>
+    </div>
+    <nav class="access-jump" aria-label="Agent access sections">
+      <a href="#access-connect">Connect an agent</a>
+      <a href="#access-share">Share a snapshot</a>
+      <a href="#agent-preview">Preview an action</a>
+      <a href="#access-activity">Activity</a>
+    </nav>
+
+    <div class="access-group" id="access-connect">
+      <div class="access-subhead"><b>Connect an agent</b><span class="ash-note">scoped · expiring · hash-only at rest</span></div>
+      <div class="access-grid single">
+        <div class="access-panel">
+          <div class="access-panel-head">
+            <div><div class="ap-kicker">For another agent</div><div class="ap-title">Issue an agent key</div></div>
+            <span class="ap-step">01</span>
+          </div>
+          <p class="ap-desc">A bearer key for Claude Desktop, Cursor, or any MCP/HTTP client. Choose the smallest set of scopes it needs.</p>
+          <div class="aform">
+            <label class="afield">agent name
+              <input id="grantName" placeholder="e.g. Claude Desktop" autocomplete="off">
+            </label>
+            <label class="afield">purpose
+              <input id="grantPurpose" value="personal assistant access">
+            </label>
+            <div class="afield-row">
+              <label class="afield">namespace
+                <input id="grantNamespace" value="{{ controls.default_agent_namespace }}" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="afield">expires (days)
+                <input id="grantDays" type="number" value="30" min="1" max="365" inputmode="numeric">
+              </label>
+            </div>
+            <div class="afield scope-field">scopes
+              <div class="scope-grid">
+                <label class="scope-opt"><input type="checkbox" id="scopeRecall" checked><span class="so-body"><b>recall</b><span>{{ scope_notes['recall'] }}</span></span></label>
+                <label class="scope-opt"><input type="checkbox" id="scopePropose" checked><span class="so-body"><b>propose</b><span>{{ scope_notes['propose'] }}</span></span></label>
+                <label class="scope-opt"><input type="checkbox" id="scopeVerify" checked><span class="so-body"><b>verify</b><span>{{ scope_notes['verify'] }}</span></span></label>
+                <label class="scope-opt"><input type="checkbox" id="scopeForget"><span class="so-body"><b>forget request</b><span>{{ scope_notes['forget'] }}</span></span></label>
+              </div>
+            </div>
+            <button class="bigbtn gold access-submit" id="issueGrantBtn" type="button" onclick="issueAgentGrant()">issue agent key</button>
+            <div class="access-result" id="grantResult" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="access-subhead"><b>Agent keys</b><span class="count">({{ agent_grants|length }})</span><span class="ash-note">hash-only at rest</span></div>
+      {% if agent_grants %}
+      <div class="access-list">
+        {% for g in agent_grants %}
+        <div class="card permit">
+          <div class="permit-top">
+            <div><div class="permit-title">{{ g.name }}</div><div class="permit-sub">{{ g.token_prefix }} · {{ g.namespace }}</div></div>
+            {{ state_badge(g.status) }}
+          </div>
+          <div class="permit-purpose">{{ g.purpose }}</div>
+          <div class="pchips">
+            {% for s in g.scopes %}<span class="pchip">{{ 'forget request' if s == 'forget' else s }}</span>{% endfor %}
+          </div>
+          <div class="permit-meta">
+            <span>expires {{ g.expires_at[:10] if g.expires_at else '—' }}</span>
+            <span>last used {{ g.last_used_at[:16].replace('T',' ') if g.last_used_at else 'never' }}</span>
+          </div>
+          <details class="permit-scope">
+            <summary>What this key can see &amp; do</summary>
+            <div class="ps-body">
+              <div><b>Can see</b><span>{% if 'recall' in g.scopes %}{{ g.visible_claim_count }} approved claim{{ 's' if g.visible_claim_count != 1 }} in <code>{{ g.namespace }}</code> only — never pending drafts, blocked inputs, or other namespaces.{% else %}No memories — this key does not have the recall scope.{% endif %}</span></div>
+              <div><b>Can do</b><span>{% for s in g.scopes %}{{ scope_notes[s] }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+              <div><b>Cannot do</b><span>Approve, commit, delete, or read another namespace. Forget requests still require your confirmation in the queue.</span></div>
+              <div><b>Limits</b><span>Active until {{ g.expires_at[:10] if g.expires_at else '—' }} unless revoked first. Revocation is immediate; only the key hash is stored.</span></div>
+            </div>
+          </details>
+          {% if g.status == 'active' %}<div class="permit-actions"><button class="ghost danger" type="button" onclick="revokeGrant('{{ g.grant_id }}', this)">revoke key</button></div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="access-empty"><span class="ae-ico">◈</span><span><b>No agent keys yet.</b> Issue one above, then point an MCP client at <span class="mono">POST /mcp</span> or call the REST endpoints.</span></div>
+      {% endif %}
+    </div>
+
+    <div class="access-group" id="access-share">
+      <div class="access-subhead"><b>Share a snapshot</b><span class="ash-note">publicly verifiable · owner-revocable</span></div>
+      <div class="access-grid single">
+        <div class="access-panel passport-panel">
+          <div class="access-panel-head">
+            <div><div class="ap-kicker">For sharing a snapshot</div><div class="ap-title">Issue a memory passport</div></div>
+            <span class="ap-step">02</span>
+          </div>
+          <p class="ap-desc">A portable, Ed25519-signed proof of your approved memories. Share the link; anyone can check it live without an account.</p>
+          <div class="passport-preview">
+            <span id="passportClaimCount" data-count="{{ passport_claim_count }}">{% if passport_claim_count %}<b>{{ passport_claim_count }}</b> approved claim{{ 's' if passport_claim_count != 1 }} will be included{% else %}No approved owner memories yet — issuing now creates an empty passport{% endif %}</span>
+            <span>Revoking or forgetting a claim withholds it immediately</span>
+          </div>
+          <div class="aform">
+            <label class="afield">purpose
+              <input id="passportPurpose" value="personal assistant memory access">
+            </label>
+            <label class="afield">expires (days)
+              <input id="passportDays" type="number" value="7" min="1" max="90" inputmode="numeric">
+            </label>
+            <button class="bigbtn gold access-submit" id="signPassportBtn" type="button" onclick="exportPassport()">issue memory passport</button>
+            <div class="access-result" id="passportResult" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="access-subhead"><b>Memory passports</b><span class="count">({{ passports|length }})</span><span class="ash-note">publicly verifiable · owner-revocable</span></div>
+      {% if passports %}
+      <div class="access-list">
+        {% for pp in passports %}
+        <div class="card permit">
+          <div class="permit-top">
+            <div><div class="permit-title mono" style="font-size:13px">{{ pp.passport_id }}</div><div class="permit-sub">{{ pp.namespace }} · {{ pp.claims_count }} claim{{ 's' if pp.claims_count != 1 }}{% if pp.status != 'active' %} · {{ pp.active_claims }} active / {{ pp.withheld_claims }} withheld{% endif %}</div></div>
+            {{ state_badge(pp.status) }}
+          </div>
+          <div class="permit-purpose">{{ pp.purpose }}</div>
+          <div class="permit-meta">
+            <span>issued {{ pp.created_at[:16].replace('T',' ') }}</span>
+            <span>expires {{ pp.expires_at[:10] }}</span>
+          </div>
+          <details class="permit-scope">
+            <summary>What this passport reveals</summary>
+            <div class="ps-body">
+              <div><b>Shows</b><span>{% if pp.claims_count %}The {{ pp.claims_count }} owner-approved claim{{ 's' if pp.claims_count != 1 }} in this signed bundle — nothing else from your memory.{% else %}No claims — the passport verifies as an empty bundle.{% endif %}</span></div>
+              <div><b>Live checks</b><span>Revoking the passport, expiry, or forgetting/changing a claim withholds every claim on the verify page.</span></div>
+              <div><b>Offline copy</b><span>A downloaded bundle keeps its signature, but the live verify page is the source of truth for revocation and claim status.</span></div>
+            </div>
+          </details>
+          <div class="permit-actions">
+            <a href="{{ pp.verify_path }}" class="plink" target="_blank" rel="noopener">verify page ↗</a>
+            <button class="ghost" type="button" onclick="copyPassportLink('{{ pp.passport_id }}', this)">copy link</button>
+            <button class="ghost" type="button" onclick="downloadPassport('{{ pp.passport_id }}')">download JSON</button>
+            {% if pp.status == 'active' %}<button class="ghost danger" type="button" onclick="revokePassport('{{ pp.passport_id }}', this)">revoke passport</button>{% endif %}
+            {% if pp.status != 'active' %}<button class="ghost" type="button" onclick="startFreshPassport(this)">issue fresh passport ↗</button>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="access-empty"><span class="ae-ico">✦</span><span><b>No memory passports yet.</b> Issue one above to share a verifiable, point-in-time bundle of approved memory.</span></div>
+      {% endif %}
+    </div>
+
+    <div class="access-panel preview-panel" id="agent-preview">
+      <div class="access-panel-head">
+        <div><div class="ap-kicker">Dry run · nothing written</div><div class="ap-title">Preview an action</div></div>
+        <span class="ap-step">⌕</span>
+      </div>
+      <p class="ap-desc">Choose an agent key and an action to preview recall, propose, verify, or forget. You'll see the exact allowed/refused answer, owner approval step, and what would be written. This makes no agent call and writes nothing.</p>
+      {% if agent_grants %}
+      <div class="preview-form">
+        <label class="afield">agent key
+          <select id="previewGrant">
+            {% for g in agent_grants %}
+            <option value="{{ g.grant_id }}">{{ g.name }} · {{ g.namespace }} · {{ g.status }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="afield">action
+          <select id="previewAction" onchange="updatePreviewFields()">
+            <option value="recall">recall</option>
+            <option value="propose">propose</option>
+            <option value="verify">verify receipt</option>
+            <option value="forget">forget request</option>
+          </select>
+        </label>
+        <label class="afield" id="previewQuestionField">sample question
+          <input id="previewQuestion" placeholder="e.g. what does Dana prefer?" autocomplete="off">
+        </label>
+        <label class="afield" id="previewContentField" hidden>sample note
+          <input id="previewContent" placeholder="e.g. Dana prefers tea on Fridays." autocomplete="off">
+        </label>
+        <label class="afield" id="previewMemoryField" hidden>memory id
+          <input id="previewMemoryId" placeholder="mem_…" autocomplete="off" spellcheck="false">
+        </label>
+        <button class="bigbtn gold" id="previewRunBtn" type="button" onclick="runAgentPreview()">preview action</button>
+      </div>
+      <div class="access-result" id="previewResult" aria-live="polite"></div>
+      {% else %}
+      <div class="access-empty"><span class="ae-ico">⌕</span><span><b>No keys to preview yet.</b> Issue an agent key above, then preview exactly what it can see and do.</span></div>
+      {% endif %}
+    </div>
+
+    <div class="access-group" id="access-activity">
+      <div class="access-subhead"><b>Activity</b><span class="ash-note">hash-chained · read receipts</span></div>
+      <details class="strip" style="margin-top:8px" open>
+        <summary>
+          <span class="s-icon">▤</span>
+          <span class="s-title">Agent action log</span>
+          <span class="s-sub">{{ agent_access|length }} recent agent action(s), hash-chained in the ledger</span>
+          <span class="chev">▶</span>
+        </summary>
+        <div class="body">
+          {% if agent_access %}
+          <div class="agent-log">
+            {% for e in agent_access %}
+            {% set kind = e.type.replace('agent.','') %}
+            <details class="logitem">
+              <summary class="logrow">
+                <span class="log-time">{{ e.ts[5:16].replace('T',' ') }}</span>
+                <span class="abadge">{{ kind.replace('_',' ') }}</span>
+                <span class="log-agent">{{ e.payload.agent }}<span class="log-ns">{{ e.payload.namespace }}</span></span>
+                <span class="log-detail">{% if e.payload.question %}“{{ e.payload.question[:110] }}”{% elif e.payload.memory_id %}<span class="mono">{{ e.payload.memory_id }}</span>{% else %}{{ e.payload.status or e.payload.input_id or '—' }}{% endif %}</span>
+                <span class="log-hash" title="{{ e.hash }}">{{ e.hash[:12] }}…<span class="log-chev">▸</span></span>
+              </summary>
+              <div class="logmore">
+                <div class="log-kv"><b>Why allowed</b><span>Active, unexpired bearer key with the required scope{% if kind == 'forget_request' %}; owner confirmation is still required and nothing was deleted{% endif %}.</span></div>
+                <div class="log-kv"><b>Context boundary</b><span>Namespace <code>{{ e.payload.namespace }}</code>. {% if kind == 'recall' %}Approved claims only; {{ e.payload.count or 0 }} returned.{% elif kind == 'propose' %}No memory committed; {{ e.payload.candidates_drafted or 0 }} draft(s) queued for owner review.{% elif kind == 'verify' %}Receipt verification only; claim status {{ e.payload.status or e.payload.verified or 'checked' }}.{% elif kind == 'forget_request' %}Request only; no deletion.{% else %}Scoped action only.{% endif %}</span></div>
+                <div class="log-kv"><b>Action payload</b><pre class="logpayload">{{ e.payload|tojson(indent=2) }}</pre></div>
+                <div class="log-kv"><b>Ledger receipt</b><span class="mono">{{ e.hash }}</span></div>
+              </div>
+            </details>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="access-empty"><span class="ae-ico">▤</span><span><b>No agent actions yet.</b> Issue a key above and connect an MCP client or call <span class="mono">POST /agent/recall</span> — each action will appear here with its ledger hash.</span></div>
+          {% endif %}
+        </div>
+      </details>
+    </div>
+  </section>
+</div>

@@ -495,12 +495,12 @@ def test_owner_passport_list_reports_stale_and_invalid_with_fresh_shortcut(clien
     assert listed["status"] == "stale"
     assert listed["active_claims"] == 0 and listed["withheld_claims"] == 1
     home = client.get("/", headers=OWNER).text
-    assert 'b-review">stale</span>' in home
-    assert "issue fresh ↗" in home
+    assert "mc-badge-warn" in home and "stale" in home
+    assert "issue fresh passport ↗" in home
     verify_page = client.get(
         f"/passport/{pid2}", headers={"Accept": "text/html"}
     ).text
-    assert "Owner: issue a fresh passport" in verify_page
+    assert "Owner: issue fresh passport" in verify_page
     assert "/?open=access#access" in verify_page
 
 
@@ -568,7 +568,7 @@ def test_owner_notifications_reminders_and_digest_are_owner_scoped(client, store
 
     owner_home = client.get("/", headers=OWNER).text
     assert 'id="owner-notifications"' in owner_home
-    assert "refresh owner digest" in owner_home
+    assert "refresh digest" in owner_home
     public_home = client.get("/").text
     assert 'id="owner-notifications"' not in public_home
-    assert "refresh owner digest" not in public_home
+    assert "refresh digest" not in public_home

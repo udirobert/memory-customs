@@ -1,0 +1,75 @@
+# Glossary — canonical Memory Customs vocabulary
+
+This is the single source of truth for docs, UI labels, tests, and API
+descriptions. When a term changes here, update the UI copy map in
+[UI_GUIDE.md](UI_GUIDE.md) and the affected screens.
+
+## Core terms
+
+| Term | Meaning | UI label | API/code terms |
+| --- | --- | --- | --- |
+| **Owner** | The person whose memory is governed; allowed to approve, reject, forget, issue keys, and issue passports | Owner | `owner_namespace`, `X-Owner-Token`, WorkOS session |
+| **Visitor** | Anonymous caller confined to their own namespace or the shared `demo` namespace | Visitor / demo | `visitor-…`, `demo_namespace` |
+| **Agent key** | Scoped, expiring, revocable bearer credential for an agent | Agent key | `agent_grants`, `grant_id`, `mc_agent_…` token |
+| **Scope** | One capability granted to an agent key | `recall`, `propose`, `verify`, `forget request` | `scopes`, `grant` |
+| **Namespace** | Isolation boundary for memories and keys | namespace | `owner`, `demo`, `visitor-…`, custom namespaces |
+| **Memory** | Owner-approved durable claim in the canonical ledger | Memory | `memories`, `memory_id` |
+| **Claim** | The plain-language statement that can be recalled | Claim | `claim` |
+| **Evidence span** | Exact quoted text from the scanned input that supports a claim | Evidence | `evidence_span` |
+| **Receipt** | Ledger-backed proof of a memory and its read/verification history | Receipt | `/receipt/{memory_id}`, `receipt_hash` |
+| **Ledger** | Hash-chained append-only event + memory store; source of truth | Ledger | `events`, `verify_chain()` |
+| **Draft** | A proposed memory that crossed scan and extraction but is not memory yet | Draft | `candidate`, `proposal`, `pending_candidates` |
+| **Review queue** | Owner workspace where drafts wait for approval or rejection | Waiting for your stamp | `/memory/pending`, `/memory/candidates/...` |
+| **Contradiction review** | A draft that conflicts with an active memory; owner decides supersede or reject | Contradiction | `contradiction_review`, `supersedes` |
+| **Approve** | Owner action that commits a draft as memory | Approve / stamp | `/approve` |
+| **Reject** | Owner action that discards a draft without creating memory | Reject | `/reject` |
+| **Forget** | Owner-confirmed removal from recall; a tombstone remains in the ledger | Forget | `/memory/{id}/forget`, tombstone event |
+| **Supersede** | Replace an active memory with a newer approved claim; old claim is withheld | Superseded | `superseded_by`, `memory_superseded_event` |
+| **Memory passport** | Signed, point-in-time export of owner-approved claims for public verification | Memory passport | `mc-passport/1`, `passport_id`, `/passport/{id}` |
+| **Guardrails** | Global owner controls: approval lock, proposal pause, default retention, default namespace, export | Guardrails | `/memory/controls`, `/memory/export` |
+| **Reminders** | Owner-only attention items for pending drafts, expiring memories, paused controls, stale passports | Reminders & digest | `/owner/notifications` |
+| **Digest** | Human-readable summary of owner reminders; optionally recorded as a ledger event | Owner digest | `/owner/notifications/digest` |
+| **Blocked by scan** | Input quarantined at the scanner boundary; never reaches extraction | Blocked by scan | `quarantined`, `quarantine` |
+| **Agent action log** | Owner-visible hash-chained log of agent recalls, proposals, verifications, and forget requests | Activity | `agent_access_log`, `/agent/access-log` |
+
+## Agent scopes
+
+These descriptions are canonical and mirror `agent_access.SCOPE_NOTES`:
+
+| Scope | Canonical description |
+| --- | --- |
+| `recall` | read approved memories (with receipts) |
+| `propose` | send notes to the owner's approval queue |
+| `verify` | check a receipt against the ledger |
+| `forget` | request that the owner forget a memory |
+
+`propose` and `forget` are requests, not commits. The owner approval lock is
+always on; an agent cannot approve, commit, or delete memory.
+
+## Passport and key states
+
+| State | Meaning | Tone |
+| --- | --- | --- |
+| **active** | Valid, in date, signature and live claims verified | ok |
+| **stale** | Signature valid but a covered claim was forgotten, superseded, expired, or otherwise no longer matches the ledger | warning |
+| **expired** | Past its validity window; all claims withheld | warning |
+| **revoked** | Owner revoked it; all claims withheld | danger |
+| **invalid** | Signature, bundle hash, or issuer key did not verify; all claims withheld | danger |
+
+For passport state badges, use the shared status macro from
+`templates/_macros.html` rather than hand-writing badge classes.
+
+## Copy rules
+
+1. **Plain outcome first, metaphor second.** "Draft waiting for approval"
+   before "crossed the border"; "Blocked by scan" before "Naughty list".
+2. **Draft, not proposal/candidate, in owner UI.** API names may stay
+   `candidate`/`proposal`; the UI translates them to **draft**.
+3. **Agent key is the credential; grant is the API record.**
+4. **Memory passport** is the product noun; "signed passport" is the act/state.
+5. **Issue fresh passport** is the refresh action everywhere.
+6. **Guardrails** is the global-settings destination; individual controls keep
+   their concrete names (approval lock, pause agent drafts, retention,
+   namespace, export).
+7. **Never show hidden content in errors.** Refusals say why without echoing
+   withheld claims, other namespaces, or pending draft text.

@@ -53,8 +53,10 @@
     dd { margin-bottom:8px; }
   }
 </style>
+<link rel="stylesheet" href="/static/design.css">
 </head>
 <body>
+{% from "_macros.html" import state_badge %}
 <div class="wrap">
   <div class="top">
     <div class="brand">
@@ -78,13 +80,13 @@
         {% else %}Receipt could not be verified{% endif %}
       </h1>
       {% if r.verified and r.active %}
-        <span class="badge">✓ Verified in ledger</span>
+        {{ state_badge('active', 'Verified in ledger') }}
       {% elif r.verified %}
-        <span class="badge warn">Verified · {{ r.status }}</span>
+        {{ state_badge(r.status, 'Verified · ' ~ r.status) }}
       {% elif r.status == 'not_found' %}
-        <span class="badge bad">Not found</span>
+        {{ state_badge('neutral', 'Not found') }}
       {% else %}
-        <span class="badge bad">Ledger check failed</span>
+        {{ state_badge('danger', 'Ledger check failed') }}
       {% endif %}
     </div>
     <div class="body">
@@ -104,9 +106,9 @@
         <p class="note">This memory exists in the ledger, but the hash chain or its committed event does not verify. Its claim is withheld; do not trust this receipt until the ledger is repaired.</p>
       {% endif %}
       {% if r.hash_matches == true %}
-        <p class="note"><span class="badge">✓ Printed receipt hash matches</span></p>
+        <p class="note">{{ state_badge('active', 'Printed receipt hash matches') }}</p>
       {% elif r.hash_matches == false %}
-        <p class="note"><span class="badge bad">Printed receipt hash does not match</span></p>
+        <p class="note">{{ state_badge('danger', 'Printed receipt hash does not match') }}</p>
       {% endif %}
 
       <dl>

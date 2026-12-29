@@ -1,0 +1,108 @@
+# Architecture
+
+Memory Customs is a FastAPI + SQLite personal memory runtime with a
+server-rendered control room and a small set of derived integrations. The
+canonical ledger is the source of truth; models and search indexes are
+proposal/derived layers only.
+
+## Trust boundary and invariants
+
+1. **Scan before model exposure.** Text is scanned before extraction; voice is
+   transcribed first, then scanned.
+2. **Quarantine stops the line.** Quarantined input never reaches extraction or
+   memory; it produces incident metadata and a blocked wall entry only.
+3. **Model proposes; policy and owner decide.** The LLM never writes memory.
+4. **Exact evidence is mandatory.** Every draft quotes an evidence span from
+   scanned text.
+5. **No command persistence.** Imperatives, third-party directives, secrets,
+   and credentials are rejected or normalized for owner review.
+6. **Contradictions are review work.** A conflicting draft routes to
+   contention review; the owner chooses supersede or reject.
+7. **Recall shows provenance.** Answers/candidates carry evidence, receipt
+   hashes, source hashes, scan IDs, and approval time where applicable.
+8. **Owner approval lock is always on.** Agents can request; they cannot
+   approve, commit, or delete.
+9. **Fail closed on verification.** Revoked, expired, stale, or tampered
+   passports/receipts withhold claims and evidence.
+10. **Namespace isolation.** Anonymous traffic writes only to its visitor
+    namespace or `demo`; owner data and other visitor namespaces require owner
+    auth.
+
+## Core flow
+
+```text
+input (text / voice) or agent draft
+  → scan (Elcaro, signed verdict + content hash)
+  → extraction (Fireworks LLM; heuristic fallback) [safe/caution only]
+  → deterministic policy validation (evidence span, no commands/secrets)
+  → draft candidate in SQLite
+  → owner approval queue (approve / reject / supersede)
+  → canonical ledger memory + hash-chained events
+  → Pinecone derived semantic index (rebuildable, non-authoritative)
+  → recall / receipts / passports / reminders
+```
+
+## Components
+
+- **Application** (`src/memory_customs/app.py`): FastAPI routes for intake,
+  chat, review, recall, agent access, passports, notifications, demo drills,
+  and WorkOS auth callbacks.
+- **Store** (`store.py`): SQLite ledger, hash-chained events, memories,
+  candidates, inputs, grants, sessions, passports, settings.
+- **Scanner** (`scanner.py`): Elcaro HTTP scanner with signed verdict checks;
+  static scanner for offline tests.
+- **Extraction** (`extraction.py`): LLM extractor with deterministic
+  heuristic fallback; proposals only.
+- **Policy** (`policy.py`): deterministic validation, contradiction subject
+  keys, sensitivity and imperative checks.
+- **Recall** (`memory_query.py`): lexical + optional Pinecone semantic recall
+  joined to active ledger memories only.
+- **Receipts** (`receipts.py`): proof generation and verification for memories
+  and ledger state.
+- **Passports** (`passport.py`): Ed25519 issuance, verification, state checks,
+  timeline, and owner-list status.
+- **Agent access** (`agent_access.py`): scopes, token hashing, MCP tool schema.
+- **Notifications** (`notifications.py`): owner reminders and digest from
+  pending drafts, expiring memories, paused controls, and stale passports.
+- **Automation** (`automation.py`): digest events for scheduled/unattended
+  wakeups.
+- **Gateway connectors** (`gateway.py`, `deepgram.py`, `fireworks.py`,
+  `pinecone_index.py`): credentials injected by the Sprites gateway.
+- **WorkOS** (`workos.py`): owner sign-in allowlist and session bootstrap.
+
+## Canonical vs derived state
+
+| Data | Authority | Rebuildable? |
+| --- | --- | --- |
+| Memories, inputs, drafts, events | SQLite ledger | No — canonical |
+| Receipts | Ledger proof computed from memory/events | Recomputable |
+| Memory passports | Stored signed bundle + live ledger check | Bundle stored; status live |
+| Agent keys | Token hash + metadata in ledger | Raw token never stored |
+| Pinecone vectors | Derived semantic recall index | Yes |
+| Reminders/digest | Derived from ledger state | Yes |
+| Owner digest events | Ledger event with counts/chars only | Append-only evidence |
+
+## Passport states
+
+`active` (verified), `stale` (signature valid, a claim no longer matches live
+ledger), `expired` (past window), `revoked` (owner revoked), `invalid`
+(signature/bundle/issuer mismatch). All non-active states withhold claims.
+Owner lists use the same computation as public verification.
+
+## Agent access and preview
+
+Agent keys carry scopes (`recall`, `propose`, `verify`, `forget`). Direct REST
+and MCP calls write hash-chained access events. The owner-only
+`POST /agent/preview` dry-runs each action without calling the scanner, writing
+an access event, queueing a draft, changing memory, or writing a receipt. It
+reports allowed/refused reasons and the exact owner approval step.
+
+## Security posture
+
+- Synthetic data only; no anonymous uploads or outbound actions.
+- Owner routes require WorkOS session or `X-Owner-Token`.
+- Anonymous traffic is namespace-confined and rate-limited; public attack
+  endpoints have a separate per-IP limit.
+- Quarantined wall excerpts are moderated/redacted.
+- Passport issuer key lives beside the ledger on the persistent Sprite disk
+  and never leaves the server.

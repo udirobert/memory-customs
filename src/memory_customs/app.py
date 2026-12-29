@@ -497,7 +497,7 @@ def create_app(
     def _agent_propose(grant: dict, content: str, source_label: str) -> dict:
         if memory_controls()["pause_agent_proposals"]:
             raise HTTPException(
-                409, "agent proposals are paused by the owner; memory is unchanged"
+                409, "agent drafts are paused by the owner; memory is unchanged"
             )
         label = f"agent:{source_label.strip() or grant['name']}"[:120]
         resp = ingest_text(
@@ -1115,7 +1115,7 @@ def create_app(
             elif action == "propose" and paused:
                 allowed = False
                 reason = (
-                    "agent proposals are paused by the owner; an agent proposal "
+                    "agent drafts are paused by the owner; an agent note "
                     "would be refused with 409 and memory is unchanged"
                 )
             else:

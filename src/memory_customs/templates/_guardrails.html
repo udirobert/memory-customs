@@ -1,0 +1,28 @@
+<details class="strip controls-strip" id="memory-controls" open>
+  <summary>
+    <span class="s-icon">⚙</span>
+    <span class="s-title">Owner guardrails</span>
+    <span class="s-sub">approval lock · pause drafts · retention · namespace · export</span>
+    <span class="chev">▶</span>
+  </summary>
+  <div class="body">
+    <div class="controls-grid">
+      <div class="control-row"><div><b>Owner approval required</b><span>Always on — agents can draft, never commit, approve, or delete.</span></div><span class="ctl-lock">locked on</span></div>
+      <label class="control-row"><div><b>Pause new agent drafts</b><span>Existing memory stays recallable; new agent notes are refused until you resume.</span></div><input type="checkbox" id="ctlPause"{% if controls.pause_agent_proposals %} checked{% endif %}></label>
+      <label class="control-row"><div><b>Default retention for new approvals</b><span>Applied when you approve future memories with no expiry. Never = keep until forgotten.</span></div>
+        <select id="ctlRetention">
+          {% for days, label in [(0,'Never'),(30,'30 days'),(90,'90 days'),(180,'180 days'),(365,'1 year')] %}
+          <option value="{{ days }}"{% if controls.default_retention_days == days %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="control-row"><div><b>Default agent namespace</b><span>Pre-fills new agent keys. Existing keys and passports keep their namespace.</span></div><input type="text" id="ctlNamespace" value="{{ controls.default_agent_namespace }}" maxlength="40" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="controls-foot">
+      <button class="bigbtn gold" id="saveControlsBtn" type="button" onclick="saveMemoryControls()">save guardrails</button>
+      <button class="ghost" id="exportMemoryBtn" type="button" onclick="exportMemory()">export approved memory</button>
+      <span class="controls-status" id="controlsStatus" aria-live="polite"></span>
+    </div>
+    <p class="controls-note" id="controlsNote">{{ controls_stats.owner_approved_count }} approved owner claim{{ 's' if controls_stats.owner_approved_count != 1 }} · {% if controls_stats.expiring_soon %}<b>{{ controls_stats.expiring_soon }}</b> expiring within 7 days{% else %}nothing expiring within 7 days{% endif %}.</p>
+  </div>
+</details>

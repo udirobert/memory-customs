@@ -1,0 +1,13 @@
+{% macro state_badge(state, label=None) -%}
+{%- set s = (state or '')|lower -%}
+{%- if s in ['active', 'ok', 'verified'] -%}
+  {%- set tone = 'ok' -%}{%- set glyph = '✓' -%}
+{%- elif s in ['stale', 'expired', 'warning', 'paused', 'expiring'] -%}
+  {%- set tone = 'warn' -%}{%- set glyph = '!' -%}
+{%- elif s in ['revoked', 'invalid', 'refused', 'danger', 'failed'] -%}
+  {%- set tone = 'danger' -%}{%- set glyph = '✕' -%}
+{%- else -%}
+  {%- set tone = 'neutral' -%}{%- set glyph = '·' -%}
+{%- endif -%}
+<span class="mc-badge mc-badge-{{ tone }}" title="{{ label or state }}">{{ glyph }} {{ label or state }}</span>
+{%- endmacro %}

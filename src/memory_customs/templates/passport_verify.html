@@ -152,8 +152,10 @@
     .btn { min-height:38px; }
   }
 </style>
+<link rel="stylesheet" href="/static/design.css">
 </head>
 <body>
+{% from "_macros.html" import state_badge %}
 {% if p.verified %}{% set tone = 'ok' %}{% elif p.status == 'expired' or p.status == 'stale' %}{% set tone = 'warn' %}{% else %}{% set tone = 'bad' %}{% endif %}
 {% set sig_tone = 'ok' if p.signature_valid else 'bad' %}
 {% set chain_tone = 'ok' if p.chain.verified else 'bad' %}
@@ -181,15 +183,15 @@
         {% else %}Passport could not be verified{% endif %}
       </h1>
       {% if p.verified %}
-        <span class="badge">✓ Signed &amp; verified in ledger</span>
+        {{ state_badge('active', 'Signed & verified in ledger') }}
       {% elif p.status == 'not_found' %}
-        <span class="badge bad">Not found</span>
+        {{ state_badge('neutral', 'Not found') }}
       {% elif p.status == 'revoked' or p.status == 'expired' %}
-        <span class="badge {{ tone }}">Verified signature · {{ p.status }}</span>
+        {{ state_badge(p.status, 'Verified signature · ' ~ p.status) }}
       {% elif p.status == 'stale' %}
-        <span class="badge warn">Signature valid · claims withheld</span>
+        {{ state_badge('stale', 'Signature valid · claims withheld') }}
       {% else %}
-        <span class="badge bad">Check failed</span>
+        {{ state_badge('invalid', 'Check failed') }}
       {% endif %}
     </div>
     <div class="body">
@@ -244,7 +246,7 @@
           </div>
           {% endfor %}
         </div>
-        <div class="since-foot"><span>Ledger head at verification: <code>{{ si.ledger_head[:16] }}…</code> · {{ si.ledger_count }} events {% if si.ledger_verified %}verified{% else %}FAILED verification{% endif %}</span>{% if p.status in ['stale', 'expired', 'revoked', 'invalid'] %}<a class="since-link" href="/?open=access#access">Owner: issue a fresh passport ↗</a>{% endif %}</div>
+        <div class="since-foot"><span>Ledger head at verification: <code>{{ si.ledger_head[:16] }}…</code> · {{ si.ledger_count }} events {% if si.ledger_verified %}verified{% else %}FAILED verification{% endif %}</span>{% if p.status in ['stale', 'expired', 'revoked', 'invalid'] %}<a class="since-link" href="/?open=access#access">Owner: issue fresh passport ↗</a>{% endif %}</div>
       </div>
       {% endif %}
 

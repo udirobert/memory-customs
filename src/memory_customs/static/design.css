@@ -1,0 +1,95 @@
+/* Shared Memory Customs design layer.
+   Loaded after each page's page-specific styles so status language and
+   controls stay coherent across the control room and verification pages. */
+
+:root {
+  --mc-bg: #141210;
+  --mc-surface: #1d1a16;
+  --mc-surface-2: #26221c;
+  --mc-ink: #ece5d8;
+  --mc-dim: #96907f;
+  --mc-line: #37322a;
+  --mc-gold: #d4a24e;
+  --mc-ok: #3fb950;
+  --mc-warn: #d4a24e;
+  --mc-danger: #e5534b;
+}
+
+.mc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--mc-line);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--mc-dim);
+  background: rgba(13, 11, 8, .35);
+}
+.mc-badge-ok {
+  color: var(--mc-ok);
+  border-color: rgba(63, 185, 80, .55);
+  background: rgba(63, 185, 80, .08);
+}
+.mc-badge-warn {
+  color: var(--mc-warn);
+  border-color: rgba(212, 162, 78, .55);
+  background: rgba(212, 162, 78, .08);
+}
+.mc-badge-danger {
+  color: var(--mc-danger);
+  border-color: rgba(229, 83, 75, .55);
+  background: rgba(229, 83, 75, .08);
+}
+.mc-badge-neutral {
+  color: var(--mc-dim);
+  border-color: var(--mc-line);
+  background: rgba(13, 11, 8, .35);
+}
+
+.wpanel,
+.access-group,
+.access-panel {
+  scroll-margin-top: 14px;
+}
+
+/* Agent access task groups */
+.access-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0 4px;
+}
+.access-jump a {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line, var(--mc-line));
+  border-radius: 999px;
+  padding: 5px 11px;
+  color: var(--dim, var(--mc-dim));
+  background: rgba(13, 11, 8, .35);
+}
+.access-jump a:hover {
+  color: var(--ink, var(--mc-ink));
+  border-color: var(--accent, var(--mc-gold));
+  text-decoration: none;
+}
+.access-group {
+  margin-top: 24px;
+  scroll-margin-top: 16px;
+}
+.access-grid.single {
+  grid-template-columns: minmax(0, 680px);
+}
+@media (max-width: 760px) {
+  .access-jump { gap: 5px; }
+  .access-jump a { font-size: 9px; padding: 4px 8px; }
+}

@@ -1,0 +1,31 @@
+{% set shown_reminders = owner_notifications.reminders|rejectattr('kind', 'equalto', 'pending_proposals')|list %}
+<details class="strip notify-strip" id="owner-notifications"{% if shown_reminders %} open{% endif %}>
+  <summary>
+    <span class="s-icon">◔</span>
+    <span class="s-title">Reminders &amp; digest</span>
+    <span class="s-sub">{% if shown_reminders %}{{ shown_reminders|length }} item{{ 's' if shown_reminders|length != 1 }} need attention{% else %}Nothing else needs attention{% endif %} · expiring memory, paused controls, stale passports, digest</span>
+    <span class="chev">▶</span>
+  </summary>
+  <div class="body">
+    {% if shown_reminders %}
+    <div class="notify-list">
+      {% for r in shown_reminders %}
+      <div class="notify-item {{ r.severity }}">
+        <div><b>{{ r.title }}</b><span>{{ r.detail }}</span></div>
+        {% if r.action == 'controls' %}<button class="ghost" type="button" onclick="openWorkspace('guardrails'); const c=document.getElementById('memory-controls'); if(c){c.open=true; c.scrollIntoView({behavior:'smooth', block:'start'});}">{{ r.action_label }}</button>
+        {% elif r.action == 'access' %}<button class="ghost" type="button" onclick="openWorkspace('access'); startFreshPassport()">{{ r.action_label }}</button>
+        {% elif r.action == 'memories' %}<button class="ghost" type="button" onclick="openWorkspace('memories')">{{ r.action_label }}</button>
+        {% elif r.action == 'queue' %}<button class="ghost" type="button" onclick="openWorkspace('queue')">{{ r.action_label }}</button>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="controls-note">No other reminders right now. Pending drafts are in <b>Waiting for your stamp</b>.</p>
+    {% endif %}
+    <div class="controls-foot">
+      <button class="bigbtn gold" id="ownerDigestBtn" type="button" onclick="runOwnerDigest()">refresh digest</button>
+      <span class="controls-status" id="ownerDigestStatus" aria-live="polite"></span>
+    </div>
+    <div id="ownerDigestBody"><pre class="notify-digest-text">{{ owner_notifications.digest }}</pre></div>
+  </div>
+</details>

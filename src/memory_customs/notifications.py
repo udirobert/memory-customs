@@ -64,8 +64,8 @@ def build_owner_digest(store: Store, settings: Settings, data: dict | None = Non
         lines.append("Nothing needs your attention right now.")
     if data["paused"]:
         lines.append(
-            "## Agent proposals are paused\n"
-            "Existing memory stays recallable; resume in Memory controls when ready."
+            "## Agent drafts are paused\n"
+            "Existing memory stays recallable; resume in Guardrails when ready."
         )
         lines.append("")
     if pending:
@@ -122,7 +122,7 @@ def owner_reminders(store: Store, settings: Settings) -> dict:
             {
                 "kind": "proposals_paused",
                 "severity": "review",
-                "title": "New agent proposals are paused",
+                "title": "New agent drafts are paused",
                 "detail": (
                     "Existing memory stays recallable; resume when you are ready."
                 ),

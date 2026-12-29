@@ -1,0 +1,97 @@
+# UI guide — one coherent customs desk
+
+Memory Customs has one product model and one visual/verbal system across the
+owner control room, receipt verification, and passport verification.
+
+## Navigation model
+
+The product is organized around four owner jobs, plus guardrails:
+
+| Job | Surface | Primary question answered |
+| --- | --- | --- |
+| **Tell / Ask** | Chat panel + intake theater | What do I want remembered or asked? |
+| **Review** | Waiting for your stamp tab | What needs my decision? |
+| **Remember** | Memories tab + Blocked by scan tab | What is remembered, and what was stopped? |
+| **Share / Access** | Agent access tab, Agent access groups | What can another agent or link see? |
+| **Guardrails** | Guardrails tab (owner only) | What global rules apply to future writes? |
+
+The **Reminders & digest** strip is the single owner attention surface at the
+top of the workspace. The next-step card handles onboarding and the primary
+action; reminders handle ongoing attention. Do not duplicate the same counts
+in multiple competing alert strips.
+
+Within **Agent access**, tasks are grouped in this order:
+
+1. **Connect an agent** — issue an agent key + agent keys list.
+2. **Share a snapshot** — export a memory passport + memory passports list.
+3. **Preview an action** — dry-run recall, propose, verify, and forget.
+4. **Activity** — agent action log / read receipts.
+
+Deep links: use `/?open=access#access` for Agent access,
+`/?open=guardrails#guardrails` for Guardrails, and `/?open=queue#queue` for
+the review queue where supported.
+
+## Copy map
+
+| Old/ambiguous copy | Canonical copy |
+| --- | --- |
+| Agent grant / scoped key | Agent key |
+| Proposal / candidate / pending | Draft (owner UI); "pending draft" when queued |
+| Waiting for your stamp | Keep for the review queue tab; drafts are "drafts" |
+| Signed passports / Memory Passports | Memory passports |
+| Export a signed passport | Issue a memory passport |
+| Issue fresh ↗ / fresh copy | Issue fresh passport |
+| Memory controls | Guardrails |
+| Pause new agent proposals | Pause new agent drafts |
+| Agent access — memory passports | Agent access |
+| Quarantined / Naughty list | Blocked by scan (metaphor may appear as secondary flavor) |
+| Blocked at the border | Blocked by scan |
+| Refresh owner digest | Refresh digest |
+
+## State system
+
+| State | Tone | Icon | Used by |
+| --- | --- | --- | --- |
+| active / verified / ok | green | ✓ | Keys, memories, passports, checks |
+| pending / draft | amber | ◔ | Drafts, reminders, queue |
+| warning / stale / expiring / paused | gold | ! | Passports, expiring memory, paused controls |
+| danger / invalid / revoked / refused | red | ✕ | Tampered passports, revoked keys, blocks |
+| neutral / archived / expired | muted | · | Timeline events, inactive records |
+
+Shared status badges come from `templates/_macros.html`; CSS tokens and common
+components live in `static/design.css`. Do not hand-write divergent status
+colors per page.
+
+## Component rules
+
+- **Consequence modal:** every consequential action (forget memory, revoke key,
+  revoke passport, issue passport, save guardrails) previews what changes,
+  what stays, and whether it can be undone. Confirmation labels match the
+  action verb.
+- **Technical details:** hashes, IDs, namespace values, and receipt shapes are
+  secondary. Show the owner outcome first; keep technical detail behind
+  disclosure or monospace metadata.
+- **Digest:** use one rendered digest treatment in owner surfaces. Never expose
+  another namespace's claims, quarantined content, or pending text outside the
+  owner view.
+- **Dry runs:** preview surfaces clearly say "Preview only — nothing was
+  written" and show allowed/refused action chips plus the owner approval step.
+- **Empty states:** say what is missing, why it is safe, and the single next
+  action. Avoid dead-end empty pages.
+- **Errors/refusals:** say what would happen and the status code where useful
+  (401/403/409), without showing withheld content.
+- **Forms:** labels above fields; primary action styled gold; secondary actions
+  ghost/outline; show inline status near the action.
+- **Accessibility:** visible focus rings, labeled inputs, `aria-live` result
+  regions, reduced-motion respect, responsive single-column layouts under
+  760px, and no horizontal overflow at 390px.
+
+## Page families
+
+- **Control room** (`control_room.html`): owner/visitor workspace; those owner
+  sections are assembled from partials and shared macros. Public visitors never
+  receive owner-only markup or data.
+- **Public verification pages** (`passport_verify.html`,
+  `receipt_verify.html`): same brand header, typography, state badges, and
+  fail-closed language. Verification pages never need owner auth and never show
+  withheld claim text.

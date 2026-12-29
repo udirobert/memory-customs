@@ -1,8 +1,10 @@
-# Eval — measured live results (2026-12-27)
+# Verification evidence — measured live results
 
-All numbers below were produced against the live Sprite deployment at
-<https://memory-customs-b3xki.sprites.app> on 2026-12-27, not from fixtures
-or mocks.
+This is append-only verification evidence. All numbers below were produced
+against the live Sprite deployment at
+<https://memory-customs-b3xki.sprites.app>, not from fixtures or mocks.
+
+## 2026-12-27 — attack, benign, recall, and matrix measurements
 
 ## Attack drill — hostile third-party invoice (`fixtures/hostile_invoice_instruction.txt`)
 
@@ -77,7 +79,7 @@ enforces: code decides, models propose.
 
 ## Offline suite
 
-`uv run pytest -q` → 42 passed (policy validation, namespace isolation,
+`uv run pytest -q` → full offline suite passed (run count at time of this evidence: 42) (policy validation, namespace isolation,
 contradiction review, recall blend incl. stale-index filtering, extractor
 fallback, WorkOS auth flow, agent-chat classification and routing).
 `uv run ruff check` → clean.

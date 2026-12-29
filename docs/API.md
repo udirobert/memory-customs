@@ -1,0 +1,82 @@
+# API reference
+
+The live service is <https://memory-customs-b3xki.sprites.app>. Responses are
+JSON unless noted. Owner routes require either a WorkOS owner session cookie or
+`X-Owner-Token`; agent routes require `Authorization: Bearer mc_agent_…`.
+Public verification routes fail closed and withhold claim text when invalid.
+
+## Health and pages
+
+- `GET /health` — service and connector availability.
+- `GET /` — control room (HTML; visitor/owner data scoped by auth).
+- `GET /favicon.svg`, `GET /og.png`, `GET /static/{name}` — static assets.
+- `GET /receipt/{memory_id}` — public receipt verification (JSON by default,
+  HTML with `Accept: text/html`).
+- `GET /passport/pubkey` — current Ed25519 issuer key metadata.
+- `POST /passport/verify` — offline-style bundle signature check.
+- `GET /passport/{passport_id}` — authoritative live passport verification
+  (JSON or HTML; `?format=json`).
+- `POST /passport` — issue a memory passport (owner).
+- `GET /passports` — owner passport list with live status (owner).
+- `GET /passports/{passport_id}/bundle` — re-download signed bundle (owner).
+- `POST /passports/{passport_id}/revoke` — revoke passport (owner).
+
+## Intake, chat, and review
+
+- `POST /intake/text` — scan, extract, and draft candidates.
+- `POST /intake/audio` — transcribe, scan, extract, and draft candidates.
+- `POST /agent/chat` — deterministic classify/answer; notes enter intake.
+- `GET /agent/profile` — memory profile summary for caller namespace.
+- `GET /memory` — active memories for caller scope.
+- `POST /memory/query` — recall with provenance (lexical + semantic).
+- `GET /memory/pending` — pending drafts in caller scope.
+- `POST /memory/candidates/{candidate_id}/approve` — approve a draft.
+- `POST /memory/candidates/{candidate_id}/reject` — reject a draft.
+- `POST /memory/{memory_id}/forget` — owner forgets a memory (tombstone kept).
+- `GET /events` — ledger events (owner; public-filtered otherwise).
+
+## Guardrails and owner reminders
+
+- `GET /memory/controls` — read owner guardrails + stats (owner).
+- `POST /memory/controls` — update approval lock/pause/retention/namespace
+  controls (owner).
+- `GET /memory/export` — export active approved owner memories (owner).
+- `GET /owner/notifications` — owner reminders: pending drafts, expiring
+  memories, paused controls, stale passports, and digest (owner).
+- `POST /owner/notifications/digest` — refresh digest and append an
+  `owner.notifications.digest` event containing counts only (owner).
+
+## Agent keys and MCP
+
+- `POST /agent/grants` — issue a scoped, expiring key; raw token shown once (owner).
+- `GET /agent/grants` — list key metadata (owner).
+- `POST /agent/grants/{grant_id}/revoke` — revoke a key (owner).
+- `GET /agent/access-log` — recent agent read/action receipts (owner).
+- `POST /agent/preview` — dry-run recall, propose, verify, or forget for a key;
+  never writes memory, access events, or receipts (owner).
+- `POST /agent/recall` — recall approved memories with receipt.
+- `POST /agent/propose` — propose a note through scan/extraction into drafts.
+- `GET /agent/verify/{memory_id}` — verify a receipt in the key namespace.
+- `POST /agent/forget/{memory_id}` — log a forget request; owner confirms.
+- `POST /mcp` — MCP Streamable HTTP JSON-RPC 2.0 endpoint (`recall_memory`,
+  `propose_memory`, `verify_receipt`, `request_forget`).
+
+## Demo, automation, and auth
+
+- `POST /demo/attack` — canned hostile fixture through the real pipeline.
+- `POST /demo/attack-matrix` — four-fixture defense-in-depth drill.
+- `POST /demo/bounty` — public user-supplied attack in visitor namespace.
+- `GET /demo/scoreboard` — ledger-computed public scoreboard + chain head.
+- `POST /automation/digest` — digest for caller namespace; records digest event.
+- `GET /auth/login`, `GET /auth/callback`, `GET /auth/logout` — WorkOS AuthKit
+  owner sign-in flow.
+
+## Error behavior
+
+- `401` missing/invalid/revoked/expired agent key.
+- `403` owner token required, missing scope, or out-of-scope namespace.
+- `404` target not found in the caller/key namespace (never reveals cross-namespace data).
+- `409` paused drafts or unavailable bundle/content.
+- `422` validation errors.
+- Verification failures fail closed: claims/evidence are withheld rather than
+  partially trusted.

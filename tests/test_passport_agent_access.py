@@ -426,13 +426,14 @@ def test_passport_stale_after_forget_and_expires(client, store):
 
 def test_owner_home_shows_agent_access_and_public_home_does_not(client):
     public_home = client.get("/").text
-    assert "Agent access — memory passports" not in public_home
+    assert "Issue an agent key" not in public_home
+    assert "Issue a memory passport" not in public_home
     token = _grant(client)["token"]
     passport = _issue_passport(client)
     owner_home = client.get("/", headers=OWNER).text
-    assert "Agent access — memory passports" in owner_home
+    assert "Agent access" in owner_home
     assert "Issue an agent key" in owner_home
-    assert "Export a signed passport" in owner_home
+    assert "Issue a memory passport" in owner_home
     assert token[:16] in owner_home
     assert passport["passport_id"] in owner_home
     assert "Claude Desktop" in owner_home
