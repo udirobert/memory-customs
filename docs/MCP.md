@@ -77,6 +77,8 @@ the issuer public key.
   `GET /passport/pubkey` and `passport.verify_bundle_signature(bundle, public_key)`.
 - Authoritative status (revocation, expiry, live ledger claims):
   `GET /passport/{passport_id}` (JSON) or the same URL with `Accept: text/html`.
+- Re-download the signed bundle later from the control room or
+  `GET /passports/{id}/bundle` (owner auth).
 - Revoke from the control room or `POST /passports/{id}/revoke` (owner auth).
 - Fail-closed: revoked, expired, stale (a claim was forgotten/superseded), or
   tampered passports return no claims.

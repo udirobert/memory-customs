@@ -587,6 +587,151 @@ footer { text-align:center; color:var(--dim); font-size:12px; margin-top:60px; l
   .tray .card:nth-of-type(n+6) { animation-delay:.35s }
 }
 footer .f-links { font-family:ui-monospace,Menlo,monospace; }
+
+/* ── agent access + memory passports ─────────────────── */
+#agent-access { scroll-margin-top:24px; }
+.owner-nav { font-family:ui-monospace,Menlo,monospace; font-size:10px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--accent); border:1px solid #4a3a1a; border-radius:999px;
+  padding:4px 10px; background:rgba(42,33,17,.45); }
+.owner-nav:hover { background:#2a2111; }
+.access-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.access-head h2 { margin-bottom:0; }
+.access-tag { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--dim); border:1px solid var(--line); border-radius:999px;
+  padding:3px 9px; }
+.access-lede { color:var(--dim); font-size:13.5px; line-height:1.6; max-width:760px; margin:10px 0 16px; }
+.access-principles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 18px; }
+.ap { display:flex; align-items:flex-start; gap:10px; background:rgba(13,11,8,.5);
+  border:1px solid var(--line); border-radius:12px; padding:11px 12px; }
+.ap-ico { width:28px; height:28px; border-radius:8px; display:flex; align-items:center;
+  justify-content:center; background:#2a2111; color:var(--accent); font-size:14px; flex:none; }
+.ap b { display:block; font-size:12px; font-weight:900; color:var(--ink); margin-bottom:2px; }
+.ap div > span { display:block; color:var(--dim); font-size:11px; line-height:1.45; }
+.access-grid { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); gap:16px; align-items:start; }
+.access-panel { background:linear-gradient(180deg, #201c16, #1a1712); border:1px solid var(--line);
+  border-radius:16px; padding:18px 18px 16px; position:relative; overflow:hidden; }
+.access-panel::after { content:""; position:absolute; left:0; right:0; top:0; height:3px;
+  background:linear-gradient(90deg, transparent, rgba(212,162,78,.7), transparent); opacity:.7; }
+.access-panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.ap-kicker { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--accent); margin-bottom:4px; }
+.ap-title { font-size:19px; font-weight:900; letter-spacing:-.01em; color:var(--ink); line-height:1.25; }
+.ap-step { font-family:ui-monospace,Menlo,monospace; font-size:11px; color:var(--dim);
+  border:1px solid var(--line); border-radius:999px; padding:2px 8px; flex:none; }
+.ap-desc { color:var(--dim); font-size:12.5px; line-height:1.55; margin:7px 0 14px; }
+.aform { display:grid; gap:10px; }
+.afield { display:flex; flex-direction:column; gap:5px; font-family:ui-monospace,Menlo,monospace;
+  font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+.afield input { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:9px;
+  color:var(--ink); padding:9px 11px; font-family:satoshi,system-ui,sans-serif; font-size:13.5px;
+  letter-spacing:0; text-transform:none; transition:border-color .15s, box-shadow .15s; }
+.afield input::placeholder { color:#6d6557; }
+.afield input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(212,162,78,.12); }
+.afield-row { display:grid; grid-template-columns:minmax(0,1fr) 112px; gap:10px; }
+.scope-field { gap:6px; }
+.scope-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.scope-opt { display:flex; align-items:flex-start; gap:8px; padding:8px 9px; border:1px solid var(--line);
+  border-radius:10px; background:rgba(13,11,8,.45); cursor:pointer; letter-spacing:0; text-transform:none;
+  transition:border-color .15s, background .15s; }
+.scope-opt:hover { border-color:#5a5040; }
+.scope-opt:has(input:checked) { border-color:rgba(212,162,78,.65); background:rgba(212,162,78,.08); }
+.scope-opt input { accent-color:var(--accent); width:14px; height:14px; margin-top:1px; flex:none; cursor:pointer; }
+.scope-opt .so-body { display:block; min-width:0; }
+.scope-opt .so-body b { display:block; color:var(--ink); font-family:ui-monospace,Menlo,monospace;
+  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+.scope-opt .so-body span { display:block; color:var(--dim); font-family:satoshi,system-ui,sans-serif;
+  font-size:10.5px; line-height:1.35; margin-top:2px; }
+.access-panel .bigbtn.access-submit { width:100%; min-height:42px; margin-top:2px; }
+.access-panel .bigbtn[disabled] { opacity:.55; cursor:wait; }
+.passport-preview { border:1px dashed #4a3a1a; background:rgba(212,162,78,.06); border-radius:10px;
+  padding:9px 11px; margin-bottom:12px; display:grid; gap:3px; font-size:11px; color:var(--dim); line-height:1.45; }
+.passport-preview b { color:var(--accent); }
+.passport-preview span:last-child { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:#8d826f; }
+.access-result { font-size:12px; overflow-wrap:anywhere; }
+.access-result:empty { display:none; }
+.access-alert { border:1px solid #5a3a24; background:rgba(248,81,73,.08); color:#f0b0aa;
+  border-radius:10px; padding:10px 12px; font-size:12px; line-height:1.5; }
+.access-success { border:1px solid #4a3a1a; background:linear-gradient(180deg, #261e13, #1c1710);
+  border-radius:12px; padding:12px; }
+.as-k { display:flex; align-items:center; gap:5px; font-family:ui-monospace,Menlo,monospace;
+  font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+.as-name { font-size:14px; font-weight:900; color:var(--ink); margin-bottom:7px; overflow-wrap:anywhere; }
+.as-meta { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:var(--dim);
+  line-height:1.5; margin-top:7px; }
+.token-code { display:block; width:100%; padding:9px 10px; background:#0d0b08; color:#f5e8cc;
+  border:1px dashed #5a4a2c; border-radius:8px; font-family:ui-monospace,Menlo,monospace;
+  font-size:11.5px; line-height:1.5; user-select:all; overflow-wrap:anywhere; }
+.as-note { color:var(--dim); font-size:11px; margin:7px 0 10px; line-height:1.5; }
+.as-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.access-success .ghost { color:var(--ink); border-color:var(--line); padding:5px 10px; font-size:11.5px; }
+.access-success .ghost:hover { border-color:var(--dim); }
+.as-endpoint { display:grid; gap:3px; margin-top:9px; font-family:ui-monospace,Menlo,monospace;
+  font-size:9px; color:var(--dim); text-transform:uppercase; letter-spacing:.09em; }
+.as-endpoint code { display:block; text-transform:none; letter-spacing:0; color:var(--ink);
+  background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 8px;
+  font-size:10.5px; overflow-wrap:anywhere; }
+.access-body { margin-top:20px; }
+.access-subhead { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px;
+  font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--dim); }
+.access-subhead b { color:var(--ink); font-weight:700; font-size:10px; }
+.access-subhead .count { color:var(--accent); }
+.access-subhead .ash-note { margin-left:auto; color:#7d7565; font-size:9px; letter-spacing:.06em; }
+.access-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:12px; align-items:start; }
+.card.permit { margin:0; transform:none !important; animation:none; border-radius:4px; }
+.card.permit:hover { transform:translateY(-2px) !important; }
+.permit-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.permit-title { font-weight:900; font-size:15px; color:#241e12; line-height:1.3; overflow-wrap:anywhere; }
+.permit-sub { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:#7a6c50;
+  margin-top:2px; overflow-wrap:anywhere; }
+.permit-purpose { font-size:12px; color:#5a4d38; margin-top:8px; line-height:1.45; font-style:italic; }
+.pchips { display:flex; gap:5px; flex-wrap:wrap; margin-top:9px; }
+.pchip { font-family:ui-monospace,Menlo,monospace; font-size:9px; border:1px solid #b8a986;
+  border-radius:999px; padding:2px 7px; color:#5a4d38; background:rgba(255,255,255,.18);
+  text-transform:uppercase; letter-spacing:.04em; }
+.permit-meta { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:9px; padding-top:9px;
+  border-top:1px dashed #c9b890; font-family:ui-monospace,Menlo,monospace; font-size:10px; color:#7a6c50; }
+.permit-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+.permit .ghost { padding:5px 10px; font-size:11.5px; }
+.permit .ghost.danger { color:#9d2f25; border-color:#bf948b; }
+.permit .ghost.danger:hover { color:#7a1f17; border-color:#9d2f25; }
+.plink { display:inline-flex; align-items:center; gap:4px; border:1px solid #a89871; border-radius:9px;
+  padding:5px 10px; color:#5a4d38; font-size:11.5px; font-weight:700; line-height:1.2; }
+.plink:hover { color:#241e12; border-color:#6d5f45; }
+.access-success .plink { border-color:var(--accent); color:var(--accent); }
+.access-success .plink:hover { color:#f1c77b; border-color:#f1c77b; }
+.access-empty { border:1px dashed var(--line); border-radius:12px; padding:13px 15px; color:var(--dim);
+  font-size:12px; display:flex; gap:10px; align-items:flex-start; background:rgba(13,11,8,.35); line-height:1.55; }
+.access-empty .ae-ico { color:var(--accent); font-size:15px; line-height:1.4; flex:none; }
+.access-empty b { color:var(--ink); }
+.agent-log { display:grid; }
+.logrow { display:grid; grid-template-columns:82px 92px minmax(100px,.7fr) minmax(0,1.6fr) auto; gap:10px;
+  align-items:baseline; padding:9px 0; border-bottom:1px dashed #2c2720; font-size:11.5px; }
+.logrow:last-child { border-bottom:none; }
+.log-time, .log-hash { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:var(--dim); white-space:nowrap; }
+.log-agent { color:var(--ink); font-weight:700; overflow-wrap:anywhere; }
+.log-ns { display:block; font-family:ui-monospace,Menlo,monospace; font-size:9.5px;
+  font-weight:400; color:var(--dim); margin-top:1px; }
+.log-detail { color:var(--dim); min-width:0; overflow-wrap:anywhere; line-height:1.45; }
+.abadge { justify-self:start; border:1px solid #7d5bb5; color:#c4a7f5; border-radius:999px;
+  padding:1px 8px; font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media (max-width:860px){
+  .access-grid { grid-template-columns:1fr; }
+  .access-principles { grid-template-columns:1fr; }
+}
+@media (max-width:640px){
+  .scope-grid { grid-template-columns:1fr; }
+  .afield-row { grid-template-columns:minmax(0,1fr) 104px; }
+  .access-subhead .ash-note { flex-basis:100%; margin-left:0; }
+  .logrow { grid-template-columns:1fr auto; gap:3px 8px; }
+  .log-time { order:1; }
+  .abadge { order:2; justify-self:end; }
+  .log-agent { grid-column:1 / -1; order:3; }
+  .log-detail { grid-column:1 / -1; order:4; }
+  .log-hash { grid-column:1 / -1; order:5; }
+}
 </style>
 </head>
 <body>
@@ -697,6 +842,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
   <span class="gateway" title="Provider credentials live in Sprites connector gateways — they never exist on this machine."><b>●</b> on a Fly.io Sprite · keys stay in connectors</span>
   <span class="spacer"></span>
   <button class="snd" id="sndtoggle" onclick="toggleSound()">♪ sound</button>
+  {% if is_owner %}<a class="owner-nav" href="#agent-access">Agent access</a>{% endif %}
   {% if owner %}
   <span class="auth">owner: {{ owner_email }} · <a href="/auth/logout">sign out</a></span>
   {% else %}
@@ -852,94 +998,152 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
 
   {% if is_owner %}
   <section id="agent-access" style="margin-top:44px">
-    <h2>Agent access — memory passports <span class="count">({{ agent_grants|length }})</span></h2>
-    <p class="wall-sub">Give another agent a scoped, revocable key (MCP or HTTP). Every read records a hash-chained read receipt; proposals still wait for your stamp. Export a signed passport to share a point-in-time memory bundle that anyone can verify and you can revoke.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:14px">
-      <div class="card" style="max-width:640px;margin:0;text-align:left;transform:none">
-        <div class="claim" style="font-size:18px">Issue an agent key</div>
-        <div style="display:grid;gap:8px;margin-top:10px" class="mono">
-          <label>agent name <input id="grantName" placeholder="e.g. Claude Desktop" style="width:100%;padding:6px;margin-top:3px"></label>
-          <label>purpose <input id="grantPurpose" value="personal assistant access" style="width:100%;padding:6px;margin-top:3px"></label>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <label>namespace <input id="grantNamespace" value="owner" style="width:100px;padding:5px;margin-top:3px"></label>
-            <label>expires (days) <input id="grantDays" type="number" value="30" min="1" max="365" style="width:80px;padding:5px;margin-top:3px"></label>
+    <div class="access-head">
+      <h2>Agent access — memory passports <span class="count">({{ agent_grants|length }})</span></h2>
+      <span class="access-tag">owner-only console</span>
+    </div>
+    <p class="access-lede">Bring your own agent without handing over the keys. Issue a scoped, revocable key for MCP or REST — every read leaves a hash-chained receipt. Or sign a portable Memory Passport that anyone can verify and you can revoke.</p>
+    <div class="access-principles" aria-label="How access works">
+      <div class="ap"><div class="ap-ico">◈</div><div><b>Scoped by default</b><span>Pick exactly what an agent can do. Only a hash of its key is stored.</span></div></div>
+      <div class="ap"><div class="ap-ico">▤</div><div><b>Every read leaves a receipt</b><span>Recalls, proposals, verifications and forget requests land in the ledger.</span></div></div>
+      <div class="ap"><div class="ap-ico">✦</div><div><b>You stay the gate</b><span>Agents propose and request; only your stamp commits or forgets.</span></div></div>
+    </div>
+    <div class="access-grid">
+      <div class="access-panel">
+        <div class="access-panel-head">
+          <div><div class="ap-kicker">For another agent</div><div class="ap-title">Issue an agent key</div></div>
+          <span class="ap-step">01</span>
+        </div>
+        <p class="ap-desc">A bearer key for Claude Desktop, Cursor, or any MCP/HTTP client. Choose the smallest set of scopes it needs.</p>
+        <div class="aform">
+          <label class="afield">agent name
+            <input id="grantName" placeholder="e.g. Claude Desktop" autocomplete="off">
+          </label>
+          <label class="afield">purpose
+            <input id="grantPurpose" value="personal assistant access">
+          </label>
+          <div class="afield-row">
+            <label class="afield">namespace
+              <input id="grantNamespace" value="owner" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="afield">expires (days)
+              <input id="grantDays" type="number" value="30" min="1" max="365" inputmode="numeric">
+            </label>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px">
-            <label><input type="checkbox" id="scopeRecall" checked> recall</label>
-            <label><input type="checkbox" id="scopePropose" checked> propose</label>
-            <label><input type="checkbox" id="scopeVerify" checked> verify</label>
-            <label><input type="checkbox" id="scopeForget"> forget request</label>
+          <div class="afield scope-field">scopes
+            <div class="scope-grid">
+              <label class="scope-opt"><input type="checkbox" id="scopeRecall" checked><span class="so-body"><b>recall</b><span>read approved memories, with receipts</span></span></label>
+              <label class="scope-opt"><input type="checkbox" id="scopePropose" checked><span class="so-body"><b>propose</b><span>send notes to your approval queue</span></span></label>
+              <label class="scope-opt"><input type="checkbox" id="scopeVerify" checked><span class="so-body"><b>verify</b><span>check a receipt against the ledger</span></span></label>
+              <label class="scope-opt"><input type="checkbox" id="scopeForget"><span class="so-body"><b>forget request</b><span>ask you to forget a memory — never deletes</span></span></label>
+            </div>
           </div>
-          <button class="bigbtn gold" onclick="issueAgentGrant()">issue scoped key</button>
+          <button class="bigbtn gold access-submit" id="issueGrantBtn" type="button" onclick="issueAgentGrant()">issue scoped key</button>
+          <div class="access-result" id="grantResult" aria-live="polite"></div>
         </div>
-        <div id="grantResult" style="margin-top:10px;font-size:12px;overflow-wrap:anywhere"></div>
       </div>
-      <div class="card" style="max-width:640px;margin:0;text-align:left;transform:none">
-        <div class="claim" style="font-size:18px">Export a signed passport</div>
-        <div style="display:grid;gap:8px;margin-top:10px" class="mono">
-          <label>purpose <input id="passportPurpose" value="personal assistant memory access" style="width:100%;padding:6px;margin-top:3px"></label>
-          <label>expires (days) <input id="passportDays" type="number" value="7" min="1" max="90" style="width:80px;padding:5px;margin-top:3px"></label>
-          <button class="bigbtn gold" onclick="exportPassport()">sign passport</button>
+      <div class="access-panel passport-panel">
+        <div class="access-panel-head">
+          <div><div class="ap-kicker">For sharing a snapshot</div><div class="ap-title">Export a signed passport</div></div>
+          <span class="ap-step">02</span>
         </div>
-        <div id="passportResult" style="margin-top:10px;font-size:12px;overflow-wrap:anywhere"></div>
+        <p class="ap-desc">A portable, Ed25519-signed proof of your approved memories. Share the link; anyone can check it live without an account.</p>
+        <div class="passport-preview">
+          <span>{% if passport_claim_count %}<b>{{ passport_claim_count }}</b> approved claim{{ 's' if passport_claim_count != 1 }} will be included{% else %}No approved owner memories yet — signing now creates an empty passport{% endif %}</span>
+          <span>Revoking or forgetting a claim withholds it immediately</span>
+        </div>
+        <div class="aform">
+          <label class="afield">purpose
+            <input id="passportPurpose" value="personal assistant memory access">
+          </label>
+          <label class="afield">expires (days)
+            <input id="passportDays" type="number" value="7" min="1" max="90" inputmode="numeric">
+          </label>
+          <button class="bigbtn gold access-submit" id="signPassportBtn" type="button" onclick="exportPassport()">sign passport</button>
+          <div class="access-result" id="passportResult" aria-live="polite"></div>
+        </div>
       </div>
     </div>
 
-    {% if agent_grants %}
-    <div style="margin-top:18px;display:grid;gap:10px">
-      {% for g in agent_grants %}
-      <div class="card" style="max-width:760px;margin:0;text-align:left;transform:none">
-        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><b>{{ g.name }}</b> <span class="mono" style="font-size:11px;color:#6d5f45">{{ g.token_prefix }} · {{ g.namespace }} · {{ g.purpose }}</span></div>
-          <span class="badge {% if g.status == 'active' %}b-approved{% else %}b-dangerous{% endif %}">{{ g.status }}</span>
+    <div class="access-body">
+      <div class="access-subhead"><b>Agent keys</b><span class="count">({{ agent_grants|length }})</span><span class="ash-note">hash-only at rest</span></div>
+      {% if agent_grants %}
+      <div class="access-list">
+        {% for g in agent_grants %}
+        <div class="card permit">
+          <div class="permit-top">
+            <div><div class="permit-title">{{ g.name }}</div><div class="permit-sub">{{ g.token_prefix }} · {{ g.namespace }}</div></div>
+            <span class="badge {% if g.status == 'active' %}b-approved{% else %}b-dangerous{% endif %}">{{ g.status }}</span>
+          </div>
+          <div class="permit-purpose">{{ g.purpose }}</div>
+          <div class="pchips">
+            {% for s in g.scopes %}<span class="pchip">{{ 'forget request' if s == 'forget' else s }}</span>{% endfor %}
+          </div>
+          <div class="permit-meta">
+            <span>expires {{ g.expires_at[:10] if g.expires_at else '—' }}</span>
+            <span>last used {{ g.last_used_at[:16].replace('T',' ') if g.last_used_at else 'never' }}</span>
+          </div>
+          {% if g.status == 'active' %}<div class="permit-actions"><button class="ghost danger" type="button" onclick="revokeGrant('{{ g.grant_id }}')">revoke key</button></div>{% endif %}
         </div>
-        <div class="meta mono" style="font-size:11px;margin-top:6px">scopes: {{ g.scopes|join(', ') }} · expires {{ g.expires_at[:10] if g.expires_at else '—' }} · last used {{ g.last_used_at[:16].replace('T',' ') if g.last_used_at else 'never' }}</div>
-        {% if g.status == 'active' %}<div class="card-foot"><button class="ghost" onclick="revokeGrant('{{ g.grant_id }}')">Revoke key</button></div>{% endif %}
+        {% endfor %}
       </div>
-      {% endfor %}
+      {% else %}
+      <div class="access-empty"><span class="ae-ico">◈</span><span><b>No agent keys yet.</b> Issue one above, then point an MCP client at <span class="mono">POST /mcp</span> or call the REST endpoints.</span></div>
+      {% endif %}
     </div>
-    {% endif %}
 
-    {% if passports %}
-    <div style="margin-top:18px;display:grid;gap:10px">
-      {% for pp in passports %}
-      <div class="card" style="max-width:760px;margin:0;text-align:left;transform:none">
-        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><b class="mono">{{ pp.passport_id }}</b> <span class="mono" style="font-size:11px;color:#6d5f45">{{ pp.namespace }} · {{ pp.purpose }} · {{ pp.claims_count }} claim(s)</span></div>
-          <span class="badge {% if pp.status == 'active' %}b-approved{% else %}b-dangerous{% endif %}">{{ pp.status }}</span>
+    <div class="access-body">
+      <div class="access-subhead"><b>Signed passports</b><span class="count">({{ passports|length }})</span><span class="ash-note">publicly verifiable · owner-revocable</span></div>
+      {% if passports %}
+      <div class="access-list">
+        {% for pp in passports %}
+        <div class="card permit">
+          <div class="permit-top">
+            <div><div class="permit-title mono" style="font-size:13px">{{ pp.passport_id }}</div><div class="permit-sub">{{ pp.namespace }} · {{ pp.claims_count }} claim{{ 's' if pp.claims_count != 1 }}</div></div>
+            <span class="badge {% if pp.status == 'active' %}b-approved{% elif pp.status == 'expired' %}b-review{% else %}b-dangerous{% endif %}">{{ pp.status }}</span>
+          </div>
+          <div class="permit-purpose">{{ pp.purpose }}</div>
+          <div class="permit-meta">
+            <span>issued {{ pp.created_at[:16].replace('T',' ') }}</span>
+            <span>expires {{ pp.expires_at[:10] }}</span>
+          </div>
+          <div class="permit-actions">
+            <a href="{{ pp.verify_path }}" class="plink" target="_blank" rel="noopener">verify page ↗</a>
+            <button class="ghost" type="button" onclick="copyPassportLink('{{ pp.passport_id }}', this)">copy link</button>
+            <button class="ghost" type="button" onclick="downloadPassport('{{ pp.passport_id }}')">download JSON</button>
+            {% if pp.status == 'active' %}<button class="ghost danger" type="button" onclick="revokePassport('{{ pp.passport_id }}')">revoke passport</button>{% endif %}
+          </div>
         </div>
-        <div class="meta mono" style="font-size:11px;margin-top:6px">issued {{ pp.created_at[:16].replace('T',' ') }} · expires {{ pp.expires_at[:10] }}</div>
-        <div class="card-foot">
-          <a href="{{ pp.verify_path }}" class="ghost" style="padding:4px 10px">verify page</a>
-          {% if pp.status == 'active' %}<button class="ghost" onclick="revokePassport('{{ pp.passport_id }}')">Revoke passport</button>{% endif %}
-        </div>
+        {% endfor %}
       </div>
-      {% endfor %}
+      {% else %}
+      <div class="access-empty"><span class="ae-ico">✦</span><span><b>No passports signed yet.</b> Export one above to share a verifiable, point-in-time bundle of approved memory.</span></div>
+      {% endif %}
     </div>
-    {% endif %}
 
-    <details class="strip" style="margin-top:18px" open>
+    <details class="strip" style="margin-top:20px" open>
       <summary>
-        <span class="s-icon">🔑</span>
+        <span class="s-icon">▤</span>
         <span class="s-title">Agent access log — read receipts</span>
         <span class="s-sub">{{ agent_access|length }} recent agent action(s), hash-chained in the ledger</span>
         <span class="chev">▶</span>
       </summary>
       <div class="body">
         {% if agent_access %}
-        <table class="ledger">
+        <div class="agent-log">
           {% for e in agent_access %}
-          <tr>
-            <td>{{ e.ts[5:19] }}</td>
-            <td><span class="badge b-auth">{{ e.type }}</span></td>
-            <td>{{ e.payload.agent }}</td>
-            <td class="entity">{{ e.payload.namespace }}</td>
-            <td>{% if e.payload.question %}“{{ e.payload.question[:90] }}”{% elif e.payload.memory_id %}{{ e.payload.memory_id }}{% else %}{{ e.payload.status or e.payload.input_id or '—' }}{% endif %}</td>
-            <td class="mono" style="font-size:10px">{{ e.hash[:12] }}…</td>
-          </tr>
+          <div class="logrow">
+            <span class="log-time">{{ e.ts[5:16].replace('T',' ') }}</span>
+            <span class="abadge">{{ e.type.replace('agent.','').replace('_',' ') }}</span>
+            <span class="log-agent">{{ e.payload.agent }}<span class="log-ns">{{ e.payload.namespace }}</span></span>
+            <span class="log-detail">{% if e.payload.question %}“{{ e.payload.question[:110] }}”{% elif e.payload.memory_id %}<span class="mono">{{ e.payload.memory_id }}</span>{% else %}{{ e.payload.status or e.payload.input_id or '—' }}{% endif %}</span>
+            <span class="log-hash" title="{{ e.hash }}">{{ e.hash[:12] }}…</span>
+          </div>
           {% endfor %}
-        </table>
-        {% else %}<p class="wall-sub">No agent actions yet. Issue a key above and connect an MCP client or call <span class="mono">POST /agent/recall</span>.</p>{% endif %}
+        </div>
+        {% else %}
+        <div class="access-empty"><span class="ae-ico">▤</span><span><b>No agent actions yet.</b> Issue a key above and connect an MCP client or call <span class="mono">POST /agent/recall</span> — each action will appear here with its ledger hash.</span></div>
+        {% endif %}
       </div>
     </details>
   </section>
@@ -1785,61 +1989,148 @@ async function runDigest(){
   if(j.digest){ res.innerHTML = renderBrief(j.digest); res.scrollIntoView({behavior:'smooth', block:'center'}); }
   else res.textContent = JSON.stringify(j).slice(0,400);
 }
+function copyText(text, btn){
+  const finish = (ok)=>{
+    if(!btn) return;
+    if(!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = ok ? 'copied ✓' : 'copy failed';
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(()=>{ btn.textContent = btn.dataset.label; }, 1600);
+  };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(()=>finish(true)).catch(()=>finish(false));
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-999px;left:-999px;opacity:0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  ta.remove(); finish(ok);
+}
+function copyPassportLink(id, btn){
+  copyText(`${location.origin}/passport/${encodeURIComponent(id)}`, btn);
+}
 async function issueAgentGrant(){
   const box = document.getElementById('grantResult');
+  const btn = document.getElementById('issueGrantBtn');
   const scopes = [];
   if(document.getElementById('scopeRecall')?.checked) scopes.push('recall');
   if(document.getElementById('scopePropose')?.checked) scopes.push('propose');
   if(document.getElementById('scopeVerify')?.checked) scopes.push('verify');
   if(document.getElementById('scopeForget')?.checked) scopes.push('forget');
   const payload = {
-    name: document.getElementById('grantName')?.value || '',
-    purpose: document.getElementById('grantPurpose')?.value || '',
-    namespace: document.getElementById('grantNamespace')?.value || 'owner',
+    name: (document.getElementById('grantName')?.value || '').trim(),
+    purpose: (document.getElementById('grantPurpose')?.value || '').trim(),
+    namespace: (document.getElementById('grantNamespace')?.value || 'owner').trim(),
     scopes,
     expires_in_days: Number(document.getElementById('grantDays')?.value || 30),
   };
-  const r = await fetch('/agent/grants', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-  const j = await r.json().catch(()=>({}));
-  if(!r.ok){ box.textContent = j.detail || `error ${r.status}`; return; }
-  box.innerHTML = `<div class="hint" style="text-align:left"><b>Key for ${escapeHtml(j.grant.name)} — copy it now:</b><br>` +
-    `<code style="display:block;padding:8px;margin:6px 0;background:#efe5d1;color:#241e12;border-radius:6px;user-select:all">${escapeHtml(j.token)}</code>` +
-    `<span>${escapeHtml(j.token_note)}</span><br><a href="#" onclick="location.reload();return false">refresh grant list</a></div>`;
-  if(navigator.clipboard){ navigator.clipboard.writeText(j.token).catch(()=>{}); }
-  thud(64);
+  if(!payload.name){
+    box.innerHTML = '<div class="access-alert">Name the agent first — e.g. “Claude Desktop”.</div>';
+    document.getElementById('grantName')?.focus();
+    return;
+  }
+  if(!scopes.length){
+    box.innerHTML = '<div class="access-alert">Choose at least one scope for this key.</div>';
+    return;
+  }
+  if(btn){ btn.disabled = true; btn.textContent = 'issuing…'; }
+  try {
+    const r = await fetch('/agent/grants', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      box.innerHTML = `<div class="access-alert">${escapeHtml(j.detail || `could not issue key (${r.status})`)}</div>`;
+      return;
+    }
+    box.innerHTML = `<div class="access-success">
+      <div class="as-k">● new key · shown once</div>
+      <div class="as-name">${escapeHtml(j.grant.name)}</div>
+      <div class="as-meta">${escapeHtml((j.grant.scopes || []).join(' · '))} · expires ${escapeHtml((j.grant.expires_at || '').slice(0, 10))}</div>
+      <code class="token-code" style="margin-top:8px">${escapeHtml(j.token)}</code>
+      <div class="as-note">${escapeHtml(j.token_note)}</div>
+      <div class="as-actions">
+        <button class="ghost" type="button" data-copy-token>copy key</button>
+        <button class="ghost" type="button" data-copy-mcp>copy MCP URL</button>
+        <button class="ghost" type="button" onclick="location.reload()">refresh list</button>
+      </div>
+      <div class="as-endpoint"><span>MCP endpoint</span><code>${escapeHtml(location.origin)}/mcp</code></div>
+      <div class="as-endpoint"><span>REST auth header</span><code>Authorization: Bearer &lt;your new key&gt;</code></div>
+    </div>`;
+    box.querySelector('[data-copy-token]')?.addEventListener('click', (ev)=>copyText(j.token, ev.currentTarget));
+    box.querySelector('[data-copy-mcp]')?.addEventListener('click', (ev)=>copyText(`${location.origin}/mcp`, ev.currentTarget));
+    thud(64);
+  } catch(e) {
+    box.innerHTML = '<div class="access-alert">Network error — the key was not issued. Try again.</div>';
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = 'issue scoped key'; }
+  }
 }
 async function revokeGrant(id){
-  if(!confirm('Revoke this agent key immediately?')) return;
+  if(!confirm('Revoke this agent key immediately? Any agent using it will be refused.')) return;
   const r = await fetch(`/agent/grants/${encodeURIComponent(id)}/revoke`, {method:'POST'});
   if(r.ok) location.reload(); else alert(`revoke failed: ${r.status}`);
 }
 let lastPassport = null;
 async function exportPassport(){
   const box = document.getElementById('passportResult');
-  box.textContent = 'signing passport…';
-  const r = await fetch('/passport', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-    purpose: document.getElementById('passportPurpose')?.value || 'personal assistant memory access',
-    expires_in_days: Number(document.getElementById('passportDays')?.value || 7),
-  })});
-  const j = await r.json().catch(()=>({}));
-  if(!r.ok){ box.textContent = j.detail || `error ${r.status}`; return; }
-  lastPassport = j;
-  box.innerHTML = `<div class="hint" style="text-align:left"><b>Signed passport ${escapeHtml(j.passport_id)}</b><br>` +
-    `<span>${j.claims?.length || 0} claim(s) · ${escapeHtml(j.issuer?.key_id || '')} · expires ${escapeHtml((j.expires_at || '').slice(0,10))}</span><br>` +
-    `<a href="/passport/${encodeURIComponent(j.passport_id)}" target="_blank" rel="noopener">open verify page</a> · ` +
-    `<button class="ghost" onclick="downloadPassport()">download JSON</button><br>` +
-    `<a href="#" onclick="location.reload();return false">refresh passport list</a></div>`;
-  thud(64);
+  const btn = document.getElementById('signPassportBtn');
+  if(btn){ btn.disabled = true; btn.textContent = 'signing…'; }
+  try {
+    const r = await fetch('/passport', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      purpose: document.getElementById('passportPurpose')?.value || 'personal assistant memory access',
+      expires_in_days: Number(document.getElementById('passportDays')?.value || 7),
+    })});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      box.innerHTML = `<div class="access-alert">${escapeHtml(j.detail || `could not sign passport (${r.status})`)}</div>`;
+      return;
+    }
+    lastPassport = j;
+    const verifyUrl = `${location.origin}/passport/${encodeURIComponent(j.passport_id)}`;
+    box.innerHTML = `<div class="access-success">
+      <div class="as-k">● passport signed</div>
+      <div class="as-name mono" style="font-size:12.5px">${escapeHtml(j.passport_id)}</div>
+      <div class="as-meta">${j.claims?.length || 0} claim(s) · ${escapeHtml(j.issuer?.key_id || '')} · expires ${escapeHtml((j.expires_at || '').slice(0, 10))}</div>
+      <div class="as-actions" style="margin-top:10px">
+        <a class="plink" href="${escapeHtml(verifyUrl)}" target="_blank" rel="noopener">open verify page ↗</a>
+        <button class="ghost" type="button" data-copy-link>copy link</button>
+        <button class="ghost" type="button" data-download>download JSON</button>
+        <button class="ghost" type="button" onclick="location.reload()">refresh list</button>
+      </div>
+    </div>`;
+    box.querySelector('[data-copy-link]')?.addEventListener('click', (ev)=>copyText(verifyUrl, ev.currentTarget));
+    box.querySelector('[data-download]')?.addEventListener('click', ()=>downloadPassport(j.passport_id));
+    thud(64);
+  } catch(e) {
+    box.innerHTML = '<div class="access-alert">Network error — passport was not signed. Try again.</div>';
+  } finally {
+    if(btn){ btn.disabled = false; btn.textContent = 'sign passport'; }
+  }
 }
-function downloadPassport(){
-  if(!lastPassport) return;
-  const blob = new Blob([JSON.stringify(lastPassport, null, 2)], {type:'application/json'});
+function savePassportBundle(bundle){
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `memory-passport-${String(lastPassport.passport_id || 'passport')}.json`;
+  a.download = `memory-passport-${String(bundle.passport_id || 'passport')}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+async function downloadPassport(id){
+  let p = lastPassport && lastPassport.passport_id === id ? lastPassport : null;
+  if(!p){
+    try {
+      const r = await fetch(`/passports/${encodeURIComponent(id)}/bundle`);
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      p = await r.json();
+    } catch(e) {
+      alert(`could not download passport: ${e.message}`);
+      return;
+    }
+  }
+  savePassportBundle(p);
 }
 async function revokePassport(id){
   if(!confirm('Revoke this passport immediately? Existing links will stop showing claims.')) return;

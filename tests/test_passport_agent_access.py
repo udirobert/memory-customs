@@ -349,6 +349,10 @@ def test_passport_sign_verify_revoke_and_tamper(client, store):
 
     listed = client.get("/passports", headers=OWNER).json()["passports"]
     assert listed[0]["passport_id"] == pid and listed[0]["status"] == "active"
+    assert client.get(f"/passports/{pid}/bundle").status_code == 403
+    bundle_download = client.get(f"/passports/{pid}/bundle", headers=OWNER)
+    assert bundle_download.status_code == 200
+    assert bundle_download.json() == bundle
 
     assert client.post(f"/passports/{pid}/revoke").status_code == 403
     revoked = client.post(f"/passports/{pid}/revoke", headers=OWNER)

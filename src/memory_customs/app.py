@@ -621,6 +621,11 @@ def create_app(
                 "is_owner": authorized,
                 "agent_grants": grant_list() if authorized else [],
                 "passports": passport.list_passports(store) if authorized else [],
+                "passport_claim_count": (
+                    len(store.active_memories(settings.owner_namespace))
+                    if authorized
+                    else 0
+                ),
                 "agent_access": store.agent_access_log(20) if authorized else [],
                 "scoreboard": store.attack_scoreboard(),
                 "naughty_wall": store.quarantined_wall(8),
@@ -1165,6 +1170,23 @@ def create_app(
             "passport_id": passport_id,
             "revoked": store.revoke_passport(passport_id),
         }
+
+    @app.get("/passports/{passport_id}/bundle")
+    def get_passport_bundle(
+        passport_id: str,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Owner-only re-download of the signed passport bundle."""
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        record = store.get_passport(passport_id)
+        if not record:
+            raise HTTPException(404, "passport not found")
+        try:
+            return json.loads(record["bundle"])
+        except Exception as exc:
+            raise HTTPException(409, "passport bundle unavailable") from exc
 
     @app.get("/passport/{passport_id}")
     def verify_passport(passport_id: str, request: Request):

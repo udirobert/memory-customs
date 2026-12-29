@@ -59,7 +59,8 @@ overwrite; recall always shows provenance; anonymous users write only to the
 `POST /agent/grants/{id}/revoke` · `GET /agent/access-log` ·
 `POST /agent/recall` · `POST /agent/propose` · `GET /agent/verify/{id}` ·
 `POST /agent/forget/{id}` · `POST /mcp` · `POST /passport` ·
-`GET /passports` · `POST /passports/{id}/revoke` · `GET /passport/{id}` ·
+`GET /passports` · `POST /passports/{id}/revoke` · `GET /passports/{id}/bundle` ·
+`GET /passport/{id}` ·
 `GET /passport/pubkey` · `POST /passport/verify`
 
 ### The personal agent
