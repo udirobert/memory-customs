@@ -817,6 +817,123 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   .lab .scoreboard { justify-content:flex-start; }
 }
 
+/* ── next step, queue controls, scope drawers, consequence previews ── */
+.nextstep { position:relative; display:flex; align-items:center; gap:11px; margin:0 0 18px; padding:11px 12px;
+  background:linear-gradient(90deg, rgba(212,162,78,.13), rgba(212,162,78,.035));
+  border:1px solid #4a3a1a; border-radius:13px; }
+.nextstep[hidden] { display:none; }
+.ns-ico { width:28px; height:28px; border-radius:8px; background:#2a2111; color:var(--accent);
+  display:flex; align-items:center; justify-content:center; flex:none; font-size:15px; }
+.ns-body { flex:1; min-width:0; }
+.ns-body b { display:block; color:var(--ink); font-size:13px; font-weight:900; line-height:1.35; }
+.ns-body span { display:block; color:var(--dim); font-size:11.5px; line-height:1.45; margin-top:2px; }
+.ns-action { border:1px solid var(--accent); background:rgba(212,162,78,.1); color:var(--accent);
+  border-radius:9px; padding:6px 11px; font-family:inherit; font-size:11.5px; font-weight:900;
+  cursor:pointer; white-space:nowrap; flex:none; }
+.ns-action:hover { background:var(--accent); color:#14100a; }
+.ns-close { border:none; background:none; color:var(--dim); cursor:pointer; font-size:19px;
+  line-height:1; padding:3px 5px; border-radius:6px; flex:none; }
+.ns-close:hover { color:var(--ink); background:rgba(255,255,255,.06); }
+
+.queue-tools { display:grid; gap:8px; margin:0 0 14px; padding:10px 12px;
+  background:rgba(13,11,8,.35); border:1px solid var(--line); border-radius:12px; }
+.qt-row { display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; }
+.qt-label { font-family:ui-monospace,Menlo,monospace; font-size:9px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--dim); }
+.qseg { display:inline-flex; gap:3px; padding:3px; border:1px solid var(--line);
+  border-radius:10px; background:rgba(13,11,8,.5); }
+.qseg button { background:none; border:none; color:var(--dim); border-radius:7px; padding:4px 9px;
+  font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; }
+.qseg button:hover { color:var(--ink); }
+.qseg button.active { background:var(--accent); color:#14100a; }
+.qt-sort { display:inline-flex; align-items:center; gap:6px; margin-left:auto;
+  font-family:ui-monospace,Menlo,monospace; font-size:9px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--dim); }
+.qt-sort select { background:var(--bg); color:var(--ink); border:1px solid var(--line);
+  border-radius:8px; padding:5px 8px; font-family:satoshi,system-ui,sans-serif;
+  font-size:12px; letter-spacing:0; text-transform:none; }
+.qt-note { color:var(--dim); font-size:11px; line-height:1.45; }
+.qt-note b { color:var(--ink); font-weight:700; }
+.qt-empty { border:1px dashed var(--line); border-radius:11px; padding:14px; color:var(--dim);
+  font-size:12.5px; text-align:center; }
+.qt-empty button { background:none; border:none; color:var(--accent); font:inherit; font-weight:700;
+  cursor:pointer; text-decoration:underline; padding:0 2px; }
+#queue-main[hidden], #queue-more[hidden], .qt-empty[hidden], .more-list[hidden] { display:none; }
+
+.permit-scope { margin-top:10px; border-top:1px dashed #c9b890; padding-top:8px; }
+.permit-scope > summary { list-style:none; cursor:pointer; display:flex; align-items:center;
+  justify-content:space-between; gap:8px; font-family:ui-monospace,Menlo,monospace;
+  font-size:9.5px; letter-spacing:.06em; text-transform:uppercase; color:#6d5f45; }
+.permit-scope > summary::-webkit-details-marker { display:none; }
+.permit-scope > summary::after { content:"▸"; color:#8a7a58; font-size:10px; transition:transform .15s; }
+.permit-scope[open] > summary::after { transform:rotate(90deg); }
+.permit-scope > summary:hover { color:#241e12; }
+.ps-body { display:grid; gap:7px; margin-top:8px; font-size:11.5px; line-height:1.45; color:#5a4d38; }
+.ps-body b { display:block; font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  letter-spacing:.07em; text-transform:uppercase; color:#7a6c50; margin-bottom:1px; }
+.ps-body code { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:#241e12;
+  background:rgba(255,255,255,.28); border-radius:4px; padding:0 3px; overflow-wrap:anywhere; }
+
+.logitem { border-bottom:1px dashed #2c2720; }
+.logitem:last-child { border-bottom:none; }
+.logitem > summary.logrow { cursor:pointer; list-style:none; border-bottom:none; }
+.logitem > summary.logrow::-webkit-details-marker { display:none; }
+.logitem[open] > summary.logrow { border-bottom:1px dashed #2c2720; }
+.log-hash { display:inline-flex; align-items:center; gap:6px; }
+.log-chev { color:var(--accent); font-size:10px; transition:transform .15s; }
+.logitem[open] .log-chev { transform:rotate(90deg); }
+.logmore { padding:2px 0 12px 82px; display:grid; gap:7px; }
+.log-kv { display:grid; grid-template-columns:112px minmax(0,1fr); gap:9px; font-size:11.5px; line-height:1.5; }
+.log-kv b { color:var(--accent); font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  letter-spacing:.07em; text-transform:uppercase; font-weight:700; padding-top:2px; }
+.log-kv span { color:var(--dim); overflow-wrap:anywhere; }
+.log-kv code { color:var(--ink); font-family:ui-monospace,Menlo,monospace; font-size:10.5px; }
+.logpayload { margin:0; padding:9px 10px; background:var(--bg); border:1px solid var(--line);
+  border-radius:8px; color:var(--dim); font-family:ui-monospace,Menlo,monospace;
+  font-size:10px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* consequence preview dialog */
+.confirm-modal { margin:auto; border:1px solid var(--line); background:transparent; padding:0;
+  color:var(--ink); width:min(560px, calc(100vw - 28px)); max-height:86vh; border-radius:16px;
+  overflow:visible; }
+.confirm-modal::backdrop { background:rgba(7,6,4,.74); backdrop-filter:blur(3px); }
+.cm-card { position:relative; background:var(--surface); border:1px solid var(--line); border-radius:16px;
+  padding:20px 20px 16px; max-height:86vh; overflow:auto;
+  box-shadow:0 24px 80px rgba(0,0,0,.7); }
+.cm-x { position:absolute; top:10px; right:10px; width:28px; height:28px; border-radius:8px;
+  border:1px solid var(--line); background:none; color:var(--dim); font-size:17px;
+  cursor:pointer; line-height:1; }
+.cm-x:hover { color:var(--ink); border-color:var(--dim); }
+.cm-kicker { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--accent); margin-bottom:4px; }
+.cm-title { font-size:20px; font-weight:900; letter-spacing:-.01em; color:var(--ink);
+  margin:0 0 6px; padding-right:26px; line-height:1.25; }
+.cm-lead { color:var(--dim); font-size:13px; line-height:1.55; margin:0 0 12px; }
+.cm-rows { display:grid; gap:8px; border-top:1px dashed var(--line); padding-top:11px; }
+.cm-row { display:grid; grid-template-columns:112px minmax(0,1fr); gap:10px; align-items:start; }
+.cm-k { font-family:ui-monospace,Menlo,monospace; font-size:9px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--accent); line-height:1.5; padding-top:2px; }
+.cm-v { color:var(--ink); font-size:12.5px; line-height:1.5; overflow-wrap:anywhere; }
+.cm-note { color:var(--dim); font-size:11.5px; line-height:1.5; margin:12px 0 0;
+  border-left:2px solid #4a3a1a; padding-left:9px; }
+.cm-note:empty { display:none; }
+.cm-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; flex-wrap:wrap; }
+.cm-actions .ghost, .cm-actions .solid { min-height:38px; padding:8px 14px; font-size:12.5px; }
+.confirm-modal button.solid.danger { background:var(--danger); color:#fff; box-shadow:0 2px 0 #8a211b; }
+.confirm-modal button.solid.danger:hover { filter:brightness(1.06); }
+
+@media (max-width:640px){
+  .nextstep { flex-wrap:wrap; align-items:flex-start; }
+  .ns-body { flex-basis:calc(100% - 40px); padding-right:22px; }
+  .ns-action { flex:1 1 calc(100% - 40px); margin-left:40px; order:4; }
+  .ns-close { position:absolute; top:7px; right:7px; }
+  .qt-sort { margin-left:0; }
+  .logmore { padding-left:0; }
+  .log-kv { grid-template-columns:1fr; gap:2px; }
+  .cm-card { padding:17px 15px 14px; }
+  .cm-row { grid-template-columns:1fr; gap:2px; }
+}
+
 </style>
 </head>
 <body>
@@ -957,7 +1074,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 {% endmacro %}
 
 {% macro pending_card(c) %}
-<div class="card" id="card-{{ c.candidate_id }}">
+<div class="card" id="card-{{ c.candidate_id }}"
+     data-claim="{{ c.claim|e }}"
+     data-sensitivity="{{ c.sensitivity }}"
+     data-contradiction="{{ 1 if c.policy_state == 'contradiction_review' else 0 }}"
+     data-created="{{ c.created_at }}"
+     data-conflict-id="{{ c.conflict_ids[0] if c.conflict_ids else '' }}"
+     data-conflict-claim="{{ (c.conflicts[0].claim if c.conflicts else '')|e }}">
   <div class="claim">{{ c.claim }}</div>
   <div class="meta">
     <span class="badge {% if c.policy_state == 'contradiction_review' %}b-review{% else %}b-pending{% endif %}">{{ c.policy_state.replace('_',' ') }}</span>
@@ -969,13 +1092,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   {% if c.policy_state == 'contradiction_review' %}
   <div class="meta" style="color:#96650f;margin-top:8px;font-weight:700">⚠ overlaps committed memory — your call: replace the old memory, or approve alongside it</div>
   <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-    <button class="solid" onclick="decide('{{ c.candidate_id }}','approve','{{ c.conflict_ids[0] if c.conflict_ids else '' }}')"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Approve &amp; supersede</button>
-    <button class="ghost" onclick="decide('{{ c.candidate_id }}','approve','none')">Not a conflict — approve</button>
+    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve','{{ c.conflict_ids[0] if c.conflict_ids else '' }}')"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Approve &amp; supersede</button>
+    <button class="ghost" onclick="confirmDecide('{{ c.candidate_id }}','approve','none')">Not a conflict — approve</button>
     <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject')">Reject</button>
   </div>
   {% else %}
   <div style="margin-top:8px;display:flex;gap:6px">
-    <button class="solid" onclick="decide('{{ c.candidate_id }}','approve')"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Approve</button>
+    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve')"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Approve</button>
     <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject')">Reject</button>
   </div>
   {% endif %}
@@ -1075,6 +1198,42 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
       </div>
     </div>
 
+    {% if pending %}{% set ns_stage = 'queue' %}{% set ns_sig = 'queue:' ~ (pending|length) %}
+    {% elif profile_total == 0 %}{% set ns_stage = 'start' %}{% set ns_sig = 'start:0' %}
+    {% elif is_owner and not agent_grants and not passports %}{% set ns_stage = 'access' %}{% set ns_sig = 'access:0' %}
+    {% else %}{% set ns_stage = 'ask' %}{% set ns_sig = 'ask:0' %}{% endif %}
+    <div class="nextstep" id="nextstep" data-next-stage="{{ ns_stage }}" data-next-sig="{{ ns_sig }}" role="status">
+      <span class="ns-ico" aria-hidden="true">→</span>
+      <div class="ns-body">
+        {% if ns_stage == 'queue' %}
+          <b>{% if pending|length == 1 %}1 draft is waiting for your stamp.{% else %}{{ pending|length }} drafts are waiting for your stamp.{% endif %}</b>
+          <span>Nothing becomes memory until you approve it.</span>
+        {% elif ns_stage == 'start' %}
+          <b>Start with one true thing.</b>
+          <span>Tell your agent something above; you'll see exactly what it would remember before it sticks.</span>
+        {% elif ns_stage == 'access' %}
+          <b>Your memory is live.</b>
+          <span>Connect an agent with a scoped key, or sign a portable passport.</span>
+        {% elif is_owner %}
+          <b>Your memory is live.</b>
+          <span>Ask it back above, or add an update — contradictions still come to you.</span>
+        {% else %}
+          <b>Your memory is live.</b>
+          <span>Ask it back above, or tell it an update.</span>
+        {% endif %}
+      </div>
+      {% if ns_stage == 'queue' %}
+        <button class="ns-action" type="button" onclick="openWorkspace('queue')">Review queue</button>
+      {% elif ns_stage == 'start' %}
+        <button class="ns-action" type="button" onclick="focusChat()">Tell it something</button>
+      {% elif ns_stage == 'access' %}
+        <button class="ns-action" type="button" onclick="openWorkspace('access')">Set up access</button>
+      {% else %}
+        <button class="ns-action" type="button" onclick="focusChat()">Ask it back</button>
+      {% endif %}
+      <button class="ns-close" type="button" aria-label="Dismiss next step" onclick="dismissNextStep(this)">×</button>
+    </div>
+
     <section id="profile" class="wpanel active" data-wpanel="memories">
       <h2>What I know about you <span class="count">({{ profile_total }})</span></h2>
       {% if profile %}
@@ -1108,17 +1267,36 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
     <section id="queue" class="wpanel" data-wpanel="queue">
       <h2>Waiting for your stamp <span class="count">({{ pending|length }})</span></h2>
       <div class="owner-line"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg><span>only your stamp commits a memory — the agent proposes, but it cannot write</span></div>
-      <div class="queuegrid">
+      <div class="queue-tools" aria-label="Queue view controls">
+        <div class="qt-row">
+          <span class="qt-label">show</span>
+          <div class="qseg" role="group" aria-label="Filter queue">
+            <button type="button" class="active" data-qfilter="all" aria-pressed="true" onclick="setQueueFilter('all', this)">All</button>
+            <button type="button" data-qfilter="contradiction" aria-pressed="false" onclick="setQueueFilter('contradiction', this)">Contradictions</button>
+            <button type="button" data-qfilter="high" aria-pressed="false" onclick="setQueueFilter('high', this)">High sensitivity</button>
+          </div>
+          <label class="qt-sort">order
+            <select id="queueSort" onchange="applyQueueView()">
+              <option value="priority" selected>Contradictions first</option>
+              <option value="sensitivity">High sensitivity first</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </label>
+        </div>
+        <div class="qt-note" id="queue-order-note">Sorted by contradictions, then sensitivity · newest first within each band.</div>
+      </div>
+      <div class="queuegrid" id="queue-main">
         {% for c in pending[:4] %}{{ pending_card(c) }}{% endfor %}
       </div>
-      {% if pending|length > 4 %}
-      <details class="more-list">
-        <summary>Show {{ pending|length - 4 }} more waiting at the border…</summary>
-        <div class="queuegrid">
+      <details class="more-list" id="queue-more"{% if pending|length <= 4 %} hidden{% endif %}>
+        <summary>{% if pending|length > 4 %}Show {{ pending|length - 4 }} more waiting at the border…{% else %}More waiting at the border…{% endif %}</summary>
+        <div class="queuegrid" id="queue-more-grid">
           {% for c in pending[4:] %}{{ pending_card(c) }}{% endfor %}
         </div>
       </details>
-      {% endif %}
+      <div class="qt-empty" id="queue-filter-empty" hidden><span id="queue-filter-empty-text">No drafts match this filter.</span> <button type="button" onclick="resetQueueFilter()">Show all</button></div>
+      <div id="queue-stash" hidden></div>
       {% if not pending %}<div class="empty empty-char">
         <svg class="chr e-chr" viewBox="0 0 200 260" aria-hidden="true"><use href="#chr-guard"/></svg>
         <div class="e-body"><b>The border is quiet.</b><span>Nothing awaiting review — send the agent a note above and watch it arrive here.</span></div>
@@ -1202,7 +1380,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
         </div>
         <p class="ap-desc">A portable, Ed25519-signed proof of your approved memories. Share the link; anyone can check it live without an account.</p>
         <div class="passport-preview">
-          <span>{% if passport_claim_count %}<b>{{ passport_claim_count }}</b> approved claim{{ 's' if passport_claim_count != 1 }} will be included{% else %}No approved owner memories yet — signing now creates an empty passport{% endif %}</span>
+          <span id="passportClaimCount" data-count="{{ passport_claim_count }}">{% if passport_claim_count %}<b>{{ passport_claim_count }}</b> approved claim{{ 's' if passport_claim_count != 1 }} will be included{% else %}No approved owner memories yet — signing now creates an empty passport{% endif %}</span>
           <span>Revoking or forgetting a claim withholds it immediately</span>
         </div>
         <div class="aform">
@@ -1236,7 +1414,16 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
             <span>expires {{ g.expires_at[:10] if g.expires_at else '—' }}</span>
             <span>last used {{ g.last_used_at[:16].replace('T',' ') if g.last_used_at else 'never' }}</span>
           </div>
-          {% if g.status == 'active' %}<div class="permit-actions"><button class="ghost danger" type="button" onclick="revokeGrant('{{ g.grant_id }}')">revoke key</button></div>{% endif %}
+          <details class="permit-scope">
+            <summary>What this key can see &amp; do</summary>
+            <div class="ps-body">
+              <div><b>Can see</b><span>{% if 'recall' in g.scopes %}{{ g.visible_claim_count }} approved claim{{ 's' if g.visible_claim_count != 1 }} in <code>{{ g.namespace }}</code> only — never pending proposals, quarantined inputs, or other namespaces.{% else %}No memories — this key does not have the recall scope.{% endif %}</span></div>
+              <div><b>Can do</b><span>{% for s in g.scopes %}{{ scope_notes[s] }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+              <div><b>Cannot do</b><span>Approve, commit, delete, or read another namespace. Forget requests still require your confirmation in the queue.</span></div>
+              <div><b>Limits</b><span>Active until {{ g.expires_at[:10] if g.expires_at else '—' }} unless revoked first. Revocation is immediate; only the key hash is stored.</span></div>
+            </div>
+          </details>
+          {% if g.status == 'active' %}<div class="permit-actions"><button class="ghost danger" type="button" onclick="revokeGrant('{{ g.grant_id }}', this)">revoke key</button></div>{% endif %}
         </div>
         {% endfor %}
       </div>
@@ -1260,11 +1447,19 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
             <span>issued {{ pp.created_at[:16].replace('T',' ') }}</span>
             <span>expires {{ pp.expires_at[:10] }}</span>
           </div>
+          <details class="permit-scope">
+            <summary>What this passport reveals</summary>
+            <div class="ps-body">
+              <div><b>Shows</b><span>{% if pp.claims_count %}The {{ pp.claims_count }} owner-approved claim{{ 's' if pp.claims_count != 1 }} in this signed bundle — nothing else from your memory.{% else %}No claims — the passport verifies as an empty bundle.{% endif %}</span></div>
+              <div><b>Live checks</b><span>Revoking the passport, expiry, or forgetting/changing a claim withholds every claim on the verify page.</span></div>
+              <div><b>Offline copy</b><span>A downloaded bundle keeps its signature, but the live verify page is the source of truth for revocation and claim status.</span></div>
+            </div>
+          </details>
           <div class="permit-actions">
             <a href="{{ pp.verify_path }}" class="plink" target="_blank" rel="noopener">verify page ↗</a>
             <button class="ghost" type="button" onclick="copyPassportLink('{{ pp.passport_id }}', this)">copy link</button>
             <button class="ghost" type="button" onclick="downloadPassport('{{ pp.passport_id }}')">download JSON</button>
-            {% if pp.status == 'active' %}<button class="ghost danger" type="button" onclick="revokePassport('{{ pp.passport_id }}')">revoke passport</button>{% endif %}
+            {% if pp.status == 'active' %}<button class="ghost danger" type="button" onclick="revokePassport('{{ pp.passport_id }}', this)">revoke passport</button>{% endif %}
           </div>
         </div>
         {% endfor %}
@@ -1285,13 +1480,22 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
         {% if agent_access %}
         <div class="agent-log">
           {% for e in agent_access %}
-          <div class="logrow">
-            <span class="log-time">{{ e.ts[5:16].replace('T',' ') }}</span>
-            <span class="abadge">{{ e.type.replace('agent.','').replace('_',' ') }}</span>
-            <span class="log-agent">{{ e.payload.agent }}<span class="log-ns">{{ e.payload.namespace }}</span></span>
-            <span class="log-detail">{% if e.payload.question %}“{{ e.payload.question[:110] }}”{% elif e.payload.memory_id %}<span class="mono">{{ e.payload.memory_id }}</span>{% else %}{{ e.payload.status or e.payload.input_id or '—' }}{% endif %}</span>
-            <span class="log-hash" title="{{ e.hash }}">{{ e.hash[:12] }}…</span>
-          </div>
+          {% set kind = e.type.replace('agent.','') %}
+          <details class="logitem">
+            <summary class="logrow">
+              <span class="log-time">{{ e.ts[5:16].replace('T',' ') }}</span>
+              <span class="abadge">{{ kind.replace('_',' ') }}</span>
+              <span class="log-agent">{{ e.payload.agent }}<span class="log-ns">{{ e.payload.namespace }}</span></span>
+              <span class="log-detail">{% if e.payload.question %}“{{ e.payload.question[:110] }}”{% elif e.payload.memory_id %}<span class="mono">{{ e.payload.memory_id }}</span>{% else %}{{ e.payload.status or e.payload.input_id or '—' }}{% endif %}</span>
+              <span class="log-hash" title="{{ e.hash }}">{{ e.hash[:12] }}…<span class="log-chev">▸</span></span>
+            </summary>
+            <div class="logmore">
+              <div class="log-kv"><b>Why allowed</b><span>Active, unexpired bearer key with the required scope{% if kind == 'forget_request' %}; owner confirmation is still required and nothing was deleted{% endif %}.</span></div>
+              <div class="log-kv"><b>Context boundary</b><span>Namespace <code>{{ e.payload.namespace }}</code>. {% if kind == 'recall' %}Approved claims only; {{ e.payload.count or 0 }} returned.{% elif kind == 'propose' %}No memory committed; {{ e.payload.candidates_drafted or 0 }} candidate(s) drafted for owner review.{% elif kind == 'verify' %}Receipt verification only; claim status {{ e.payload.status or e.payload.verified or 'checked' }}.{% elif kind == 'forget_request' %}Request only; no deletion.{% else %}Scoped action only.{% endif %}</span></div>
+              <div class="log-kv"><b>Action payload</b><pre class="logpayload">{{ e.payload|tojson(indent=2) }}</pre></div>
+              <div class="log-kv"><b>Ledger receipt</b><span class="mono">{{ e.hash }}</span></div>
+            </div>
+          </details>
           {% endfor %}
         </div>
         {% else %}
@@ -1400,6 +1604,21 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
     <div class="f-links"><a href="https://github.com/udirobert/memory-customs">github</a> · re-run the attacks: <span class="mono">POST /demo/attack-matrix</span> · measured results in docs/EVAL.md</div>
   </footer>
 
+<dialog class="confirm-modal" id="confirmModal" aria-labelledby="cmTitle">
+  <div class="cm-card">
+    <button class="cm-x" type="button" aria-label="Close" onclick="closeConfirm()">×</button>
+    <div class="cm-kicker" id="cmKicker"></div>
+    <h3 class="cm-title" id="cmTitle"></h3>
+    <p class="cm-lead" id="cmLead"></p>
+    <div class="cm-rows" id="cmRows"></div>
+    <p class="cm-note" id="cmNote"></p>
+    <div class="cm-actions">
+      <button class="ghost" type="button" onclick="closeConfirm()">Cancel</button>
+      <button class="solid" type="button" id="cmConfirm"></button>
+    </div>
+  </div>
+</dialog>
+
 <script>
 /* ── sound: one synthesized stamp thud, mutable ── */
 let sndOn = sessionStorage.getItem('mc-snd') !== 'off';
@@ -1426,6 +1645,152 @@ function openWorkspace(name){
     t.setAttribute('aria-selected', active ? 'true' : 'false');
   });
   panels.forEach(p=>p.classList.toggle('active', p.dataset.wpanel === name));
+}
+
+function focusChat(){
+  const input = document.getElementById('chatmsg');
+  if(input){ input.focus(); window.scrollTo({top:0, behavior:'smooth'}); }
+}
+
+/* dismissible next-step card — explicit stage, remembered for this session */
+function dismissNextStep(btn){
+  const el = btn?.closest?.('.nextstep');
+  if(!el) return;
+  sessionStorage.setItem('mc-next-dismissed', el.dataset.nextSig || '');
+  el.hidden = true;
+}
+function initNextStep(){
+  const el = document.getElementById('nextstep');
+  if(el && sessionStorage.getItem('mc-next-dismissed') === el.dataset.nextSig) el.hidden = true;
+}
+function setNextStepQueue(count){
+  const el = document.getElementById('nextstep');
+  if(!el || count < 1) return;
+  const sig = 'queue:' + count;
+  el.dataset.nextStage = 'queue';
+  el.dataset.nextSig = sig;
+  const body = el.querySelector('.ns-body');
+  if(body) body.innerHTML = `<b>${count} draft${count === 1 ? '' : 's'} ${count === 1 ? 'is' : 'are'} waiting for your stamp.</b><span>Nothing becomes memory until you approve it.</span>`;
+  const action = el.querySelector('.ns-action');
+  if(action){ action.textContent = 'Review queue'; action.onclick = ()=>openWorkspace('queue'); }
+  if(sessionStorage.getItem('mc-next-dismissed') !== sig) el.hidden = false;
+}
+
+/* queue view: visible, user-controlled sorting and filtering */
+let queueFilter = 'all';
+function setQueueFilter(mode, btn){
+  queueFilter = mode;
+  document.querySelectorAll('[data-qfilter]').forEach(b=>{
+    const active = b.dataset.qfilter === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  applyQueueView();
+}
+function resetQueueFilter(){
+  setQueueFilter('all', document.querySelector('[data-qfilter="all"]'));
+}
+function applyQueueView(){
+  const main = document.getElementById('queue-main');
+  const more = document.getElementById('queue-more');
+  const moreGrid = document.getElementById('queue-more-grid');
+  const stash = document.getElementById('queue-stash');
+  const empty = document.getElementById('queue-filter-empty');
+  const note = document.getElementById('queue-order-note');
+  if(!main || !moreGrid || !stash) return;
+  const sort = document.getElementById('queueSort')?.value || 'priority';
+  const all = Array.from(document.querySelectorAll('#queue .card'));
+  const sens = {high:0, medium:1, low:2};
+  const stampTime = (c)=>{
+    const t = Date.parse(c.dataset.created || '');
+    return Number.isFinite(t) ? t : 0;
+  };
+  const matches = all.filter(c => queueFilter === 'all' ||
+    (queueFilter === 'contradiction' ? c.dataset.contradiction === '1' : c.dataset.sensitivity === 'high'));
+  matches.sort((a, b)=>{
+    if(sort === 'newest') return stampTime(b) - stampTime(a);
+    if(sort === 'oldest') return stampTime(a) - stampTime(b);
+    const ac = a.dataset.contradiction === '1' ? 0 : 1;
+    const bc = b.dataset.contradiction === '1' ? 0 : 1;
+    const as = sens[a.dataset.sensitivity] ?? 3;
+    const bs = sens[b.dataset.sensitivity] ?? 3;
+    if(sort === 'sensitivity') return (as - bs) || (ac - bc) || (stampTime(b) - stampTime(a));
+    return (ac - bc) || (as - bs) || (stampTime(b) - stampTime(a));
+  });
+  all.forEach(c => { if(!matches.includes(c)) stash.appendChild(c); });
+  matches.forEach((c, i)=> (i < 4 ? main : moreGrid).appendChild(c));
+  if(more){
+    const extra = Math.max(0, matches.length - 4);
+    more.hidden = extra === 0;
+    if(extra === 0) more.open = false;
+    const summary = more.querySelector('summary');
+    if(summary) summary.textContent = `Show ${extra} more waiting at the border…`;
+  }
+  if(empty){
+    const none = all.length > 0 && matches.length === 0;
+    empty.hidden = !none;
+    const et = document.getElementById('queue-filter-empty-text');
+    if(et) et.textContent = none ? 'No drafts match this filter.' : '';
+  }
+  if(note){
+    const sortNotes = {
+      priority: 'Sorted by contradictions, then sensitivity · newest first within each band',
+      sensitivity: 'Sorted by sensitivity (high first) · contradictions break ties',
+      newest: 'Sorted newest first · contradictions and sensitivity stay as labels, not promotion',
+      oldest: 'Sorted oldest first · contradictions and sensitivity stay as labels, not promotion'
+    };
+    const filterNotes = {all:'', contradiction:' · filtered to contradictions', high:' · filtered to high sensitivity'};
+    note.textContent = `${sortNotes[sort]}${filterNotes[queueFilter] || ''} · showing ${matches.length} of ${all.length}.`;
+  }
+}
+
+/* consequence preview dialog — feedforward before consequential actions */
+let pendingConfirm = null;
+function closeConfirm(){
+  const modal = document.getElementById('confirmModal');
+  if(!modal) return;
+  pendingConfirm = null;
+  if(typeof modal.close === 'function'){ if(modal.open) modal.close(); }
+  else modal.removeAttribute('open');
+}
+function openConfirm(opts){
+  const modal = document.getElementById('confirmModal');
+  if(!modal){
+    if(window.confirm(opts.lead || opts.title || 'Continue?')) opts.onConfirm?.();
+    return;
+  }
+  document.getElementById('cmKicker').textContent = opts.kicker || 'confirm';
+  document.getElementById('cmTitle').textContent = opts.title || 'Confirm action';
+  document.getElementById('cmLead').textContent = opts.lead || '';
+  const rows = document.getElementById('cmRows');
+  rows.innerHTML = '';
+  (opts.rows || []).forEach(r=>{
+    const row = document.createElement('div');
+    row.className = 'cm-row';
+    const k = document.createElement('span');
+    k.className = 'cm-k';
+    k.textContent = r.k || '';
+    const v = document.createElement('span');
+    v.className = 'cm-v';
+    v.textContent = r.v ?? '';
+    row.append(k, v);
+    rows.appendChild(row);
+  });
+  document.getElementById('cmNote').textContent = opts.note || '';
+  const btn = document.getElementById('cmConfirm');
+  btn.textContent = opts.confirmLabel || 'Confirm';
+  btn.classList.toggle('danger', !!opts.danger);
+  btn.disabled = false;
+  pendingConfirm = opts.onConfirm || null;
+  btn.onclick = async ()=>{
+    if(!pendingConfirm){ closeConfirm(); return; }
+    const fn = pendingConfirm;
+    btn.disabled = true;
+    try { await fn(); } catch(e) { console.error(e); } finally { btn.disabled = false; closeConfirm(); }
+  };
+  if(typeof modal.showModal === 'function'){ if(!modal.open) modal.showModal(); }
+  else modal.setAttribute('open', '');
+  btn.focus();
 }
 
 /* guided loop progress — sessionStorage so reloads don't lose it */
@@ -1694,7 +2059,7 @@ function escapeHtml(t){
   d.textContent = t; return d.innerHTML;
 }
 function injectCandidates(candidates){
-  const queue = document.querySelector('#queue .queuegrid') || document.querySelector('#queue');
+  const queue = document.getElementById('queue-main') || document.querySelector('#queue .queuegrid') || document.querySelector('#queue');
   if(!queue) return;
   const reviewable = (candidates||[]).filter(c =>
     c.policy_state === 'pending' || c.policy_state === 'contradiction_review');
@@ -1707,12 +2072,20 @@ function injectCandidates(candidates){
     card.id = 'card-'+c.candidate_id;
     card.style.opacity = '0';
     const contra = c.policy_state === 'contradiction_review';
+    const conflictId = (c.conflict_ids && c.conflict_ids[0]) || '';
+    card.dataset.claim = c.claim || '';
+    card.dataset.sensitivity = c.sensitivity || '';
+    card.dataset.contradiction = contra ? '1' : '0';
+    card.dataset.created = c.created_at || new Date().toISOString();
+    card.dataset.conflictId = conflictId;
+    card.dataset.conflictClaim = (c.conflicts && c.conflicts[0] && c.conflicts[0].claim) || '';
     const youBadge = `<svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>`;
+    const supersedeCall = conflictId ? `confirmDecide('${c.candidate_id}','approve','${conflictId}')` : `decideProbe('${c.candidate_id}')`;
     const buttons = contra
-      ? `<button class="solid" onclick="decideProbe('${c.candidate_id}')">${youBadge}Approve &amp; supersede</button>
-         <button class="ghost" onclick="decide('${c.candidate_id}','approve','none')">Not a conflict — approve</button>
+      ? `<button class="solid" onclick="${supersedeCall}">${youBadge}Approve &amp; supersede</button>
+         <button class="ghost" onclick="confirmDecide('${c.candidate_id}','approve','none')">Not a conflict — approve</button>
          <button class="ghost" onclick="decide('${c.candidate_id}','reject')">Reject</button>`
-      : `<button class="solid" onclick="decide('${c.candidate_id}','approve')">${youBadge}Approve</button>
+      : `<button class="solid" onclick="confirmDecide('${c.candidate_id}','approve')">${youBadge}Approve</button>
          <button class="ghost" onclick="decide('${c.candidate_id}','reject')">Reject</button>`;
     card.innerHTML =
       `<div class="claim">${escapeHtml(c.claim)}</div>
@@ -1739,20 +2112,76 @@ function injectCandidates(candidates){
   if(countEl) countEl.textContent = `(${total})`;
   const tabCount = document.querySelector('[data-tab-count="queue"]');
   if(tabCount) tabCount.textContent = String(total);
+  applyQueueView();
+  setNextStepQueue(total);
   openWorkspace('queue');
 }
-/* contradiction supersede for live-injected cards: probe for the conflict id,
-   then supersede it — uses the real 409 contract */
+/* contradiction supersede for live-injected cards without embedded conflict ids:
+   probe for the conflict id, then preview and confirm using the real 409 contract */
 async function decideProbe(id){
   const probe = await fetch(`/memory/candidates/${id}/approve`, {method:'POST'});
   if(probe.status === 409){
     const j = await probe.json();
     const conflict = j?.detail?.conflicts_with?.[0];
-    if(conflict){ decide(id, 'approve', conflict); return; }
+    if(conflict){ confirmDecide(id, 'approve', conflict); return; }
   }
   if(probe.status === 200){ stampAndClose(id, 'approve'); return; }
   const j = await probe.json().catch(()=>({}));
   document.getElementById('result').textContent = `approve: ${probe.status} ${JSON.stringify(j).slice(0,200)}`;
+}
+
+/* feedforward before approving: show exactly what will change */
+function confirmDecide(id, action, supersede){
+  const card = document.getElementById('card-'+id);
+  const claim = card?.dataset.claim || 'this memory';
+  if(action !== 'approve'){ decide(id, action, supersede); return; }
+  if(supersede && supersede !== 'none'){
+    const old = card?.dataset.conflictClaim || '';
+    openConfirm({
+      kicker:'owner stamp',
+      title:'Approve & replace this memory?',
+      lead:'Only your stamp commits a memory.',
+      rows:[
+        {k:'New memory', v:claim},
+        {k:'Replaces active memory', v:old || 'The conflicting approved memory in this namespace'},
+        {k:'After you approve', v:'The new claim becomes active and recallable. The old memory stays in the ledger and history, but is no longer recallable.'},
+        {k:'Passports & receipts', v:'Existing passports covering the old claim show stale and withhold claims until you issue a fresh passport. Old receipts still verify as inactive.'}
+      ],
+      note:'Approval is recorded as a ledger receipt. You can still forget the new memory later; forgetting is recorded and cannot be silent.',
+      confirmLabel:'Approve & supersede',
+      onConfirm:()=>decide(id, 'approve', supersede)
+    });
+    return;
+  }
+  if(supersede === 'none'){
+    openConfirm({
+      kicker:'owner stamp',
+      title:'Approve alongside the old memory?',
+      lead:'You are saying the overlap is not a contradiction.',
+      rows:[
+        {k:'New memory', v:claim},
+        {k:'Existing memory', v:card?.dataset.conflictClaim || 'The overlapping approved memory'},
+        {k:'After you approve', v:'Both claims stay active and recallable. The acknowledgement is written to the ledger.'}
+      ],
+      note:'If this is actually an update, cancel and choose Approve & supersede instead.',
+      confirmLabel:'Approve alongside',
+      onConfirm:()=>decide(id, 'approve', 'none')
+    });
+    return;
+  }
+  openConfirm({
+    kicker:'owner stamp',
+    title:'Approve this memory?',
+    lead:'Only your stamp commits a memory.',
+    rows:[
+      {k:'Memory', v:claim},
+      {k:'After you approve', v:'It becomes active memory, recallable by you and by agents with access. A receipt is written to the ledger.'},
+      {k:'If this is wrong later', v:'You can forget it from Memories; forgetting is recorded and cannot be silent.'}
+    ],
+    note:'Nothing is remembered until you confirm.',
+    confirmLabel:'Approve & stamp',
+    onConfirm:()=>decide(id, 'approve')
+  });
 }
 
 /* ── approve / reject with stamp slam ── */
@@ -2066,7 +2495,25 @@ function renderBrief(text){
   }
   return `<div class="card" style="max-width:640px;margin:14px auto;text-align:left;transform:none">${html}</div>`;
 }
-async function forgetMemory(id, btn){
+function forgetMemory(id, btn){
+  const card = btn?.closest?.('.card');
+  const claim = card?.querySelector('.mem-claim')?.textContent?.trim() || card?.dataset?.claim || 'this memory';
+  openConfirm({
+    kicker:'forget memory',
+    title:'Forget this memory?',
+    lead:'It will be withheld from recall and passports immediately.',
+    rows:[
+      {k:'Memory', v:claim},
+      {k:'What changes', v:'Removed from recall right away. Any passport covering this claim shows stale and withholds all claims until you issue a fresh passport.'},
+      {k:'What stays', v:'A tombstone remains in the ledger so the forgetting is auditable. The receipt still verifies as inactive.'}
+    ],
+    note:'This cannot be undone. To remember it again you would have to tell the agent and approve a new memory.',
+    confirmLabel:'Forget this memory',
+    danger:true,
+    onConfirm:()=>doForgetMemory(id, btn)
+  });
+}
+async function doForgetMemory(id, btn){
   const r = await fetch(`/memory/${id}/forget`, {method:'POST'});
   if(r.status !== 200){
     document.getElementById('result').textContent = `forget: ${r.status} — that memory is not yours to erase.`;
@@ -2177,13 +2624,51 @@ async function issueAgentGrant(){
     if(btn){ btn.disabled = false; btn.textContent = 'issue scoped key'; }
   }
 }
-async function revokeGrant(id){
-  if(!confirm('Revoke this agent key immediately? Any agent using it will be refused.')) return;
+function revokeGrant(id, btn){
+  const card = btn?.closest?.('.permit');
+  const name = card?.querySelector('.permit-title')?.textContent?.trim() || 'this agent';
+  const scopes = card ? Array.from(card.querySelectorAll('.pchip')).map(x=>x.textContent.trim()).join(', ') : '';
+  openConfirm({
+    kicker:'agent key',
+    title:'Revoke this agent key?',
+    lead:`${name} will lose access on its next call.`,
+    rows:[
+      {k:'Agent', v:name},
+      {k:'Current scopes', v:scopes || 'scoped access'},
+      {k:'After revoke', v:'Every recall, propose, verify, or forget request with this key fails with 401. Existing receipts stay verifiable.'}
+    ],
+    note:'Revocation is immediate and cannot be undone. Issue a new scoped key if the agent needs access again.',
+    confirmLabel:'Revoke key',
+    danger:true,
+    onConfirm:()=>doRevokeGrant(id)
+  });
+}
+async function doRevokeGrant(id){
   const r = await fetch(`/agent/grants/${encodeURIComponent(id)}/revoke`, {method:'POST'});
   if(r.ok) location.reload(); else alert(`revoke failed: ${r.status}`);
 }
+function exportPassport(){
+  const purpose = document.getElementById('passportPurpose')?.value || 'personal assistant memory access';
+  const days = Number(document.getElementById('passportDays')?.value || 7);
+  const countEl = document.getElementById('passportClaimCount');
+  const count = Number(countEl?.dataset?.count || 0);
+  openConfirm({
+    kicker:'signed passport',
+    title:count ? 'Sign this memory passport?' : 'Sign an empty passport?',
+    lead:count ? `${count} owner-approved claim${count === 1 ? '' : 's'} will be included.` : 'No approved owner memories will be included.',
+    rows:[
+      {k:'Purpose', v:purpose},
+      {k:'Valid for', v:`${days} day${days === 1 ? '' : 's'} from now`},
+      {k:'What the link reveals', v:count ? `The ${count} currently active owner claim${count === 1 ? '' : 's'} in the signed bundle — nothing else from your memory.` : 'No claims — the passport verifies but contains nothing.'},
+      {k:'After signing', v:'Forgetting a claim, revoking the passport, or expiry withholds every claim on the live verify page.'}
+    ],
+    note:'The downloaded bundle stays portable, but the live verify page is the source of truth for revocation, expiry, and claim status.',
+    confirmLabel:count ? 'Sign passport' : 'Sign empty passport',
+    onConfirm:()=>issuePassportNow()
+  });
+}
 let lastPassport = null;
-async function exportPassport(){
+async function issuePassportNow(){
   const box = document.getElementById('passportResult');
   const btn = document.getElementById('signPassportBtn');
   if(btn){ btn.disabled = true; btn.textContent = 'signing…'; }
@@ -2242,10 +2727,34 @@ async function downloadPassport(id){
   }
   savePassportBundle(p);
 }
-async function revokePassport(id){
-  if(!confirm('Revoke this passport immediately? Existing links will stop showing claims.')) return;
+function revokePassport(id, btn){
+  const card = btn?.closest?.('.permit');
+  const sub = card?.querySelector('.permit-sub')?.textContent?.trim() || 'signed passport';
+  openConfirm({
+    kicker:'signed passport',
+    title:'Revoke this passport?',
+    lead:'Existing verify links will stop showing any claims.',
+    rows:[
+      {k:'Passport', v:id},
+      {k:'Coverage', v:sub},
+      {k:'After revoke', v:'The verify page reports Passport revoked and withholds every claim immediately. A downloaded bundle keeps its offline signature, but the live page no longer validates it.'}
+    ],
+    note:'Revocation is immediate and cannot be undone. Sign a fresh passport if you need to share claims again.',
+    confirmLabel:'Revoke passport',
+    danger:true,
+    onConfirm:()=>doRevokePassport(id)
+  });
+}
+async function doRevokePassport(id){
   const r = await fetch(`/passports/${encodeURIComponent(id)}/revoke`, {method:'POST'});
   if(r.ok) location.reload(); else alert(`revoke failed: ${r.status}`);
+}
+initNextStep();
+applyQueueView();
+const confirmModal = document.getElementById('confirmModal');
+if(confirmModal){
+  confirmModal.addEventListener('click', (e)=>{ if(e.target === confirmModal) closeConfirm(); });
+  confirmModal.addEventListener('cancel', (e)=>{ e.preventDefault(); closeConfirm(); });
 }
 if(window.matchMedia && window.matchMedia('(pointer:fine)').matches && window.innerWidth >= 640){ document.getElementById('chatmsg')?.focus(); }
 </script>

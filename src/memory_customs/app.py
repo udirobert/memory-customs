@@ -179,7 +179,15 @@ def create_app(
                 status = "expired"
             else:
                 status = "active"
-            out.append({**grant, "status": status})
+            out.append(
+                {
+                    **grant,
+                    "status": status,
+                    "visible_claim_count": len(
+                        store.active_memories(grant["namespace"])
+                    ),
+                }
+            )
         return out
 
     def agent_grant_for(request: Request, scope: str | None = None) -> dict:
@@ -272,6 +280,23 @@ def create_app(
             reject_reasons=c["reject_reasons"],
             created_at=c["created_at"],
         )
+
+    def attach_conflicts(candidates: list[dict]) -> None:
+        """Attach conflicting approved memories so the UI can preview what a
+        supersede replaces before the owner stamps it."""
+        from .policy import subject_key as _sk
+
+        for c in candidates:
+            conflicts = (
+                store.find_contradictions(c["namespace"], _sk(c["claim"]), c["claim"])
+                if c["policy_state"] == "contradiction_review"
+                else []
+            )
+            c["conflict_ids"] = [m["memory_id"] for m in conflicts]
+            c["conflicts"] = [
+                {"memory_id": m["memory_id"], "claim": m["claim"]}
+                for m in conflicts
+            ]
 
     # ── core pipeline ─────────────────────────────────────────────────────
 
@@ -587,21 +612,9 @@ def create_app(
             for m in store.active_memories(namespace)
         ]
         pending = store.pending_candidates(namespace)
-        # Contradiction candidates carry their conflicting memory ids so the
+        # Contradiction candidates carry their conflicting memories so the
         # owner can adjudicate: supersede the old memory, or approve anyway.
-        from .policy import subject_key as _sk
-
-        for c in pending:
-            c["conflict_ids"] = (
-                [
-                    m["memory_id"]
-                    for m in store.find_contradictions(
-                        c["namespace"], _sk(c["claim"]), c["claim"]
-                    )
-                ]
-                if c["policy_state"] == "contradiction_review"
-                else []
-            )
+        attach_conflicts(pending)
         # Surface contradictions first, then higher-sensitivity items, while
         # preserving the store's newest-first order within each band.
         _sensitivity_rank = {"high": 0, "medium": 1, "low": 2}
@@ -636,6 +649,7 @@ def create_app(
                     else 0
                 ),
                 "agent_access": store.agent_access_log(20) if authorized else [],
+                "scope_notes": agent_access.SCOPE_NOTES,
                 "scoreboard": store.attack_scoreboard(),
                 "naughty_wall": store.quarantined_wall(8),
                 **_owner_context(request),
@@ -717,7 +731,18 @@ def create_app(
         namespace: str | None = None,
     ):
         ns = namespace if owner_authorized(request, x_owner_token) else visitor_namespace(request)
-        return {"candidates": [cand_out(c) for c in store.pending_candidates(ns)]}
+        cands = store.pending_candidates(ns)
+        attach_conflicts(cands)
+        return {
+            "candidates": [
+                {
+                    **cand_out(c).model_dump(),
+                    "conflict_ids": c["conflict_ids"],
+                    "conflicts": c["conflicts"],
+                }
+                for c in cands
+            ]
+        }
 
     @app.post("/memory/candidates/{candidate_id}/approve")
     def approve(
