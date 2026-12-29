@@ -13,7 +13,7 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
 
 ## Notes
 
-- Repo went public at submission time (); README connector list corrected to shipped state first.
+- Repo went public at submission time; README connector list corrected to shipped state first.
 - X composer mangled multi-paragraph paste twice — final post is a short single paragraph + a reply carrying the links.
 - YouTube upload required staging the mp4 at `/tmp` — the browser lacks `~/Downloads` folder access.
 - Community-guidelines check was still running at publish; video is unlisted, not public.
@@ -21,7 +21,7 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
 
 ## v2 changes (2026-12-27)
 
-- VO regenerated with Fish Audio "Adrian" voice (, model `s3-pro-free`) via `scripts/fish-tts.mjs` — word-level alignment from `/v1/tts/stream/with-timestamp` feeds `audio_meta.json` → `gen-captions.py` → `captions.html`.
+- VO regenerated with Fish Audio "Adrian" voice (model `s3-pro-free`) via `scripts/fish-tts.mjs` — word-level alignment from `/v1/tts/stream/with-timestamp` feeds `audio_meta.json` → `gen-captions.py` → `captions.html`.
 - Edge-tts originals kept locally at `video/assets/voice-edge-tts-backup/` (gitignored).
 - Render `video_2026-12-27_11-59-03.mp4`, −19.6 LUFS integrated.
 
