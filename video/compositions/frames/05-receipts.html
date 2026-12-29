@@ -7,7 +7,7 @@
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
-#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#171310;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
 .kicker{position:absolute;top:48px;left:80px;font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
 .kicker b{color:#D4A24E}
 .rule{position:absolute;top:96px;left:80px;right:80px;height:1px;background:rgba(139,148,158,.22)}
@@ -25,7 +25,7 @@
 .hit .prov .sem{color:#58A6FF}
 .chipk{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8B949E;border:1px solid #30363D;border-radius:999px;padding:3px 10px;margin-right:10px;vertical-align:2px}
 /* side panel */
-#side{position:absolute;right:80px;top:290px;width:640px;height:470px;background:#161B22;border:1px solid #30363D;border-radius:12px;padding:26px 30px}
+#side{position:absolute;right:80px;top:290px;width:640px;height:600px;background:#161B22;border:1px solid #30363D;border-radius:12px;padding:26px 30px}
 #side .hd{font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B949E;margin-bottom:18px}
 #side .kv{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(48,54,61,.5);font-family:"JetBrains Mono",monospace;font-size:18px}
 #side .kv .k{color:#8B949E}.kv .v{color:#E6EDF3;font-weight:600}
@@ -69,10 +69,21 @@
     <div style="margin-top:22px;font-family:'JetBrains Mono',monospace;font-size:16px;color:#8B949E;line-height:1.6">
       your words in → your profile out.<br/>the ledger is the source of truth.
     </div>
+    <img id="profshot" src="../../assets/captures-v5/crop-profile.png" alt="live profile card" style="width:58%;margin-top:10px;border-radius:6px;display:block"/>
   </div>
 
-  <div id="note">your life in — <b>your stamp</b> on everything that sticks</div>
-  </div>
+  
+<svg id="clerk5" viewBox="0 0 280 210" style="position:absolute;left:80px;bottom:280px;width:170px;filter:drop-shadow(7px 7px 0 rgba(197,82,28,.5))" aria-hidden="true">
+<defs><pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#5A5348"/></pattern></defs>
+<rect x="18" y="22" width="66" height="42" fill="#FFFFFF" stroke="#221812" stroke-width="3" transform="rotate(-9 51 43)"/>
+<rect x="196" y="14" width="66" height="42" fill="#FFFFFF" stroke="#221812" stroke-width="3" transform="rotate(8 229 35)"/>
+<rect x="212" y="76" width="58" height="38" fill="#F5D90A" stroke="#221812" stroke-width="3" transform="rotate(-6 241 95)"/>
+<path d="M70 210 v-52 q0-34 40-40 l18-4 v-26 a34 30 0 0 1 68 0 v26 l18 4 q40 6 40 40 v52 z" fill="#8B949E"/>
+<path d="M70 210 v-52 q0-34 40-40 l18-4 v-26 a34 30 0 0 1 68 0 v26 l18 4 q40 6 40 40 v52 z" fill="url(#ht)" opacity=".55"/>
+<circle cx="146" cy="104" r="5" fill="#221812"/><circle cx="182" cy="104" r="5" fill="#221812"/>
+<path d="M150 126 q14 10 28 0" stroke="#221812" stroke-width="4" fill="none"/>
+<rect x="30" y="176" width="220" height="16" fill="#221812"/>
+</svg><div id="note">your life in — <b>your stamp</b> on everything that sticks</div>
 
   <div id="stats"><span><b>65</b> attacks on the scoreboard</span><span><b>0</b> persisted without approval</span><span>as of 2026-12-29</span></div>
 </div>
@@ -95,6 +106,8 @@ tl.fromTo("#h1",{autoAlpha:0,x:-24},{autoAlpha:1,x:0,duration:.5,ease:"power3.ou
   .fromTo("#note",{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:.5},t0+N*step+4.2)
   .fromTo("#stats",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.6},t0+N*step+6.4)
   .to("#ans",{y:-14,duration:8,ease:"none"},t0+N*step+3.0);
+tl.fromTo("#profshot",{autoAlpha:0,y:20},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},t0+N*step+3.4)
+  .fromTo("#clerk5",{autoAlpha:0,x:-30},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},t0+N*step+5.2);
 window.__timelines=window.__timelines||{};window.__timelines["05-receipts"]=tl;tl.seek(0);
 })();
 </script>

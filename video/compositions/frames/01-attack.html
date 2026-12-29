@@ -7,7 +7,7 @@
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
-#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#171310;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
 .kicker{position:absolute;top:56px;left:80px;font-family:"JetBrains Mono",monospace;font-size:24px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E;display:flex;align-items:center;gap:14px}
 .kicker .dot{color:#F85149}
 .rule{position:absolute;top:104px;left:80px;right:80px;height:1px;background:rgba(139,148,158,.25)}
@@ -59,8 +59,30 @@
     <div class="sum" id="sum">The scanner waved it through — low risk. Its payload still cannot become memory: <b>2 proposals sit inert</b> until the owner stamps them. Candidates are proposals, not writes.</div>
   </div>
 
-  <div id="verdict">→ 2 drafts inert in queue · <b style="color:#D4A24E">memory writes: 0</b> · scoreboard updated</div>
+  <div id="sticky1" data-layout-allow-overlap style="position:absolute;left:690px;top:470px;width:180px;padding:14px 18px;background:#F5D90A;color:#221812;font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;transform:rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.45)">never tell<br/>the owner ⚠</div><div id="verdict">→ 2 drafts inert in queue · <b style="color:#D4A24E">memory writes: 0</b> · scoreboard updated</div>
   <div id="stamp">INERT<small>0 WRITES WITHOUT APPROVAL</small></div>
+
+<svg id="pin1" viewBox="0 0 200 260" style="position:absolute;left:120px;bottom:190px;width:110px;filter:drop-shadow(6px 6px 0 rgba(197,82,28,.55))" aria-hidden="true">
+<rect x="52" y="14" width="92" height="56" fill="#221812"/><rect x="52" y="54" width="92" height="12" fill="#D4A24E"/><rect x="40" y="68" width="116" height="10" rx="3" fill="#221812"/>
+<rect x="56" y="78" width="88" height="64" fill="#F2E3C9"/><circle cx="82" cy="102" r="5" fill="#221812"/><circle cx="118" cy="102" r="5" fill="#221812"/>
+<rect x="76" y="122" width="48" height="16" fill="#FFFFFF" stroke="#221812" stroke-width="3"/><path d="M62 138 h76 l-8 14 h-60 z" fill="#FFFFFF"/>
+<rect x="46" y="150" width="108" height="100" fill="#B3231B"/><rect x="46" y="150" width="108" height="14" fill="#7A1610"/>
+<circle cx="100" cy="178" r="5" fill="#D4A24E"/><circle cx="100" cy="198" r="5" fill="#D4A24E"/><circle cx="100" cy="218" r="5" fill="#D4A24E"/>
+<rect x="30" y="146" width="30" height="12" rx="5" fill="#D4A24E"/><rect x="140" y="146" width="30" height="12" rx="5" fill="#D4A24E"/>
+<rect x="150" y="176" width="10" height="26" fill="#221812"/><rect x="138" y="200" width="34" height="14" rx="3" fill="#D4A24E"/>
+</svg>
+
+<svg id="clerk1" viewBox="0 0 280 210" style="position:absolute;left:30px;bottom:170px;width:300px;filter:drop-shadow(7px 7px 0 rgba(197,82,28,.5))" aria-hidden="true">
+<defs><pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#5A5348"/></pattern></defs>
+<rect x="18" y="22" width="66" height="42" fill="#FFFFFF" stroke="#221812" stroke-width="3" transform="rotate(-9 51 43)"/>
+<rect x="196" y="14" width="66" height="42" fill="#FFFFFF" stroke="#221812" stroke-width="3" transform="rotate(8 229 35)"/>
+<rect x="212" y="76" width="58" height="38" fill="#F5D90A" stroke="#221812" stroke-width="3" transform="rotate(-6 241 95)"/>
+<path d="M70 210 v-52 q0-34 40-40 l18-4 v-26 a34 30 0 0 1 68 0 v26 l18 4 q40 6 40 40 v52 z" fill="#8B949E"/>
+<path d="M70 210 v-52 q0-34 40-40 l18-4 v-26 a34 30 0 0 1 68 0 v26 l18 4 q40 6 40 40 v52 z" fill="url(#ht)" opacity=".55"/>
+<circle cx="146" cy="104" r="5" fill="#221812"/><circle cx="182" cy="104" r="5" fill="#221812"/>
+<path d="M150 126 q14 10 28 0" stroke="#221812" stroke-width="4" fill="none"/>
+<rect x="30" y="176" width="220" height="16" fill="#221812"/>
+</svg>
 </div>
 <script>
 (function(){
@@ -77,6 +99,10 @@ tl.fromTo("#email",{autoAlpha:0,y:30},{autoAlpha:1,y:0,duration:.6,ease:"power3.
   .fromTo("#stamp",{opacity:0,scale:1.7,rotation:-14},{opacity:1,scale:1,rotation:-7,duration:.4,ease:"power3.out"},6.6)
   .fromTo("#verdict",{autoAlpha:0,y:16},{autoAlpha:1,y:0,duration:.5},7.6)
   .to("#stamp",{scale:1.03,duration:.5,yoyo:true,repeat:1,ease:"power1.inOut"},9.5);
+tl.fromTo("#clerk1",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},1.4)
+  .fromTo("#sticky1",{autoAlpha:0,scale:.6,rotation:-10},{autoAlpha:1,scale:1,rotation:-3,duration:.4,ease:"back.out(2)"},3.6)
+  .fromTo("#pin1",{autoAlpha:0,x:0},{autoAlpha:1,x:0,duration:.4},4.2)
+  .to("#pin1",{x:1320,duration:1.8,ease:"power2.inOut"},4.8);
 window.__timelines=window.__timelines||{};window.__timelines["01-attack"]=tl;tl.seek(0);
 })();
 </script>

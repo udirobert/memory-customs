@@ -7,7 +7,7 @@
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
-#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#171310;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
 .kicker{position:absolute;top:44px;left:64px;font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
 .kicker b{color:#D4A24E}
 .rule{position:absolute;top:88px;left:64px;right:64px;height:1px;background:rgba(139,148,158,.22)}
@@ -22,7 +22,7 @@
 .kv .v.green{color:#3FB950}.kv .v.gold{color:#D4A24E}
 .tx{padding:16px 20px;font-size:20px;line-height:1.5;color:#8B949E}
 .tx mark{background:rgba(212,162,78,.16);color:#E6EDF3;border-radius:3px;padding:0 3px}
-.cand{margin:10px 16px;padding:12px 16px;border:1px solid #30363D;border-radius:8px;background:#0D1117}
+.cand{margin:10px 16px;padding:12px 16px;border:1px solid #30363D;border-radius:8px;background:#171310}
 .cand .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .cand .claim{font-size:19px;font-weight:600;color:#E6EDF3;line-height:1.35}
 .cand .ev{font-family:"JetBrains Mono",monospace;font-size:16px;color:#8B949E;margin-top:6px;line-height:1.45}
@@ -42,9 +42,9 @@
 .pola img{width:100%;display:block;border-radius:2px}
 .pola .cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(0,0,0,.62);letter-spacing:.04em}
 /* ledger strip */
-#ledger{position:absolute;left:64px;right:64px;bottom:56px;height:150px}
-#ledger .lt{font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B949E;margin-bottom:12px}
-.evrow{display:flex;align-items:center;gap:16px;padding:9px 16px;border:1px solid #30363D;border-radius:8px;background:#161B22;font-family:"JetBrains Mono",monospace;font-size:17px;margin-bottom:8px;width:fit-content}
+#ledger{position:absolute;left:64px;top:500px}
+#ledger .lt{font-family:"JetBrains Mono",monospace;font-size:17px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B949E;margin-bottom:9px}
+.evrow{display:flex;align-items:center;gap:14px;padding:6px 14px;border:1px solid #30363D;border-radius:8px;background:#161B22;font-family:"JetBrains Mono",monospace;font-size:16px;margin-bottom:6px;width:fit-content}
 .evrow .t{color:#8B949E}
 .evrow .n{color:#E6EDF3;font-weight:600}
 .evrow .m{color:#8B949E;font-size:15px}
@@ -88,8 +88,9 @@
     </div>
   </div>
 
-  <div id="nicestamp" style="position:absolute;left:64px;top:640px;padding:16px 30px;border:3px solid #3FB950;border-radius:12px;color:#3FB950;font-weight:900;font-size:40px;letter-spacing:.08em;transform:rotate(-3deg);box-shadow:0 0 0 6px rgba(63,185,80,.08)">NICE · APPROVED<small style="display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;letter-spacing:.18em;text-align:center;margin-top:6px;color:rgba(63,185,80,.85)">RECEIPTS: [ PINECONE ]</small></div>
+  <div id="nicestamp" style="position:absolute;left:64px;top:748px;padding:16px 30px;border:3px solid #3FB950;border-radius:12px;color:#3FB950;font-weight:900;font-size:40px;letter-spacing:.08em;transform:rotate(-3deg);box-shadow:0 0 0 6px rgba(63,185,80,.08)">NICE · APPROVED<small style="display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;letter-spacing:.18em;text-align:center;margin-top:6px;color:rgba(63,185,80,.85)">RECEIPTS: [ PINECONE ]</small></div>
 
+  <div style="position:absolute;left:840px;top:468px;width:860px;background:#F5F2EA;border-radius:6px;padding:10px 10px 30px;box-shadow:0 16px 44px rgba(0,0,0,.5);transform:rotate(.6deg)" id="theatershot_wrap"><img id="theatershot" src="../../assets/captures-v5/crop-theater.png" alt="live border crossing" style="width:100%;display:block;border-radius:2px"/><div style="position:absolute;left:0;right:0;bottom:7px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:15px;color:rgba(0,0,0,.62)">live · your note crossing the border — sprites.app</div></div>
   <div id="ledger">
     <div class="lt">ledger events — every step is a row</div>
     <div class="evrow" id="e1"><span class="t">agent.chat</span><span class="n">kind: note</span><span class="m">your words → intake</span></div>
@@ -114,6 +115,7 @@ tl.fromTo("#colA",{autoAlpha:0,x:-30},{autoAlpha:1,x:0,duration:.6,ease:"power3.
   .fromTo("#e4",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},11.8)
   .fromTo("#e5",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},13.2)
   .fromTo("#nicestamp",{autoAlpha:0,scale:1.6,rotation:3},{autoAlpha:1,scale:1,rotation:-3,duration:.4,ease:"power3.out"},13.4);
+tl.fromTo("#theatershot_wrap",{autoAlpha:0,y:30,rotation:2},{autoAlpha:1,y:0,rotation:.6,duration:.6,ease:"power3.out"},9.2);
 window.__timelines=window.__timelines||{};window.__timelines["03-pipeline"]=tl;tl.seek(0);
 })();
 </script>

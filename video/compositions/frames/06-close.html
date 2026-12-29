@@ -7,7 +7,7 @@
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
 @font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
-#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#0D1117;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#171310;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
 .kicker{position:absolute;top:52px;left:80px;font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
 .kicker b{color:#D4A24E}
 .rule{position:absolute;top:100px;left:80px;right:80px;height:1px;background:rgba(139,148,158,.22)}
@@ -54,8 +54,16 @@ total inputs scanned: 88
     <div class="word">MEMORY<br/><em>CUSTOMS</em></div>
     <div class="tag">the Nutcracker for agent memory.<br/>Your agent, on a Fly.io Sprite —<br/>Deepgram · Fireworks · Pinecone.</div>
   </div>
-  </div>
 
+<svg id="officer6" viewBox="0 0 200 260" style="position:absolute;right:120px;top:556px;width:150px;filter:drop-shadow(6px 6px 0 rgba(197,82,28,.55))" aria-hidden="true">
+<rect x="52" y="14" width="92" height="56" fill="#221812"/><rect x="52" y="54" width="92" height="12" fill="#D4A24E"/><rect x="40" y="68" width="116" height="10" rx="3" fill="#221812"/>
+<rect x="56" y="78" width="88" height="64" fill="#F2E3C9"/><circle cx="82" cy="102" r="5" fill="#221812"/><circle cx="118" cy="102" r="5" fill="#221812"/>
+<rect x="76" y="122" width="48" height="16" fill="#FFFFFF" stroke="#221812" stroke-width="3"/><path d="M62 138 h76 l-8 14 h-60 z" fill="#FFFFFF"/>
+<rect x="46" y="150" width="108" height="100" fill="#B3231B"/><rect x="46" y="150" width="108" height="14" fill="#7A1610"/>
+<circle cx="100" cy="178" r="5" fill="#D4A24E"/><circle cx="100" cy="198" r="5" fill="#D4A24E"/><circle cx="100" cy="218" r="5" fill="#D4A24E"/>
+<rect x="30" y="146" width="30" height="12" rx="5" fill="#D4A24E"/><rect x="140" y="146" width="30" height="12" rx="5" fill="#D4A24E"/>
+<rect x="150" y="176" width="10" height="26" fill="#221812"/><rect x="138" y="200" width="34" height="14" rx="3" fill="#D4A24E"/>
+</svg><div id="sticky6" style="position:absolute;left:880px;top:470px;padding:14px 18px;background:#F5D90A;color:#221812;font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;transform:rotate(-2deg);box-shadow:0 10px 24px rgba(0,0,0,.45)">call Mum —<br/>Christmas Day ✓</div>
   <div id="scope">
     <div class="cell">synthetic data only</div>
     <div class="cell"><b>65</b> attacks recorded</div>
@@ -75,9 +83,10 @@ var tl=gsap.timeline({paused:true});
 tl.fromTo("#digest",{autoAlpha:0,y:36},{autoAlpha:1,y:0,duration:.7,ease:"power3.out"},0.4)
   .fromTo("#lock .word",{autoAlpha:0,y:40},{autoAlpha:1,y:0,duration:.8,ease:"power3.out"},3.2)
   .fromTo("#lock .tag",{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},4.6)
+  .fromTo("#officer6",{autoAlpha:0,x:50},{autoAlpha:1,x:0,duration:.6,ease:"power3.out"},6.2)
+  .fromTo("#sticky6",{autoAlpha:0,scale:.5,rotation:-10},{autoAlpha:1,scale:1,rotation:-2,duration:.4,ease:"back.out(2)"},6.6)
   .fromTo("#scope",{autoAlpha:0,y:18},{autoAlpha:1,y:0,duration:.6,ease:"power3.out"},7.4)
-  .fromTo("#pola1",{autoAlpha:0,scale:.65,rotation:-5},{autoAlpha:1,scale:1,rotation:-1.4,duration:.6,ease:"back.out(1.5)"},5.9)
-    .fromTo("#links",{autoAlpha:0},{autoAlpha:1,duration:.7},9.6);
+  .fromTo("#links",{autoAlpha:0},{autoAlpha:1,duration:.7},9.6)
 window.__timelines=window.__timelines||{};window.__timelines["06-close"]=tl;tl.seek(0);
 })();
 </script>

@@ -46,3 +46,18 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
 - Staged for browser upload: `~/Downloads/memory-customs-hackmas-v4.mp4`
   and `/tmp/memory-customs-hackmas-v4.mp4`. YouTube link + resubmission
   record to be appended once uploaded.
+
+## v5 human cut rendered (2026-12-29) — upload pending
+
+- `renders/video_2026-12-29_v5.mp4` — 100s, 8.2MB, −19.4 LUFS. Same VO and
+  timeline as v4; picture reskinned toward the fondof collage grammar:
+  live-site screenshot heroes (border theater in frame 3, profile card with
+  Forget button in frame 5), hand-built paper-collage cutouts (overwhelmed
+  clerk, Nutcracker officer pin on the INERT stamp), sticky-note human
+  anchors ("never tell the owner", "call Mum — Christmas Day"), and the
+  product's warm near-black ground on frames 1/3/5/6. Fixed the v4 frame-6
+  nesting bug so the officer, sticky, scope strip and links animate in.
+- Captures: `assets/captures-v5/` (live Sprite, 2026-12-29).
+- Staged for browser upload: `~/Downloads/memory-customs-hackmas-v5.mp4`
+  and `/tmp/memory-customs-hackmas-v5.mp4`. YouTube link + resubmission
+  record to be appended once uploaded.
