@@ -16,11 +16,13 @@ import re
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlparse
+
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from memory_customs import (  # noqa: E402
-    box_export,
     deepgram,
     fireworks,
     gateway,
@@ -65,11 +67,24 @@ def main() -> int:
         "probes": [],
     }
 
-    wanted = {"pinecone", "box", "deepgram", "openai", "fireworks", "anthropic"}
+    wanted = {"pinecone", "deepgram", "fireworks"}
     live = {c.provider for c in conns}
     report["probes"].append(
         probe("gateway-discovery", lambda: f"{len(conns)} live, {len(available)} available")
     )
+    def _workos_login():
+        resp = httpx.get(
+            "http://127.0.0.1:8080/auth/login",
+            timeout=10,
+            follow_redirects=False,
+        )
+        if resp.status_code != 302:
+            return f"status={resp.status_code}"
+        host = urlparse(resp.headers.get("location", "")).netloc
+        has_state = "mc_oauth_state" in resp.headers.get("set-cookie", "")
+        return f"authorize_host={host} state_cookie={has_state}"
+
+    report["probes"].append(probe("workos:login-redirect", _workos_login))
     for provider in sorted(wanted):
         report["probes"].append(
             probe(
@@ -151,14 +166,6 @@ def main() -> int:
                 ),
             )
         )
-    if "box" in live:
-        report["probes"].append(
-            probe(
-                "box:export",
-                lambda: box_export.export_receipt({"smoke": True, "at": time.time()}),
-            )
-        )
-
     out = Path(__file__).resolve().parent.parent / "deploy" / "sprites" / "connector-smoke.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2))

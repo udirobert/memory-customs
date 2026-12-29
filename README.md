@@ -52,9 +52,9 @@ overwrite; recall always shows provenance; anonymous users write only to the
 `GET /health` · `GET /` (control room) · `POST /intake/text` ·
 `POST /intake/audio` · `GET /memory/pending` ·
 `POST /memory/candidates/{id}/approve` · `POST /memory/candidates/{id}/reject` ·
-`POST /memory/query` · `GET /memory` · `GET /events` ·
-`POST /agent/chat` · `POST /demo/attack` · `POST /demo/attack-matrix` ·
-`POST /demo/bounty` · `GET /demo/scoreboard` ·
+`POST /memory/query` · `GET /memory` · `GET /receipt/{memory_id}` ·
+`GET /events` · `POST /agent/chat` · `POST /demo/attack` ·
+`POST /demo/attack-matrix` · `POST /demo/bounty` · `GET /demo/scoreboard` ·
 `POST /automation/digest`
 
 ### The personal agent
@@ -79,7 +79,9 @@ guarantee.
 
 Owner-namespace writes require `X-Owner-Token`. Anonymous traffic is confined
 to a per-visitor namespace (issued on first visit) or the shared `demo`
-namespace for cookie-less API clients, and rate-limited.
+namespace for cookie-less API clients, and rate-limited. Anonymous
+`GET /memory` listings are scoped to the caller's own visitor namespace or
+`demo`; listing any other namespace requires owner auth.
 
 ### The live bounty
 
@@ -89,7 +91,15 @@ model sees it. `GET /demo/scoreboard` publishes the running tally computed
 from the ledger (attempts, quarantined, persisted-without-approval) plus the
 hash-chain head of the append-only event ledger, which anyone can re-verify.
 Nothing persists without the owner's stamp — Nice list — and quarantined
-payloads land on the Naughty list at the scan boundary.
+payloads land on the Naughty list at the scan boundary. Wall excerpts are
+server-moderated (abusive excerpts withheld; links, non-example emails, and
+account-like numbers redacted), and public attack endpoints have a separate
+per-IP limit (`MC_ATTACK_RATE_LIMIT_PER_MIN`, default 6/min).
+
+Downloaded receipts print a ledger-bound receipt hash and a
+`GET /receipt/{memory_id}` verification URL. Active receipts can be checked as
+JSON or HTML; forgotten, superseded, expired, or unverifiable receipts withhold
+the claim and evidence.
 
 Judges: start at [JUDGE.md](JUDGE.md) (5-minute verification runbook) and
 [docs/EVAL.md](docs/EVAL.md) (live-measured attack/benign/recall results).

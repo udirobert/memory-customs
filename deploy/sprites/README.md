@@ -21,7 +21,7 @@
 - Connector gateway discovery from inside the sprite works:
   `GET https://api.sprites.dev/v1/gateway/list` returns the full provider
   catalog; **zero live connections** at deploy time — every provider
-  (pinecone, box, deepgram, fireworks, openai, …) is `available` but not
+  (pinecone, deepgram, fireworks, …) is `available` but not
   connected. Connector probes degrade gracefully (`/health` reports false).
 
 ## Verified 2026-12-27 (in-window) — two live connectors, strengthened
@@ -62,16 +62,28 @@
   `user_management/authenticate` → email allowlist (`MC_OWNER_EMAIL`) →
   hashed session cookie. `auth.login` event confirmed in ledger.
   Non-connector credential exception documented in `workos.py`.
-- Still `available` but not connected: box (declined), openai/anthropic/gemini.
+- Active connectors only: Deepgram, Fireworks, Pinecone (gateway) and WorkOS
+  AuthKit (owner sign-in). Other catalog providers are intentionally not
+  connected and are not probed by the smoke script.
+
+## Verified 2026-12-29 (in-window) — active connectors re-smoked
+
+- `scripts/smoke_connectors.py` now targets only the active gateway connectors
+  (Pinecone, Deepgram, Fireworks) plus WorkOS configuration and Sprite gateway
+  discovery. Latest evidence: `deploy/sprites/connector-smoke.json`.
+- Public wall hardening and `GET /receipt/{memory_id}` deployed; anonymous
+  `GET /memory` listings are scoped to the caller's visitor namespace or
+  `demo`, while non-public namespaces require owner auth.
 
 ## Connector notes
 
 - All third-party calls must go through `https://api.sprites.dev/v1/gateway/<provider>`
   discovered via `/v1/gateway/list` — never hold provider keys on the sprite.
-- `scripts/smoke_connectors.py` records the real path/method/response per
-  connector into `connector-smoke.json`.
-- Known path risks to verify on first live connector: Box upload shape
-  (`/2.0/files/content` vs upload-session flow), Pinecone index host
+- `scripts/smoke_connectors.py` records the real path/method/response for the
+  active gateway connectors into `connector-smoke.json`.
+- Keep smoke probes focused on the app's active connectors (Pinecone, Deepgram,
+  Fireworks, WorkOS, Sprite gateway); unused catalog providers are out of scope.
+- Known path risks to verify on first live connector: Pinecone index host
   resolution through the gateway base URL, Deepgram `/v1/listen` params.
 
 ## Sprite 2 operational notes

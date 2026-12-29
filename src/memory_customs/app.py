@@ -1,8 +1,9 @@
 """Memory Customs — FastAPI control Sprite.
 
 Intake → signed Elcaro scan → deterministic candidate validation → owner
-approval → canonical SQLite ledger → recall with provenance. Pinecone, Box,
-and Deepgram are derived connectors reached through the Sprites gateway.
+approval → canonical SQLite ledger → recall with provenance. Pinecone,
+Deepgram, and Fireworks are the active derived connectors reached through the
+Sprites gateway.
 """
 
 from __future__ import annotations
@@ -20,7 +21,6 @@ from fastapi.templating import Jinja2Templates
 from . import (
     agent_chat,
     automation,
-    box_export,
     deepgram,
     fireworks,
     memory_query,
@@ -175,9 +175,14 @@ def create_app(
     ) -> str:
         if authorized:
             return requested or settings.owner_namespace
-        # Anonymous callers may name a namespace only by first visiting `/`
-        # (which issues the visitor cookie); otherwise the demo namespace.
-        if requested and requested.startswith("visitor-"):
+        # Anonymous callers cannot target another visitor namespace by putting
+        # a guessed id in the request; the id must match their own cookie.
+        # Everything else falls back to their cookie namespace or the demo.
+        if (
+            requested
+            and requested.startswith("visitor-")
+            and requested == request.cookies.get(VISITOR_COOKIE)
+        ):
             return requested
         return visitor_namespace(request)
 
@@ -349,7 +354,6 @@ def create_app(
             "service": "memory-customs",
             "scanner": settings.elcaro_base_url,
             "pinecone": pinecone_index.available(),
-            "box": box_export.available(),
             "deepgram": deepgram.provider_base("deepgram") is not None,
             "fireworks": fireworks.available(),
             "workos": settings.workos_enabled,
@@ -433,7 +437,6 @@ def create_app(
                 **_owner_context(request),
                 "connectors": {
                     "pinecone": pinecone_index.available(),
-                    "box": box_export.available(),
                     "deepgram": deepgram.provider_base("deepgram") is not None,
                     "fireworks": fireworks.available(),
                     "workos": settings.workos_enabled,
@@ -585,12 +588,6 @@ def create_app(
             pinecone_index.delete_memory(supersede)
         if memory and pinecone_index.index_memory(memory):
             receipts.append("pinecone")
-        if memory:
-            candidate_full = store.get_candidate(candidate_id)
-            bundle = box_export.build_receipt_bundle(store, memory, candidate_full, scan)
-            file_id = box_export.export_receipt(bundle)
-            if file_id:
-                receipts.append(f"box:{file_id}")
         if receipts:
             store.event("memory.exported", memory_id, {"receipts": receipts})
         return {"memory_id": memory_id, "receipts": receipts}
@@ -722,8 +719,24 @@ def create_app(
         }
 
     @app.get("/memory", response_model=list[MemoryOut])
-    def list_memories(namespace: str | None = None):
-        return [MemoryOut(**m) for m in store.active_memories(namespace)]
+    def list_memories(
+        request: Request,
+        namespace: str | None = None,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Owner callers may list any namespace (or all when unspecified).
+        Anonymous callers are confined to the shared demo namespace or their
+        own cookie-bound visitor namespace, so owner and other visitors'
+        memories are never enumerable."""
+        authorized = owner_authorized(request, x_owner_token)
+        if authorized:
+            target = namespace
+        else:
+            own = visitor_namespace(request)
+            if namespace and namespace not in {own, settings.demo_namespace}:
+                raise HTTPException(403, "owner token required")
+            target = namespace or own
+        return [MemoryOut(**m) for m in store.active_memories(target)]
 
     @app.get("/receipt/{memory_id}")
     def verify_receipt(memory_id: str, request: Request):

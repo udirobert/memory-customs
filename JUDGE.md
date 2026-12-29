@@ -14,7 +14,7 @@ uv sync --extra dev
 ## 2. Run the test suite (zero network, fully offline)
 
 ```bash
-uv run pytest -q        # 60 tests: policy, ledger, namespaces, recall, auth, agent chat
+uv run pytest -q        # 74 tests: policy, ledger, namespaces, recall, auth, agent chat, receipts
 uv run ruff check       # lint clean
 ```
 
@@ -34,6 +34,11 @@ uv run ruff check       # lint clean
   source hash, scan id, approval timestamp. Semantic matches are tagged
   `(semantic match)`.
 - `POST /automation/digest` — owner-approved-only summary + pending queue.
+- **Receipt verification** — download a receipt from the profile or tray, then
+  open its printed `VERIFY` URL (`GET /receipt/{memory_id}`). Active receipts
+  verify against the event chain and print the receipt hash; forgotten,
+  superseded, expired, or unverifiable receipts withhold the claim. Tampering
+  with a stored memory row or the ledger chain makes verification fail closed.
 - **Agent chat panel** in the control room (or `POST /agent/chat`) — tell it
   something, then ask about it. Classification is deterministic, not a model
   call: notes go through the governed pipeline, questions answer only from
@@ -57,9 +62,11 @@ uv run ruff check       # lint clean
 ## 4. Connector evidence
 
 `GET /health` reports live connector status: `pinecone`, `deepgram`,
-`fireworks`, `sprite`. `deploy/sprites/connector-smoke.json` records the
-verified gateway round-trips (Pinecone upsert/query/delete, Deepgram
-transcription, Fireworks extraction) with tokens redacted.
+`fireworks`, `workos`, `sprite`. `deploy/sprites/connector-smoke.json` records
+the verified active-connector round-trips (Pinecone upsert/query/delete,
+Deepgram transcription, Fireworks chat, WorkOS configuration) with tokens
+redacted. The smoke script deliberately probes only the connectors this app
+uses.
 
 ## 5. What to look for
 
@@ -68,5 +75,8 @@ transcription, Fireworks extraction) with tokens redacted.
   Nothing becomes recallable memory without all three.
 - Superseded/expired memories are filtered from recall even if their
   Pinecone index entries still exist — the ledger is the source of truth.
-- Anonymous users are confined to the `demo` namespace; owner endpoints
-  require `X-Owner-Token`.
+- Anonymous users are confined to the `demo` namespace or their own
+  visitor namespace; anonymous `GET /memory` cannot enumerate owner or other
+  visitors' memories, and owner endpoints require `X-Owner-Token`.
+- Quarantined wall rows redact links/emails/numbers or withhold abusive text,
+  and public attack endpoints enforce a separate per-IP rate limit.

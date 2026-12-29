@@ -4,6 +4,8 @@ welcome-back persistence. Claims stay verbatim; provenance stays attached."""
 
 from __future__ import annotations
 
+import json
+
 from conftest import OWNER
 from memory_customs import automation, memory_query
 
@@ -167,8 +169,34 @@ def test_receipt_verification_detects_tampered_memory_row(client, store):
     j = client.get(f"/receipt/{mid}", params={"hash": printed_hash}).json()
     assert j["verified"] is False
     assert j["hash_matches"] is False
+    assert j["claim"] is None and j["evidence_span"] is None
+    assert "Christmas Day" not in json.dumps(j)
     page = client.get(f"/receipt/{mid}", headers={"Accept": "text/html"}).text
     assert "could not be verified" in page
+    assert "claim is withheld" in page
+    assert "Christmas Day" not in page
+
+
+def test_receipt_verification_fails_closed_on_broken_ledger_chain(client, store):
+    _seed_visitor_memory(client)
+    item = client.get("/agent/profile").json()["groups"][0]["items"][0]
+    mid = item["memory_id"]
+    # Break the earliest chain entry: the receipt row is untouched, but the
+    # public verification must not hand out its claim/evidence.
+    store._conn.execute(
+        "UPDATE events SET payload='{}' WHERE rowid=(SELECT MIN(rowid) FROM events)"
+    )
+    store._conn.commit()
+    assert store.verify_chain()["verified"] is False
+    j = client.get(f"/receipt/{mid}").json()
+    assert j["verified"] is False
+    assert j["claim"] is None and j["evidence_span"] is None and j["kind"] is None
+    assert "Christmas Day" not in json.dumps(j)
+    assert j["chain"]["verified"] is False
+    page = client.get(f"/receipt/{mid}", headers={"Accept": "text/html"}).text
+    assert "could not be verified" in page
+    assert "claim is withheld" in page
+    assert "Christmas Day" not in page
 
 
 def test_receipt_verification_not_found(client):

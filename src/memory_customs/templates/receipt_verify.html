@@ -101,7 +101,7 @@
       {% elif r.verified %}
         <p class="note">The ledger record exists and the chain verifies, but this receipt is no longer active ({{ r.status }}). Its claim is withheld; forgetting and superseding stay on the record.</p>
       {% else %}
-        <p class="note">This memory exists in the ledger, but the hash chain does not verify. Do not trust this receipt until the ledger chain is repaired.</p>
+        <p class="note">This memory exists in the ledger, but the hash chain or its committed event does not verify. Its claim is withheld; do not trust this receipt until the ledger is repaired.</p>
       {% endif %}
       {% if r.hash_matches == true %}
         <p class="note"><span class="badge">✓ Printed receipt hash matches</span></p>

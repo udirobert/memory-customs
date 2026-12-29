@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T02:51:05Z",
+  "generated_at": "2026-12-29T15:09:30Z",
   "inside_sprite": true,
   "live_connections": [
     {
@@ -164,76 +164,64 @@
       "elapsed_ms": 0
     },
     {
-      "connector": "connector:anthropic",
+      "connector": "workos:login-redirect",
       "ok": true,
-      "detail": "not connected (available=True)",
-      "elapsed_ms": 0
-    },
-    {
-      "connector": "connector:box",
-      "ok": true,
-      "detail": "not connected (available=True)",
-      "elapsed_ms": 0
+      "detail": "authorize_host=api.workos.com state_cookie=True",
+      "elapsed_ms": 11
     },
     {
       "connector": "connector:deepgram",
       "ok": true,
       "detail": "live base=https://api.sprites.dev/v1/gateway/deepgram/<redacted>",
-      "elapsed_ms": 142
+      "elapsed_ms": 265
     },
     {
       "connector": "connector:fireworks",
       "ok": true,
       "detail": "live base=https://api.sprites.dev/v1/gateway/fireworks/<redacted>",
-      "elapsed_ms": 332
-    },
-    {
-      "connector": "connector:openai",
-      "ok": true,
-      "detail": "not connected (available=True)",
-      "elapsed_ms": 0
+      "elapsed_ms": 222
     },
     {
       "connector": "connector:pinecone",
       "ok": true,
       "detail": "live base=https://api.sprites.dev/v1/gateway/pinecone/<redacted>",
-      "elapsed_ms": 258
+      "elapsed_ms": 147
     },
     {
       "connector": "pinecone:upsert",
       "ok": true,
       "detail": "True",
-      "elapsed_ms": 776
+      "elapsed_ms": 17578
     },
     {
       "connector": "pinecone:query",
       "ok": true,
       "detail": "[{'id': 'mem_smoke', 'score': 0.8965296745300293, 'metadata': {'memory_id': 'mem_smoke', 'claim': 'smoke test memory', 'kind': 'fact', 'namespace': 'demo'}}]",
-      "elapsed_ms": 599
+      "elapsed_ms": 17384
     },
     {
       "connector": "pinecone:semantic-paraphrase",
       "ok": true,
       "detail": "[{'id': 'mem_smoke', 'score': 0.8113206624984741, 'metadata': {'memory_id': 'mem_smoke', 'claim': 'smoke test memory', 'kind': 'fact', 'namespace': 'demo'}}]",
-      "elapsed_ms": 657
+      "elapsed_ms": 685
     },
     {
       "connector": "pinecone:delete",
       "ok": true,
       "detail": "True",
-      "elapsed_ms": 491
+      "elapsed_ms": 509
     },
     {
       "connector": "deepgram:transcribe",
       "ok": true,
       "detail": "'Please remember that Dana prefers concise Friday updates.' conf=1.0 dur=3.5410626s entities=1 utterances=1",
-      "elapsed_ms": 229
+      "elapsed_ms": 471
     },
     {
       "connector": "fireworks:chat",
       "ok": true,
       "detail": "ok",
-      "elapsed_ms": 810
+      "elapsed_ms": 597
     }
   ]
 }

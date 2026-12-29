@@ -1,8 +1,8 @@
 """Canonical memory ledger — SQLite on persistent Sprite disk.
 
 Tables: inputs, scans, candidates, memories, events. Every state transition
-appends an immutable event row. Pinecone/Box are derived; this store is the
-source of truth.
+appends an immutable event row. Pinecone is derived; this store is the source
+of truth.
 """
 
 from __future__ import annotations

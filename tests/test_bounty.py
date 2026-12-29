@@ -128,6 +128,57 @@ def test_event_chain_verifies_and_detects_tamper(store):
     assert store.verify_chain()["verified"] is False
 
 
+def test_memory_list_is_scoped_for_anonymous_callers(client, store):
+    # Owner memory must not be enumerable by anonymous GET /memory.
+    client.post(
+        "/intake/text",
+        json={"content": "Dana prefers concise Friday updates."},
+        headers=OWNER,
+    )
+    cand = client.get("/memory/pending", headers=OWNER).json()["candidates"][0]
+    client.post(f"/memory/candidates/{cand['candidate_id']}/approve", headers=OWNER)
+
+    # Visitor memory lives only in this caller's own namespace.
+    home = client.get("/")
+    assert home.status_code == 200
+    issued = client.cookies.get("mc_visitor", "")
+    client.cookies.set("mc_visitor", issued)
+    note = "Remember that I promised Mum I would call on Christmas Day."
+    client.post("/agent/chat", json={"message": note})
+    vcand = client.get("/memory/pending").json()["candidates"][0]
+    client.post(f"/memory/candidates/{vcand['candidate_id']}/approve")
+
+    anon = client.get("/memory").json()
+    claims = " ".join(m["claim"] for m in anon)
+    assert "Christmas Day" in claims
+    assert "Dana prefers" not in claims
+
+    # Non-public namespaces require owner auth, including guessed visitor ids.
+    assert client.get("/memory?namespace=owner").status_code == 403
+    assert client.get("/memory?namespace=visitor-someone-else").status_code == 403
+
+    # No cookie and no auth -> demo namespace only (owner memory still hidden).
+    client.cookies.clear()
+    demo = client.get("/memory").json()
+    assert all(m["namespace"] == "demo" for m in demo)
+    assert "Dana prefers" not in " ".join(m["claim"] for m in demo)
+
+    # Owner can still list everything.
+    owner = client.get("/memory", headers=OWNER).json()
+    assert any("Dana prefers" in m["claim"] for m in owner)
+
+
+def test_anonymous_cannot_write_into_another_visitor_namespace(client, store):
+    other = "visitor-deadbeefdeadbeef"
+    r = client.post(
+        "/intake/text",
+        json={"content": "Dana prefers concise Friday updates.", "namespace": other},
+    )
+    assert r.status_code == 200
+    assert store.pending_candidates(other) == []
+    assert store.pending_candidates("demo")
+
+
 def test_visitor_namespace_isolated(client):
     home = client.get("/")
     assert home.status_code == 200

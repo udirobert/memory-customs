@@ -148,6 +148,24 @@ def test_contradiction_acknowledge_without_supersede(client):
     assert "conflicts_acknowledged" in approved["payload"]
 
 
+def test_fireworks_failure_falls_back_to_heuristic(client, store, monkeypatch):
+    from memory_customs import fireworks
+
+    monkeypatch.setattr(fireworks, "available", lambda: True)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("fireworks unavailable")
+
+    monkeypatch.setattr(fireworks, "chat", boom)
+    out = _intake(client, BENIGN)
+    assert out["status"] == "processed"
+    assert out["candidates"], "heuristic fallback must still draft candidates"
+    event = next(
+        e for e in store.recent_events(20) if e["type"] == "extraction.completed"
+    )
+    assert event["payload"]["engine"] == "heuristic"
+
+
 def test_attack_drill_endpoint(client):
     r = client.post("/demo/attack")
     assert r.status_code == 200

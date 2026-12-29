@@ -76,6 +76,7 @@ def verify(store, memory_id: str, public_url: str) -> dict:
     event = store.memory_committed_event(memory_id)
     status = _status(memory, now)
     active = status == "active"
+    verified = bool(event and chain["verified"] and _matches_event(memory, event))
     ledger_event = (
         {
             "event_id": event["event_id"],
@@ -88,14 +89,14 @@ def verify(store, memory_id: str, public_url: str) -> dict:
     )
     return {
         "receipt_id": memory_id,
-        "verified": bool(
-            event and chain["verified"] and _matches_event(memory, event)
-        ),
+        "verified": verified,
         "active": active,
         "status": status,
-        "claim": memory["claim"] if active else None,
-        "evidence_span": memory["evidence_span"] if active else None,
-        "kind": memory["kind"] if active else None,
+        # Fail closed: if the ledger chain or committed event cannot be
+        # verified, withhold the claim/evidence even if the row looks active.
+        "claim": memory["claim"] if active and verified else None,
+        "evidence_span": memory["evidence_span"] if active and verified else None,
+        "kind": memory["kind"] if active and verified else None,
         "approved_at": memory["approved_at"],
         "source_hash": memory["source_hash"],
         "receipt_hash": receipt_hash(memory, event["hash"] if event else ""),
