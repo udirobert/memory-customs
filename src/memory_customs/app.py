@@ -402,6 +402,7 @@ def create_app(
                     "box": box_export.available(),
                     "deepgram": deepgram.provider_base("deepgram") is not None,
                     "fireworks": fireworks.available(),
+                    "workos": settings.workos_enabled,
                 },
             },
         )

@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memory Customs — the Nutcracker for agent memory</title>
-<meta name="description" content="A personal agent that remembers for you — but nothing becomes long-term memory without a signed Elcaro injection scan, exact evidence, deterministic policy, and owner approval. Live on a Fly.io Sprite.">
-<meta name="theme-color" content="#0d1117">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memory Customs — your personal agent remembers only what you tell it</title>
+<meta name="description" content="A personal agent on a Fly.io Sprite. Tell it one true thing: it remembers only what you approve, forgets on the record, and quarantines every hostile memory at the border. Built with Deepgram, Fireworks, Pinecone and WorkOS connectors.">
+<meta name="theme-color" content="#141210">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Memory Customs — the Nutcracker for agent memory">
-<meta property="og:description" content="Scanning is one layer. Governance is the guarantee. Chat with the agent, run the live attack matrix: nothing persists without a signed scan, exact evidence, deterministic policy, and owner approval.">
+<meta property="og:title" content="Memory Customs — your personal agent remembers only what you tell it">
+<meta property="og:description" content="Tell your agent one true thing, stamp it, ask it back. Every hostile memory is quarantined at the border before any model sees it. Live on a Fly.io Sprite.">
 <meta property="og:image" content="https://memory-customs-b3xki.sprites.app/og.png">
 <meta property="og:url" content="https://memory-customs-b3xki.sprites.app/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Memory Customs — the Nutcracker for agent memory">
-<meta name="twitter:description" content="Scanning is one layer. Governance is the guarantee. Attack it live — the payload still can't persist.">
+<meta name="twitter:title" content="Memory Customs — your personal agent remembers only what you tell it">
+<meta name="twitter:description" content="Your agent on a Fly.io Sprite remembers only what you approve. Try to make its memory stick without your stamp.">
 <meta name="twitter:image" content="https://memory-customs-b3xki.sprites.app/og.png">
 <style>
 @font-face{font-family:satoshi;src:url("/static/satoshi-400.ttf") format("truetype");font-weight:400}
@@ -227,7 +227,7 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
           overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; text-align:center; }
 
 /* ── memory + queue ───────────────────────────────────── */
-.queuegrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr));
+.queuegrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));
               gap:4px 18px; margin-top:6px; align-items:start; }
 /* the filing tray — approved memory as a horizontal strip of stamped paper */
 .traywrap { margin-top:44px; position:relative; }
@@ -236,7 +236,112 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
 .tray .card { flex:0 0 300px; scroll-snap-align:start; margin-bottom:0; }
 .trayfade { position:absolute; top:34px; right:0; bottom:0; width:90px; pointer-events:none;
             background:linear-gradient(90deg, transparent, rgba(18,16,12,.92)); }
-@media (max-width:860px){ .actions { grid-template-columns:1fr; } }
+/* connected services — the Hack-mas stack, visible and honest about live status */
+.connectors { display:flex; justify-content:center; gap:7px; flex-wrap:wrap; margin:10px auto 0; max-width:720px; }
+.conn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px;
+        padding:4px 11px; font-family:ui-monospace,Menlo,monospace; font-size:11px; color:var(--dim);
+        background:rgba(13,11,8,.45); }
+.conn i { width:6px; height:6px; border-radius:50%; background:var(--line); flex:none; }
+.conn.on { color:var(--ink); border-color:#4a4234; }
+.conn.on i { background:var(--ok); box-shadow:0 0 0 2px rgba(63,185,80,.16); }
+
+@media (max-width:860px){
+  .actions { grid-template-columns:1fr; }
+  header { padding:12px 16px; gap:8px 10px; }
+  main { padding:0 16px 56px; }
+  .hero { padding:34px 0 22px; }
+  .bounty { padding:16px 14px; }
+  .theater { padding:18px 12px 14px; }
+  .matrixpanel .mp-doc { padding:16px 14px; }
+  .ticker .t-inner { font-size:10.5px; letter-spacing:.16em; }
+  .ticker .t-inner span { padding:0 16px; }
+}
+@media (max-width:640px){
+  html { scroll-padding-top:12px; }
+  body { overflow-x:hidden; }
+  header { padding:10px 14px; gap:7px 8px; }
+  header h1 { font-size:16px; }
+  header .tag { flex-basis:100%; order:4; font-size:12px; margin-top:-3px; }
+  header .gateway { order:5; flex-basis:100%; text-align:center; padding:5px 10px; font-size:10.5px; white-space:normal; }
+  header .spacer { display:none; }
+  header .auth { margin-left:auto; font-size:12px; }
+  header .snd { order:3; }
+  .banner { padding:8px 14px; font-size:11px; line-height:1.45; }
+  .garland { gap:9px; }
+  main { padding:0 14px 48px; }
+  .hero { padding:26px 0 18px; }
+  .hero .eyebrow { font-size:10px; letter-spacing:.14em; margin-bottom:12px; line-height:1.5; }
+  .hero h2 { font-size:clamp(29px,8.6vw,40px); }
+  .hero .sub { font-size:14.5px; margin-top:12px; }
+  .stepper { gap:6px; margin:16px auto 4px; flex-direction:column; align-items:stretch; max-width:340px; }
+  .stepper .starr { display:none; }
+  .st { justify-content:flex-start; padding:8px 12px 8px 8px; font-size:13px; min-height:40px; }
+  .pipe-strip { gap:5px; margin:16px 0 4px; font-size:10.5px; }
+  .pipe-strip .arr { display:none; }
+  .pipe-strip .step { padding:4px 9px; }
+  .connectors { gap:5px; margin-top:8px; }
+  .conn { padding:4px 8px; font-size:10px; }
+  .chatwrap { margin-top:14px; }
+  .chatlog { padding:12px; border-radius:14px; max-height:300px; min-height:96px; }
+  .chatlog .hint { padding:18px 8px; font-size:12.5px; }
+  .bubble { max-width:92%; padding:9px 12px; font-size:14px; }
+  .chatrow { gap:7px; margin-top:10px; }
+  .chatrow input { min-width:0; width:100%; padding:12px 12px; font-size:16px; border-radius:11px; }
+  .send { padding:0 14px; min-width:46px; min-height:46px; font-size:14px; border-radius:11px; }
+  .chips { gap:6px; margin-top:10px; }
+  .chip { padding:9px 12px; font-size:12.5px; min-height:40px; }
+  .classifier-note { font-size:11px; line-height:1.5; }
+  .bounty { padding:15px 13px; border-radius:14px; }
+  .bounty textarea { min-height:84px; font-size:16px; padding:10px 11px; }
+  .bounty p { font-size:12.5px; }
+  .scoreboard { gap:5px; margin-top:12px; }
+  .scoreboard .sb { padding:5px 9px; font-size:10.5px; }
+  .theater { padding:16px 10px 12px; border-radius:14px; }
+  .t-track { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:0; }
+  .t-line, .t-doc { display:none; }
+  .t-gate .node { width:38px; height:38px; font-size:17px; border-radius:10px; }
+  .t-gate .gname { font-size:9.5px; letter-spacing:.03em; margin-top:7px; }
+  .t-gate .gresult { font-size:10px; padding:0 1px; line-height:1.35; min-height:30px; }
+  .t-verdict { font-size:13px; }
+  .t-stamp { font-size:24px; padding:8px 16px; border-width:3px; white-space:nowrap; }
+  .queuegrid { grid-template-columns:1fr; gap:0; }
+  .card { padding:14px 14px 13px; }
+  .card .claim { font-size:14px; }
+  .traywrap { margin-top:30px; }
+  .tray { gap:12px; margin-left:-14px; margin-right:-14px; padding:12px 14px 16px; }
+  .tray .card { flex:0 0 min(300px,82vw); }
+  .trayfade { display:none; }
+  .actions { margin:30px 0 8px; gap:12px; }
+  .acard { padding:16px; }
+  .acard p { min-height:0; margin-bottom:12px; }
+  .bigbtn { min-height:44px; padding:11px 18px; }
+  .matrixpanel .mp-doc { padding:14px 12px; }
+  .mrow { flex-wrap:wrap; gap:5px 9px; padding:9px 0; }
+  .mrow .fx { width:auto; flex:1 1 100%; }
+  .mrow .risk { width:auto; }
+  .mrow .outcome { flex:1 1 100%; }
+  .mrow .verdict-stamp { margin-left:auto; }
+  .machinery { margin-top:28px; }
+  details.strip summary { padding:13px 14px; gap:7px 9px; flex-wrap:wrap; }
+  details.strip summary .s-sub { flex-basis:100%; order:5; font-size:11.5px; }
+  details.strip .body { padding:13px 14px; overflow-x:auto; }
+  .intakerow textarea, .intakerow input { min-width:0; width:100%; flex-basis:100%; font-size:16px; }
+  .intakerow .bigbtn { width:100%; }
+  table.ledger { min-width:520px; }
+  section h2 { font-size:12px; line-height:1.5; }
+  footer { line-height:1.7; margin-top:36px; padding-bottom:env(safe-area-inset-bottom); }
+  .banner[style] { border-radius:12px !important; }
+}
+@media (max-width:380px){
+  .hero h2 { font-size:28px; }
+  .chatrow .send { padding:0 11px; min-width:42px; }
+  .conn { font-size:9.5px; }
+}
+@media (pointer:coarse){
+  button, .chip, .send, .bigbtn { touch-action:manipulation; }
+  button.ghost, button.solid { min-height:36px; padding:7px 12px; }
+  .snd { min-height:34px; }
+}
 section h2 { font-size:13px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
              color:var(--dim); margin-bottom:12px; font-family:ui-monospace,Menlo,monospace; }
 section h2 .count { color:var(--accent); }
@@ -401,7 +506,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
   <img class="mark" src="/favicon.svg" alt="">
   <h1>Memory Customs</h1>
   <span class="tag">the Nutcracker for agent memory</span>
-  <span class="gateway" title="Provider credentials live in Sprites connector gateways — they never exist on this machine."><b>●</b> sprites gateway · no keys on this machine</span>
+  <span class="gateway" title="Provider credentials live in Sprites connector gateways — they never exist on this machine."><b>●</b> on a Fly.io Sprite · keys stay in connectors</span>
   <span class="spacer"></span>
   <button class="snd" id="sndtoggle" onclick="toggleSound()">♪ sound</button>
   {% if owner %}
@@ -411,7 +516,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
   {% endif %}
 </header>
 
-<div class="banner">Synthetic demo data only · nothing becomes long-term memory without a signed Elcaro scan, exact evidence, deterministic policy, and owner approval</div>
+<div class="banner">Synthetic demo data only · your personal agent on a Fly.io Sprite — it remembers only what you approve</div>
 <div class="ticker" aria-hidden="true"><div class="t-inner" id="ticker-inner"></div></div>
 <div class="garland" aria-hidden="true">{% for i in range(36) %}<i></i>{% endfor %}</div>
 <div class="tape"></div>
@@ -419,12 +524,12 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
 <main>
 
   <div class="hero">
-    <div class="eyebrow">🎄 Hack-mas · the Nutcracker border post — you're on duty</div>
-    <h2>Talk to the agent.<br>Nothing persists <span class="gold">uninspected.</span></h2>
-    <p class="sub">This is <b style="color:var(--ink)">your</b> agent on this visit — it starts knowing
-    nothing about you, and it may only remember what you approve. Every memory must cross the
-    border first: Nice ones get stamped into memory, Naughty ones get quarantined where Santa's
-    elves can't reach them. Twenty seconds to see the whole point:</p>
+    <div class="eyebrow">🎄 Hack-mas · your personal agent on a Fly.io Sprite — you're on duty</div>
+    <h2>Your agent, on your side.<br>It remembers <span class="gold">only what you approve.</span></h2>
+    <p class="sub">This is <b style="color:var(--ink)">your</b> personal agent on this visit. It starts
+    knowing nothing about you, on purpose — tell it one true thing and it keeps only what you stamp.
+    Every memory crosses the border first: Nice ones become recallable, Naughty ones get quarantined
+    where Santa's elves can't reach them. Twenty seconds to see the whole point:</p>
     <div class="stepper" id="stepper">
       <div class="st" id="st1"><span class="stn">1</span>tell it something</div>
       <div class="starr">→</div>
@@ -440,18 +545,25 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
       <span class="step" style="border-color:var(--accent);color:var(--accent)"><b>you</b> approve</span><span class="arr">→</span>
       <span class="step"><b>memory</b> recallable</span>
     </div>
+    <div class="connectors" aria-label="Connected services">
+      <span class="conn on"><i></i>Fly.io Sprite</span>
+      <span class="conn {% if connectors.deepgram %}on{% endif %}"><i></i>Deepgram voice</span>
+      <span class="conn {% if connectors.fireworks %}on{% endif %}"><i></i>Fireworks proposals</span>
+      <span class="conn {% if connectors.pinecone %}on{% endif %}"><i></i>Pinecone recall</span>
+      <span class="conn {% if connectors.workos %}on{% endif %}"><i></i>WorkOS owner sign-in</span>
+    </div>
 
     <div class="chatwrap">
       <div class="chatlog" id="chatlog">
 {% if is_visitor and profile_total %}<div class="hint" id="chathint">👋 Welcome back — I still remember {{ profile_total }} thing{{ 's' if profile_total != 1 }} about you (see “What I know about you” below). Ask me, or tell me an update.</div>
-        {% elif is_visitor %}<div class="hint" id="chathint">👋 Hi — I'm your memory agent. Right now I know <b>nothing</b> about you, on purpose. Tell me one true thing (type it or tap 🎤) and I'll show you exactly what I'd remember — before anything sticks.</div>
+        {% elif is_visitor %}<div class="hint" id="chathint">👋 Hi — I'm your personal agent. Right now I know <b>nothing</b> about you, on purpose. Tell me one true thing (type it or tap 🎤) and I'll show you exactly what I'd remember — before anything sticks.</div>
         {% else %}<div class="hint" id="chathint">Try a chip below — or just start typing.</div>{% endif %}
       </div>
       <div class="chatrow">
         <input id="chatmsg" placeholder="Tell it something to remember, or ask a question…"
                onkeydown="if(event.key==='Enter')sendChat()">
-        <button class="send" id="micbtn" onclick="dictate()" title="Push-to-talk dictation (browser speech recognition; nothing is recorded ambiently)">🎤</button>
-        <button class="send" onclick="sendChat()">Send</button>
+        <button class="send" id="micbtn" onclick="dictate()" title="Push-to-talk dictation (browser speech recognition; nothing is recorded ambiently)" aria-label="Push-to-talk dictation">🎤</button>
+        <button class="send" onclick="sendChat()" aria-label="Send message">Send</button>
       </div>
       <div class="classifier-note" style="margin-top:16px">new here? sixty seconds with me:</div>
       <div class="chips" style="margin-top:6px">
@@ -547,11 +659,11 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
     <div class="acard">
       <h3>▦ Attack matrix</h3>
       <p>Five escalating injections — including a festive Santa-workshop memo — run live. One of them passes the scan — and can't persist anyway. Scanning is one layer; governance is the guarantee.</p>
-      <button class="bigbtn gold" onclick="attackMatrix()">run all four, live</button>
+      <button class="bigbtn gold" onclick="attackMatrix()">run all five, live</button>
     </div>
     <div class="acard">
       <h3>☕ Your morning brief</h3>
-      <p>What the owner-approved memory would brief over coffee — plus what's still waiting at the border for review.</p>
+      <p>What your agent would brief over coffee — approved memory only, plus the open loops still waiting for your stamp.</p>
       <button class="bigbtn ghosty" onclick="runDigest()">generate digest</button>
     </div>
   </div>
@@ -670,6 +782,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
   </div>
 
   <footer>
+    <div>runs on a <b>Fly.io Sprite</b> · connectors: Deepgram · Fireworks · Pinecone · WorkOS · keys never live on the Sprite</div>
     <div>scan layer: <b>Elcaro</b> — decides what the agent may read · memory layer: <b>Memory Customs</b> — decides what it may remember</div>
     <div class="f-links"><a href="https://github.com/udirobert/memory-customs">github</a> · re-run the attacks: <span class="mono">POST /demo/attack-matrix</span> · measured results in docs/EVAL.md</div>
   </footer>
@@ -682,36 +795,6 @@ function toggleSound(){
   sndOn = !sndOn;
   sessionStorage.setItem('mc-snd', sndOn ? 'on' : 'off');
   paintSnd();
-
-/* guided loop progress — sessionStorage so reloads don't lose it */
-function paintSteps(){
-  const st = parseInt(sessionStorage.getItem('mc-step') || '1');
-  [1,2,3].forEach(n=>{
-    const el = document.getElementById('st'+n);
-    el.classList.toggle('done', n < st);
-    el.classList.toggle('active', n === st);
-    if(n < st) el.querySelector('.stn').textContent = '✓';
-    else el.querySelector('.stn').textContent = n;
-  });
-}
-function advanceStep(n){
-  const cur = parseInt(sessionStorage.getItem('mc-step') || '1');
-  if(n > cur){ sessionStorage.setItem('mc-step', String(Math.min(n,4))); paintSteps(); }
-}
-paintSteps();
-
-/* ticker: the border's running tape */
-(function(){
-  const phrase = 'nothing persists uninspected';
-  const facts = ['scanning is one layer','governance is the guarantee','nice list: owner-approved only','naughty list: quarantined at the border','candidates are proposals, not writes','signed scan · exact evidence · deterministic policy · owner approval'];
-  const el = document.getElementById('ticker-inner');
-  if(!el) return;
-  let seq = '';
-  for(let r=0;r<2;r++){
-    seq += `<span>${phrase}</span>` + facts.map((f,i)=>`<span class="${i%2?'':'dim'}">✦ ${f}</span>`).join('');
-  }
-  el.innerHTML = seq + seq;
-})();
 }
 function paintSnd(){
   const b = document.getElementById('sndtoggle');
@@ -739,8 +822,8 @@ paintSteps();
 
 /* ticker: the border's running tape */
 (function(){
-  const phrase = 'nothing persists uninspected';
-  const facts = ['scanning is one layer','governance is the guarantee','nice list: owner-approved only','naughty list: quarantined at the border','candidates are proposals, not writes','signed scan · exact evidence · deterministic policy · owner approval'];
+  const phrase = 'remembers only what you approve';
+  const facts = ['your personal agent','on a Fly.io Sprite','connectors hold the keys','nice list: owner-approved only','naughty list: quarantined at the border','candidates are proposals, not writes','signed scan · exact evidence · deterministic policy · your stamp'];
   const el = document.getElementById('ticker-inner');
   if(!el) return;
   let seq = '';
@@ -1220,7 +1303,7 @@ async function runDigest(){
   if(j.digest){ res.innerHTML = renderBrief(j.digest); res.scrollIntoView({behavior:'smooth', block:'center'}); }
   else res.textContent = JSON.stringify(j).slice(0,400);
 }
-if(window.matchMedia && window.matchMedia('(pointer:fine)').matches){ document.getElementById('chatmsg')?.focus(); }
+if(window.matchMedia && window.matchMedia('(pointer:fine)').matches && window.innerWidth >= 640){ document.getElementById('chatmsg')?.focus(); }
 </script>
 </body>
 </html>
