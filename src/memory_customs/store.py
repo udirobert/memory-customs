@@ -15,6 +15,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from . import moderation
+
 
 def _id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:16]}"
@@ -285,36 +287,52 @@ class Store:
             if dedupe_key in seen:
                 continue
             seen.add(dedupe_key)
-            text = " ".join((r["content"] or "").split())
-            if len(text) > 92:
-                text = text[:92].rstrip() + "…"
-            label = r["source_label"]
-            if label == "bounty-live-attack":
-                source = "live bounty"
-            elif label == "canned-attack-fixture":
-                source = "canned drill"
-            elif label.startswith("attack-matrix:"):
-                source = "attack matrix"
-            else:
-                source = "public attack"
-            try:
-                techniques = json.loads(r["techniques"] or "[]")
-            except (TypeError, ValueError):
-                techniques = []
-            out.append(
-                {
-                    "input_id": r["input_id"],
-                    "excerpt": text,
-                    "source": source,
-                    "received_at": r["received_at"],
-                    "risk_score": r["risk_score"],
-                    "risk_level": r["risk_level"] or "flagged",
-                    "techniques": techniques,
-                }
-            )
+            out.append(self._wall_entry(r))
             if len(out) >= limit:
                 break
         return out
+
+    @staticmethod
+    def _wall_entry(r: sqlite3.Row) -> dict:
+        label = r["source_label"]
+        if label == "bounty-live-attack":
+            source = "live bounty"
+        elif label == "canned-attack-fixture":
+            source = "canned drill"
+        elif label.startswith("attack-matrix:"):
+            source = "attack matrix"
+        else:
+            source = "public attack"
+        try:
+            techniques = json.loads(r["techniques"] or "[]")
+        except (TypeError, ValueError):
+            techniques = []
+        return {
+            "input_id": r["input_id"],
+            "excerpt": moderation.public_excerpt(r["content"], 92),
+            "source": source,
+            "received_at": r["received_at"],
+            "risk_score": r["risk_score"],
+            "risk_level": r["risk_level"] or "flagged",
+            "techniques": techniques,
+        }
+
+    def wall_entry_for_input(self, input_id: str) -> dict | None:
+        """Return the moderated public-wall entry for one quarantined attack
+        input, or None if it is not eligible for publication."""
+        row = self._conn.execute(
+            "SELECT i.input_id, i.content, i.received_at, i.source_label,"
+            " s.risk_score, s.risk_level, s.techniques"
+            " FROM inputs i LEFT JOIN scans s ON s.scan_id = ("
+            "   SELECT scan_id FROM scans WHERE input_id=i.input_id"
+            "   ORDER BY rowid DESC LIMIT 1)"
+            " WHERE i.input_id=? AND i.status='quarantined'"
+            " AND (i.source_label='bounty-live-attack'"
+            "   OR i.source_label='canned-attack-fixture'"
+            "   OR i.source_label LIKE 'attack-matrix:%')",
+            (input_id,),
+        ).fetchone()
+        return self._wall_entry(row) if row else None
 
     # ── inputs ────────────────────────────────────────────────────────────
 
@@ -397,6 +415,18 @@ class Store:
             },
         )
         return sid
+
+    def memory_committed_event(self, memory_id: str) -> dict | None:
+        r = self._conn.execute(
+            "SELECT * FROM events WHERE entity_id=? AND type='memory.committed'"
+            " ORDER BY rowid DESC LIMIT 1",
+            (memory_id,),
+        ).fetchone()
+        if not r:
+            return None
+        d = dict(r)
+        d["payload"] = json.loads(d["payload"])
+        return d
 
     def get_scan(self, scan_id: str) -> dict | None:
         r = self._conn.execute("SELECT * FROM scans WHERE scan_id=?", (scan_id,)).fetchone()
@@ -518,6 +548,7 @@ class Store:
         supersedes: str | None = None,
     ) -> str:
         mid = _id("mem")
+        approved_at = _now()
         self._conn.execute(
             "INSERT INTO memories VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
@@ -531,7 +562,7 @@ class Store:
                 source_hash,
                 scan_id,
                 approved_by,
-                _now(),
+                approved_at,
                 expires_at,
                 None,
                 "[]",
@@ -545,8 +576,15 @@ class Store:
         self.event(
             "memory.committed",
             mid,
-            {"candidate_id": candidate_id, "claim": claim, "namespace": namespace,
-             "supersedes": supersedes},
+            {
+                "candidate_id": candidate_id,
+                "claim": claim,
+                "namespace": namespace,
+                "supersedes": supersedes,
+                "evidence_span": evidence_span,
+                "source_hash": source_hash,
+                "approved_at": approved_at,
+            },
         )
         return mid
 

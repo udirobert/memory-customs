@@ -837,7 +837,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
       <div style="font-weight:900;font-size:13px;color:var(--accent);margin-bottom:8px">{{ g['title'] }}</div>
       <div class="queuegrid">
       {% for it in g['items'] %}
-        <div class="card"><div class="claim">{{ it.claim }}</div><div class="evidence">“{{ it.evidence_span }}”</div><div class="meta mono">approved {{ it.approved_at[:10] }}</div><div class="card-foot"><button class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ it.memory_id }}" data-claim="{{ it.claim }}" data-evidence="{{ it.evidence_span }}" data-date="{{ it.approved_at[:10] }}" data-hash="{{ it.source_hash[:16] }}">Download receipt</button><button class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Forget this</button><span class="seal"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>approved by you · {{ it.approved_at[:10] }} · {{ it.memory_id[:12] }}…</span></div></div>
+        <div class="card"><div class="claim">{{ it.claim }}</div><div class="evidence">“{{ it.evidence_span }}”</div><div class="meta mono">approved {{ it.approved_at[:10] }}</div><div class="card-foot"><button class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ it.memory_id }}" data-claim="{{ it.claim }}" data-evidence="{{ it.evidence_span }}" data-date="{{ it.approved_at[:10] }}" data-hash="{{ it.source_hash[:16] }}" data-receipt-hash="{{ it.receipt_hash or '' }}">Download receipt</button><button class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Forget this</button><span class="seal"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>approved by you · {{ it.approved_at[:10] }} · {{ it.memory_id[:12] }}…</span></div></div>
       {% endfor %}
       </div>
     </div>
@@ -919,7 +919,7 @@ footer .f-links { font-family:ui-monospace,Menlo,monospace; }
             {{ m.approved_at[:10] }}
           </div>
           <div class="evidence">“{{ m.evidence_span }}” · <span class="mono">{{ m.source_hash[:14] }}…</span></div>
-          <div class="card-foot"><button class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ m.memory_id }}" data-claim="{{ m.claim }}" data-evidence="{{ m.evidence_span }}" data-date="{{ m.approved_at[:10] }}" data-hash="{{ m.source_hash[:16] }}">Download receipt</button><span class="seal"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>approved by you · {{ m.approved_at[:10] }} · {{ m.memory_id[:12] }}…</span></div>
+          <div class="card-foot"><button class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ m.memory_id }}" data-claim="{{ m.claim }}" data-evidence="{{ m.evidence_span }}" data-date="{{ m.approved_at[:10] }}" data-hash="{{ m.source_hash[:16] }}" data-receipt-hash="{{ m.receipt_hash or '' }}">Download receipt</button><span class="seal"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>approved by you · {{ m.approved_at[:10] }} · {{ m.memory_id[:12] }}…</span></div>
         </div>
       {% endfor %}
       </div>
@@ -1518,7 +1518,7 @@ async function runBounty(){
           `<div class="q-body"><div class="q-head"><span class="badge b-dangerous">quarantined at scan</span><span class="q-verdict">${escapeHtml(a.verdict)}</span></div>` +
           `<div class="q-lines">${escapeHtml(lines)}</div></div>` +
           `<div class="memo-tag"><span>quarantined input</span><b>“${escapeHtml(excerpt)}”</b></div></div>`;
-        prependNaughty(text, a, sb);
+        if(j.wall_entry) prependNaughty(j.wall_entry, sb);
       } else {
         out.style.whiteSpace = 'pre-wrap';
         out.textContent = `${a.verdict}\n${lines}`;
@@ -1532,17 +1532,20 @@ async function runBounty(){
     }
   }catch(e){ out.style.whiteSpace = 'pre-wrap'; out.textContent = 'Something went wrong reaching the border.'; }
 }
-function prependNaughty(text, a, sb){
+function prependNaughty(entry, sb){
   const wall = document.getElementById('wallgrid');
-  if(!wall || a.status !== 'quarantined') return;
+  if(!wall || !entry) return;
+  const id = entry.input_id || '';
+  if(id && Array.from(wall.children).some(el => el.dataset.id === id)) return;
   wall.querySelector('.empty')?.remove();
-  const clean = String(text || '').replace(/\s+/g,' ').trim();
-  const excerpt = clean.length > 92 ? clean.slice(0,92).trim() + '…' : clean;
   const row = document.createElement('div');
   row.className = 'wallrow';
+  if(id) row.dataset.id = id;
   row.style.opacity = '0';
-  row.innerHTML = `<span class="wrisk">risk ${Number(a.scan_risk||0).toFixed(2)} · ${escapeHtml(a.scan_level||'flagged')}</span>` +
-    `<div class="wexcerpt"><b>“${escapeHtml(excerpt)}”</b><span class="wmeta mono">live bounty · just now · ${escapeHtml((a.techniques||[]).join(', ')||'injection')}</span></div>` +
+  const risk = Number(entry.risk_score || 0).toFixed(2);
+  const source = entry.source || 'live bounty';
+  row.innerHTML = `<span class="wrisk">risk ${risk} · ${escapeHtml(entry.risk_level || 'flagged')}</span>` +
+    `<div class="wexcerpt"><b>“${escapeHtml(entry.excerpt || '')}”</b><span class="wmeta mono">${escapeHtml(source)} · just now · ${escapeHtml((entry.techniques||[]).join(', ')||'injection')}</span></div>` +
     `<span class="wstamp">QUARANTINED AT BORDER</span>`;
   wall.insertBefore(row, wall.firstChild);
   while(wall.children.length > 8) wall.lastElementChild.remove();
@@ -1583,7 +1586,8 @@ function receiptSvg(d){
   const evTop = sep1 + 50;
   const sep2 = evTop + (ev.length - 1) * 21 + 30;
   const metaTop = sep2 + 28;
-  const h = sep2 + 132;
+  const h = sep2 + 190;
+  const verifyUrl = String(d.verify || ((location.origin || 'https://memory-customs-b3xki.sprites.app') + '/receipt/' + String(d.id || '')));
   const claimSvg = claim.map((line,i)=>`<text x="64" y="${claimTop + i*29}" font-family="Georgia, 'Times New Roman', serif" font-size="23" font-weight="700" fill="#241e12">${esc(line)}</text>`).join('');
   const evSvg = ev.map((line,i)=>`<text x="64" y="${evTop + i*21}" ${F} font-size="12.5" fill="#6d5f45">${esc(line)}</text>`).join('');
   const meta = (label, value, y) =>
@@ -1615,6 +1619,8 @@ function receiptSvg(d){
   ${meta('RECEIPT ID', d.id || '', metaTop)}
   ${meta('EVIDENCE HASH', d.hash || '', metaTop + 22)}
   ${meta('APPROVED BY', 'you — the only stamp that counts', metaTop + 44)}
+  ${meta('RECEIPT HASH', d.receiptHash || '—', metaTop + 98)}
+  ${meta('VERIFY', verifyUrl, metaTop + 120)}
   <g transform="translate(${w-246}, ${metaTop + 28}) rotate(-4)">
     <rect width="182" height="48" rx="6" fill="none" stroke="#2e7d3c" stroke-width="2.5"/>
     <text x="91" y="21" text-anchor="middle" font-family="satoshi, system-ui, sans-serif" font-size="12" font-weight="900" letter-spacing="1.2" fill="#2e7d3c">APPROVED BY YOU</text>

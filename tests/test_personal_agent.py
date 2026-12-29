@@ -112,6 +112,77 @@ def test_forget_respects_namespaces(client):
     assert client.post(f"/memory/{owner_mid}/forget", headers=OWNER).json()["forgotten"]
 
 
+def test_receipt_hash_and_public_verification(client):
+    _seed_visitor_memory(client)
+    item = client.get("/agent/profile").json()["groups"][0]["items"][0]
+    mid, receipt_hash = item["memory_id"], item["receipt_hash"]
+    assert receipt_hash.startswith("sha256:")
+    assert item["verify_path"] == f"/receipt/{mid}"
+    home = client.get("/").text
+    assert f'data-receipt-hash="{receipt_hash}"' in home
+
+    r = client.get(f"/receipt/{mid}")
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["verified"] is True and j["active"] is True
+    assert j["status"] == "active"
+    assert j["receipt_hash"] == receipt_hash
+    assert "Christmas Day" in j["claim"]
+    assert j["ledger_event"]["hash"] and len(j["ledger_event"]["hash"]) == 64
+    assert j["chain"]["verified"] is True
+
+    matched = client.get(f"/receipt/{mid}", params={"hash": receipt_hash}).json()
+    assert matched["hash_matches"] is True
+    tampered_hash = client.get(
+        f"/receipt/{mid}", params={"hash": "sha256:" + "0" * 64}
+    ).json()
+    assert tampered_hash["hash_matches"] is False
+
+    page = client.get(f"/receipt/{mid}", headers={"Accept": "text/html"}).text
+    assert "Valid, active receipt" in page and "Christmas Day" in page
+
+
+def test_forgotten_receipt_is_verified_but_withholds_claim(client):
+    _seed_visitor_memory(client)
+    mid = client.get("/agent/profile").json()["groups"][0]["items"][0]["memory_id"]
+    assert client.post(f"/memory/{mid}/forget").status_code == 200
+    j = client.get(f"/receipt/{mid}").json()
+    assert j["verified"] is True
+    assert j["active"] is False and j["status"] == "forgotten"
+    assert j["claim"] is None and j["evidence_span"] is None
+    page = client.get(f"/receipt/{mid}", headers={"Accept": "text/html"}).text
+    assert "no longer active" in page
+    assert "Christmas Day" not in page
+
+
+def test_receipt_verification_detects_tampered_memory_row(client, store):
+    _seed_visitor_memory(client)
+    item = client.get("/agent/profile").json()["groups"][0]["items"][0]
+    mid, printed_hash = item["memory_id"], item["receipt_hash"]
+    store._conn.execute(
+        "UPDATE memories SET claim=? WHERE memory_id=?",
+        ("Dana now prefers weekly recaps.", mid),
+    )
+    store._conn.commit()
+    j = client.get(f"/receipt/{mid}", params={"hash": printed_hash}).json()
+    assert j["verified"] is False
+    assert j["hash_matches"] is False
+    page = client.get(f"/receipt/{mid}", headers={"Accept": "text/html"}).text
+    assert "could not be verified" in page
+
+
+def test_receipt_verification_not_found(client):
+    r = client.get("/receipt/mem_does_not_exist")
+    assert r.status_code == 404
+    j = r.json()
+    assert j["verified"] is False and j["status"] == "not_found"
+    page = client.get(
+        "/receipt/mem_does_not_exist", headers={"Accept": "text/html"}
+    )
+    assert page.status_code == 404
+    assert "Receipt not found" in page.text
+
+
 def test_welcome_back_banner_after_return_visit(client):
     _seed_visitor_memory(client)
     home = client.get("/").text

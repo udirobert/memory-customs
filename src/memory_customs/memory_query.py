@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from . import pinecone_index
+from . import pinecone_index, receipts
 from .store import Store
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
@@ -119,6 +119,8 @@ def profile_groups(store: Store, namespace: str | None = None) -> list[dict]:
                 "approved_at": m["approved_at"],
                 "memory_id": m["memory_id"],
                 "source_hash": m["source_hash"],
+                "receipt_hash": receipts.proof_for_memory(store, m)["receipt_hash"],
+                "verify_path": f"/receipt/{m['memory_id']}",
             }
             for m in mems
             if m["kind"] == kind

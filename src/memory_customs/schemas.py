@@ -99,6 +99,7 @@ class MemoryOut(BaseModel):
     expires_at: str | None = None
     superseded_by: str | None = None
     namespace: str = "owner"
+    receipt_hash: str | None = None
 
 
 class IntakeResponse(BaseModel):

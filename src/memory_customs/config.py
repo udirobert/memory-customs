@@ -19,6 +19,9 @@ class Settings:
     owner_namespace: str = "owner"
     max_intake_chars: int = 20_000
     rate_limit_per_minute: int = 30
+    # Stricter per-IP budget for public attack endpoints that grow the wall
+    # and scoreboard (bounty, canned drill, attack matrix).
+    attack_rate_limit_per_minute: int = 6
     # Connector base URLs are discovered at runtime via the Sprites gateway
     # (https://api.sprites.dev/v1/gateway/<provider>/...). These env vars only
     # select provider names / optional direct overrides for local dev.
@@ -56,6 +59,9 @@ class Settings:
             owner_namespace=os.environ.get("MC_OWNER_NAMESPACE", "owner"),
             max_intake_chars=int(os.environ.get("MC_MAX_INTAKE_CHARS", "20000")),
             rate_limit_per_minute=int(os.environ.get("MC_RATE_LIMIT_PER_MIN", "30")),
+            attack_rate_limit_per_minute=int(
+                os.environ.get("MC_ATTACK_RATE_LIMIT_PER_MIN", "6")
+            ),
             gateway_url=os.environ.get(
                 "MC_GATEWAY_URL", "https://api.sprites.dev/v1/gateway"
             ).rstrip("/"),

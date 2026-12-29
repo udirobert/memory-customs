@@ -26,6 +26,7 @@ from . import (
     memory_query,
     pinecone_index,
     policy,
+    receipts,
     workos,
 )
 from .config import Settings
@@ -91,6 +92,17 @@ def create_app(
 
     # ── rate limiting (per-IP sliding window, in-memory) ──────────────────
     hits: dict[str, list[float]] = {}
+    attack_paths = {"/demo/bounty", "/demo/attack", "/demo/attack-matrix"}
+
+    def _limited(window: list[float], limit: int, now: float) -> JSONResponse | None:
+        if len(window) < limit:
+            return None
+        retry_after = max(1, int(60 - (now - window[0]))) if window else 60
+        return JSONResponse(
+            {"detail": "rate limited", "retry_after": retry_after},
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+        )
 
     @app.middleware("http")
     async def rate_limit(request: Request, call_next):
@@ -98,10 +110,23 @@ def create_app(
             ip = request.client.host if request.client else "unknown"
             now = time.time()
             window = [t for t in hits.get(ip, []) if now - t < 60]
-            if len(window) >= settings.rate_limit_per_minute:
-                return JSONResponse({"detail": "rate limited"}, status_code=429)
+            limited = _limited(window, settings.rate_limit_per_minute, now)
+            if limited:
+                return limited
             window.append(now)
             hits[ip] = window
+            if request.url.path in attack_paths:
+                # A tighter bucket keeps one caller from flooding the public
+                # Naughty list and scoreboard with submissions.
+                attack_key = f"attack:{ip}"
+                attack_window = [t for t in hits.get(attack_key, []) if now - t < 60]
+                limited = _limited(
+                    attack_window, settings.attack_rate_limit_per_minute, now
+                )
+                if limited:
+                    return limited
+                attack_window.append(now)
+                hits[attack_key] = attack_window
         return await call_next(request)
 
     # ── auth helpers ──────────────────────────────────────────────────────
@@ -366,7 +391,15 @@ def create_app(
             visitor_namespace(request) if not authorized else None
         )
         namespace = request.query_params.get("namespace") or effective_ns
-        memories = [MemoryOut(**m) for m in store.active_memories(namespace)]
+        memories = [
+            MemoryOut(
+                **{
+                    **m,
+                    "receipt_hash": receipts.proof_for_memory(store, m)["receipt_hash"],
+                }
+            )
+            for m in store.active_memories(namespace)
+        ]
         pending = store.pending_candidates(namespace)
         # Contradiction candidates carry their conflicting memory ids so the
         # owner can adjudicate: supersede the old memory, or approve anyway.
@@ -692,6 +725,32 @@ def create_app(
     def list_memories(namespace: str | None = None):
         return [MemoryOut(**m) for m in store.active_memories(namespace)]
 
+    @app.get("/receipt/{memory_id}")
+    def verify_receipt(memory_id: str, request: Request):
+        """Public ledger check for a downloaded customs receipt. JSON by
+        default; a small HTML page for browsers. Active receipts show their
+        claim/evidence to match the printed receipt; forgotten, superseded or
+        expired receipts withhold the claim and say why."""
+        data = receipts.verify(store, memory_id, settings.public_url)
+        provided_hash = request.query_params.get("hash")
+        if provided_hash:
+            data["hash_matches"] = bool(
+                data.get("receipt_hash") and data["receipt_hash"] == provided_hash
+            )
+        status_code = 404 if data["status"] == "not_found" else 200
+        accept = request.headers.get("accept", "")
+        wants_html = (
+            "text/html" in accept and request.query_params.get("format") != "json"
+        )
+        if wants_html:
+            return TEMPLATES.TemplateResponse(
+                request,
+                "receipt_verify.html",
+                {"r": data, "status_code": status_code},
+                status_code=status_code,
+            )
+        return JSONResponse(data, status_code=status_code)
+
     @app.get("/events", response_model=list[EventOut])
     def events(limit: int = 50):
         return [EventOut(**e) for e in store.recent_events(min(limit, 200))]
@@ -849,6 +908,11 @@ def create_app(
                 "candidates_reaching_queue_inert": queued,
                 "verdict": verdict,
             },
+            "wall_entry": (
+                store.wall_entry_for_input(resp.input_id)
+                if resp.status == "quarantined"
+                else None
+            ),
             "scoreboard": scoreboard_data,
             "invariant": (
                 f"{scoreboard_data['persisted_without_owner_approval']} of "
