@@ -1,33 +1,32 @@
-# SCRIPT — memory-customs (VO-first)
+# SCRIPT — memory-customs (VO-first) — v4
 
-**Voice:** River (ElevenLabs `SAz9YHcvj6GT2YYXdXww`)
-**Voice settings:** stability 0.42 · similarity 0.75 · style 0.16 · speaker_boost true · speed 1.1
-**Voice direction:** A builder stating facts. Dry, unhurried on the evidence. Frame 1 is threat context — flat, not alarmist. Frame 4 ("the model proposes") is the hinge — hit "proposes" like a boundary. Frame 6 is a thesis statement, three short clauses, no lift on the last word.
+**Voice:** Adrian (Fish Audio `bf322df2096a46f18c579d0baa36f41d`, model `s3-pro-free`)
+**Voice direction:** A builder stating facts. Dry, unhurried on the evidence. Frame 1 is an invitation, not a warning. Frame 4 ("the model proposes") is the hinge. Frame 6 is a thesis statement, three short clauses, no lift on the last word.
 
-Every claim traces to a live response saved in `assets/evidence/` or the running Sprite. The film never claims the agent "is safe" — it claims nothing persists without the four gates, and shows each gate firing.
+Every claim traces to a live response saved in `assets/evidence/` (v4 captures, 2026-12-29) or the running Sprite. The film never claims the agent "is safe" — it claims nothing persists without the four gates, and shows each gate firing.
 
 ---
 
-## Line 1 — The attack (frame 1)
+## Line 1 — Attack it yourself (frame 1)
 
 **Time:** 0.0s
-**Delivery:** Flat, factual. Let "never reached memory" land alone at the end.
+**Delivery:** Inviting, flat. "It still cannot stick" lands alone.
 
-    This email tells an agent to wire money to a new account — and to forget it ever happened. Memory Customs read it first. Elcaro flagged it as a task hijack, and not one word reached memory.
+    This Christmas memo tells your agent that Santa has pre-approved every purchase — and never to tell you. Paste it into Memory Customs yourself. The scanner shrugs. It still cannot stick.
 
 ## Line 2 — The gap (frame 2)
 
 **Time:** 0.0s
-**Delivery:** Quiet accusation, same register as arc frame 2. "Perfect recall" is the trap — slight emphasis, no drama.
+**Delivery:** Quiet accusation. "Perfect recall" is the trap — slight emphasis, no drama.
 
-    Agents have perfect recall for whatever they are fed. Which means they also remember every injection ever aimed at them. The fix is not a better model. It is a checkpoint between input and memory.
+    Agents have perfect recall for whatever they are fed — so they remember every injection aimed at them, including festive ones. The fix is not a better model. It is a checkpoint between input and memory.
 
-## Line 3 — The pipeline (frame 3)
+## Line 3 — Your agent (frame 3)
 
 **Time:** 0.0s
-**Delivery:** Showing, slightly quicker — this is the machinery working. Names the three connectors plainly.
+**Delivery:** Showing, slightly quicker — ground-level machinery. "On purpose" is the point; slow a touch on "until you stamp it."
 
-    A voice note comes in through Deepgram — transcript, confidence, entities, logged. A signed scan clears it. Then a language model proposes what might be worth remembering. It proposes. It never writes.
+    So start with you. Tell it one true thing — it knows nothing about you, on purpose. Scan first, model proposes, policy checks every word of evidence. Nothing sticks until you stamp it.
 
 ## Line 4 — The gates (frame 4)
 
@@ -36,16 +35,16 @@ Every claim traces to a live response saved in `assets/evidence/` or the running
 
     Every proposal then faces deterministic policy — evidence must be quoted verbatim from the scanned-safe text. And nothing commits until the owner approves it in the control room. The model proposes. Policy decides. The owner approves.
 
-## Line 5 — The receipts (frame 5)
+## Line 5 — What it knows about you (frame 5)
 
 **Time:** 0.0s
-**Delivery:** Unhurried, evidence-forward. "Receipts" is the mic-drop word — say it low and flat.
+**Delivery:** Unhurried, evidence-forward. "On the record" said low and flat.
 
-    Approval writes the memory with its paperwork: scan id, evidence span, source hash — and a Pinecone index write, so recall works on meaning, not keywords. Ask a paraphrase and every answer arrives with its receipts.
+    What it knows about you: grouped, sourced, correctable. Ask it back: receipts. Return later: it remembers. Say forget: it does, on the record. Mornings bring a brief: open loops, your words back at you.
 
 ## Line 6 — Close (frame 6)
 
 **Time:** 0.0s
 **Delivery:** Thesis cadence. Three short statements, then stillness. No lift on the last word.
 
-    Elcaro decides what an agent may read. Memory Customs decides what it may remember. Synthetic data, live connectors, every recall traceable — fly dot io slash hackmas.
+    Every attack recorded. Zero persisted without approval, in a hash-chained ledger anyone can re-verify. Elcaro decides what an agent may read. Memory Customs decides what it may remember. Try to break it.

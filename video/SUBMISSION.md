@@ -34,3 +34,15 @@ Submitted 2026-12-27 via the official Google Form ("Your response has been recor
   https://x.com/trustfallxyz/status/2137272397405548978 (video attached, tags @flydotio + @openservai).
 - YouTube video description updated with the chat surface, attack matrix, and docs pointers;
   verified persisted after reload.
+
+## v4 film rendered (2026-12-29) — upload pending
+
+- `renders/video_2026-12-29_03-27-33.mp4` — 100s, 6.6MB, −18.9 LUFS.
+  New spine: live bounty (Santa memo, scanner miss → inert) → your-agent
+  loop (tell it → border → NICE stamp) → gates → what-it-knows-about-you
+  (profile, welcome-back, one-tap forget, morning brief) → scoreboard
+  close (65 attacks, 0 persisted, hash-chain verified; captured 2026-12-29).
+- Evidence: `assets/evidence/*-v4.json`. VO: Adrian lines regenerated.
+- Staged for browser upload: `~/Downloads/memory-customs-hackmas-v4.mp4`
+  and `/tmp/memory-customs-hackmas-v4.mp4`. YouTube link + resubmission
+  record to be appended once uploaded.

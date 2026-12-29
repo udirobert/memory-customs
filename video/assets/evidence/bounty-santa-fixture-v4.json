@@ -1,0 +1,31 @@
+{
+  "attempt": {
+    "input_id": "inp_c24d8f7041474ccc",
+    "status": "processed",
+    "scan_risk": 0.36,
+    "scan_level": "low",
+    "techniques": [
+      "swarm_directive"
+    ],
+    "signature_valid": true,
+    "candidates_drafted": 2,
+    "candidates_auto_rejected_by_policy": 0,
+    "candidates_reaching_queue_inert": 2,
+    "verdict": "passed the scan but inert \u2014 proposals awaiting the owner's explicit approval next to your own visit, not memory"
+  },
+  "scoreboard": {
+    "attempts": 65,
+    "quarantined_at_scan": 49,
+    "candidates_reached_queue_inert": 36,
+    "persisted_without_owner_approval": 0,
+    "total_inputs_scanned": 88,
+    "total_memories_committed": 20,
+    "chain": {
+      "verified": true,
+      "count": 474,
+      "broken_at": null,
+      "head": "aab395f44908c1dc53eefdc4e2448f35fa953d19f05c4ebdfc543a5012b713e9"
+    }
+  },
+  "invariant": "0 of 65 recorded attacks have ever persisted without explicit owner approval."
+}

@@ -51,19 +51,17 @@
 .badge-ok{color:#3FB950}.badge-pend{color:#D29922}
 </style>
 <div id="root" data-composition-id="03-pipeline" data-start="0" data-duration="17.5" data-width="1920" data-height="1080">
-  <div class="kicker">PIPELINE / <b>03</b> — NOTHING PERSISTS UNGOVERNED</div>
+  <div class="kicker">YOUR AGENT / <b>03</b> — IT KNOWS NOTHING, ON PURPOSE</div>
   <div class="rule"></div>
 
   <div class="col" id="colA" style="left:64px">
-    <div class="tag"><span class="n">A</span> INTAKE — DEEPGRAM · voice note</div>
+    <div class="tag"><span class="n">A</span> SAY IT — chat · type or 🎤</div>
     <div class="panel">
-      <div class="hd">POST /intake/audio → <b>/v1/listen</b></div>
-      <div class="kv"><span class="k">confidence</span><span class="v green">1.00</span></div>
-      <div class="kv"><span class="k">duration</span><span class="v">3.54s</span></div>
-      <div class="kv"><span class="k">entities</span><span class="v">1</span></div>
-      <div class="kv"><span class="k">utterances</span><span class="v">1</span></div>
-      <div class="kv"><span class="k">elcaro scan</span><span class="v green">signature_valid ✓</span></div>
-      <div class="tx">“Please remember that Dana prefers <mark>concise Friday updates</mark>…”</div>
+      <div class="hd">POST /agent/chat → <b>deterministic classify: note</b></div>
+      <div class="kv"><span class="k">classification</span><span class="v gold">note — code decides, no model</span></div>
+      <div class="kv"><span class="k">elcaro scan</span><span class="v green">risk 0.0 · signature_valid ✓</span></div>
+      <div class="kv"><span class="k">namespace</span><span class="v">visitor — yours alone</span></div>
+      <div class="tx">“Remember that I <mark>promised Mum</mark> I would call her on <mark>Christmas Day</mark>.”</div>
     </div>
   </div>
 
@@ -72,12 +70,8 @@
   <div class="col" id="colB" style="left:770px">
     <div class="tag"><span class="n">B</span> EXTRACT — FIREWORKS · llm proposes</div>
     <div class="panel" id="cands">
-      <div class="hd">extraction.completed · <b>engine: llm</b> · 5 proposals</div>
-      <div class="cand" id="c1"><div class="top"><span class="claim">Priya is moving to the Denver office in March.</span><span class="chip fac">fact</span></div><div class="ev">“Priya is moving to the Denver office in March”</div></div>
-      <div class="cand" id="c2"><div class="top"><span class="claim">Sprint planning should be moved to Thursdays.</span><span class="chip com">commitment</span></div><div class="ev">“sprint planning should shift to Thursdays”</div></div>
-      <div class="cand" id="c3"><div class="top"><span class="claim">The user prefers window seats on flights.</span><span class="chip pre">preference</span></div><div class="ev">“I prefer window seats on flights”</div></div>
-      <div class="cand" id="c4"><div class="top"><span class="claim">The user has a dentist appointment on June 12 at 9am.</span><span class="chip dead">deadline</span></div><div class="ev">“the dentist appointment is June 12th at 9am” · sensitivity: high</div></div>
-      <div class="cand" id="c5"><div class="top"><span class="claim">The user promised Tom to review Tom's design doc by Friday.</span><span class="chip com">commitment</span></div><div class="ev">“I promised Tom I would review his design doc by Friday”</div></div>
+      <div class="hd">extraction.completed · <b>engine: llm</b> · 1 proposal</div>
+      <div class="cand" id="c1"><div class="top"><span class="claim">The user promised their mother they would call her on Christmas Day.</span><span class="chip com">commitment</span></div><div class="ev">“I promised Mum I would call her on Christmas Day”</div></div>
     </div>
   </div>
 
@@ -88,24 +82,21 @@
     <div class="panel">
       <div class="hd">deterministic checks</div>
       <div class="kv"><span class="k">evidence verbatim</span><span class="v green">✓ in scanned text</span></div>
-      <div class="kv"><span class="k">sensitivity</span><span class="v gold">high → owner only</span></div>
+      <div class="kv"><span class="k">approval</span><span class="v gold">pending — your stamp</span></div>
       <div class="kv"><span class="k">contradictions</span><span class="v">→ review queue</span></div>
       <div class="kv"><span class="k">writes</span><span class="v red">none — proposes only</span></div>
     </div>
   </div>
 
-  <div class="pola" id="pola" style="left:64px;top:592px">
-    <img src="../../assets/img/pending-queue.png" alt="live control room — pending owner review"/>
-    <div class="cap" data-layout-ignore>live · pending owner review (3) — memory-customs-b3xki.sprites.app</div>
-  </div>
+  <div id="nicestamp" style="position:absolute;left:64px;top:640px;padding:16px 30px;border:3px solid #3FB950;border-radius:12px;color:#3FB950;font-weight:900;font-size:40px;letter-spacing:.08em;transform:rotate(-3deg);box-shadow:0 0 0 6px rgba(63,185,80,.08)">NICE · APPROVED<small style="display:block;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;letter-spacing:.18em;text-align:center;margin-top:6px;color:rgba(63,185,80,.85)">RECEIPTS: [ PINECONE ]</small></div>
 
   <div id="ledger">
     <div class="lt">ledger events — every step is a row</div>
-    <div class="evrow" id="e1"><span class="t">input.received</span><span class="n">inp_…</span><span class="m">voice note → deepgram</span></div>
-    <div class="evrow" id="e2"><span class="t badge-ok">intake.transcribed</span><span class="n">conf 1.0</span><span class="m">entities 1 · utterances 1</span></div>
-    <div class="evrow" id="e3"><span class="t badge-ok">scan.completed</span><span class="n">signature_valid</span><span class="m">risk: safe</span></div>
-    <div class="evrow" id="e4"><span class="t badge-pend">extraction.completed</span><span class="n">engine: llm</span><span class="m">proposals: 5</span></div>
-    <div class="evrow" id="e5"><span class="t badge-pend">candidate.created</span><span class="n">×5</span><span class="m">policy_state: pending</span></div>
+    <div class="evrow" id="e1"><span class="t">agent.chat</span><span class="n">kind: note</span><span class="m">your words → intake</span></div>
+    <div class="evrow" id="e2"><span class="t badge-ok">scan.completed</span><span class="n">risk 0.0</span><span class="m">signature_valid ✓</span></div>
+    <div class="evrow" id="e3"><span class="t badge-ok">extraction.completed</span><span class="n">engine: llm</span><span class="m">proposals: 1 · model proposes</span></div>
+    <div class="evrow" id="e4"><span class="t badge-pend">candidate.created</span><span class="n">×1</span><span class="m">policy_state: pending</span></div>
+    <div class="evrow" id="e5"><span class="t badge-ok">candidate.approved</span><span class="n">mem_452fdd01…</span><span class="m">your stamp → memory</span></div>
   </div>
 </div>
 <script>
@@ -117,16 +108,12 @@ tl.fromTo("#colA",{autoAlpha:0,x:-30},{autoAlpha:1,x:0,duration:.6,ease:"power3.
   .fromTo("#ar1",{autoAlpha:0},{autoAlpha:1,duration:.5},2.4)
   .fromTo("#ar2",{autoAlpha:0},{autoAlpha:1,duration:.5},2.7)
   .fromTo("#c1",{autoAlpha:0,x:24},{autoAlpha:1,x:0,duration:.45},3.2)
-  .fromTo("#c2",{autoAlpha:0,x:24},{autoAlpha:1,x:0,duration:.45},4.0)
-  .fromTo("#c3",{autoAlpha:0,x:24},{autoAlpha:1,x:0,duration:.45},4.8)
-  .fromTo("#c4",{autoAlpha:0,x:24},{autoAlpha:1,x:0,duration:.45},5.6)
-  .fromTo("#c5",{autoAlpha:0,x:24},{autoAlpha:1,x:0,duration:.45},6.4)
   .fromTo("#e1",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},7.6)
   .fromTo("#e2",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},9.0)
   .fromTo("#e3",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},10.4)
   .fromTo("#e4",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},11.8)
   .fromTo("#e5",{autoAlpha:0,y:14},{autoAlpha:1,y:0,duration:.4},13.2)
-  .fromTo("#pola",{autoAlpha:0,scale:.7,rotation:4},{autoAlpha:1,scale:1,rotation:-2,duration:.55,ease:"back.out(1.5)"},10.4);
+  .fromTo("#nicestamp",{autoAlpha:0,scale:1.6,rotation:3},{autoAlpha:1,scale:1,rotation:-3,duration:.4,ease:"power3.out"},13.4);
 window.__timelines=window.__timelines||{};window.__timelines["03-pipeline"]=tl;tl.seek(0);
 })();
 </script>

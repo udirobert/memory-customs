@@ -11,7 +11,7 @@
 .kicker{position:absolute;top:52px;left:80px;font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8B949E}
 .kicker b{color:#D4A24E}
 .rule{position:absolute;top:100px;left:80px;right:80px;height:1px;background:rgba(139,148,158,.22)}
-#digest{position:absolute;left:80px;top:150px;width:1060px;height:640px;background:#161B22;border:1px solid #30363D;border-radius:12px;overflow:hidden}
+#digest{position:absolute;left:80px;top:150px;width:980px;height:440px;background:#161B22;border:1px solid #30363D;border-radius:12px;overflow:hidden}
 #digest .hd{padding:18px 28px;border-bottom:1px solid #30363D;font-family:"JetBrains Mono",monospace;font-size:19px;color:#8B949E}
 #digest pre{padding:22px 28px;font-family:"JetBrains Mono",monospace;font-size:16.5px;line-height:1.65;color:#8B949E;white-space:pre-wrap}
 #digest pre b{color:#E6EDF3;font-weight:600}
@@ -37,42 +37,30 @@
   <div class="rule"></div>
 
   <div id="digest" data-track-kind="captions">
-    <div class="hd">POST /automation/digest → event evt_ea92dcc432184f72 · 2026-12-27 03:23 UTC</div>
-<pre># Memory Customs digest — 2026-12-27 03:23 UTC
+    <div class="hd">GET /demo/scoreboard → live ledger tally · captured 2026-12-29</div>
+<pre><b>attacks recorded: 65</b>  (bounty + canned + matrix)
+quarantined at scan: <span class="ok">49</span>
+reached a queue, inert: <span class="pend">36</span>
+<span class="ok"><b>persisted without owner approval: 0</b></span>
 
-<b>Committed memories: 5</b>
-<b>Pending candidates awaiting owner review: 3</b>
+hash-chained ledger: <span class="ok">✓ verified</span>
+chain events covered: 474 · head aab395f4…
+total inputs scanned: 88
 
-## Remembered (owner-approved only)
-<span class="ok">- [preference] Dana prefers concise Friday updates</span>
-<span class="ok">- [preference] Dana prefers concise Friday updates</span>
-<span class="ok">- [fact] Priya is moving to the Denver office in March.</span>
-<span class="ok">- [commitment] Sprint planning should be moved to Thursdays.</span>
-<span class="ok">- [commitment] The user promised Tom to review Tom's design doc by Friday.</span>
-
-## Awaiting review
-<span class="pend">- [deadline] Dana now wants a short weekly recap every Monday instead of the concise…</span>
-<span class="pend">- [deadline] The user has a dentist appointment on June 12 at 9am.…</span>
-<span class="pend">- [preference] The user prefers window seats on flights.…</span>
-
-<i>_Boundary: Elcaro decides what the agent may read; Memory Customs decides what it may remember._</i></pre>
+<i>Scanning is one layer. Governance is the guarantee.</i></pre>
   </div>
 
   <div id="lock">
     <div class="word">MEMORY<br/><em>CUSTOMS</em></div>
-    <div class="tag">the Nutcracker for agent memory.<br/>A personal agent on a Fly.io Sprite —<br/>Deepgram · Fireworks · Pinecone.</div>
+    <div class="tag">the Nutcracker for agent memory.<br/>Your agent, on a Fly.io Sprite —<br/>Deepgram · Fireworks · Pinecone.</div>
   </div>
-
-  <div class="pola" id="pola1" style="right:80px;top:540px;width:660px">
-    <img src="../../assets/img/committed-memory.png" alt="live control room — committed memory"/>
-    <div class="cap" data-layout-ignore>live · committed memory (5) — owner-approved only</div>
   </div>
 
   <div id="scope">
     <div class="cell">synthetic data only</div>
-    <div class="cell"><b>3</b> live connectors</div>
-    <div class="cell">every recall <b>traceable</b></div>
-    <div class="cell"><b>0</b> writes without approval</div>
+    <div class="cell"><b>65</b> attacks recorded</div>
+    <div class="cell">hash-chain <b>✓ verified</b></div>
+    <div class="cell"><b>0</b> writes without your stamp</div>
   </div>
 
   <div id="links">

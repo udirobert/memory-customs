@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_WORDS = 7
-SCENES = [(0.0, 15.0), (15.0, 15.0), (30.0, 17.5), (47.5, 18.5), (66.0, 16.5), (82.5, 16.5)]
+SCENES = [(0.0, 15.0), (15.0, 15.0), (30.0, 17.5), (47.5, 18.5), (66.0, 17.5), (83.5, 16.5)]
 TOTAL = SCENES[-1][0] + SCENES[-1][1]
 
 meta = json.loads((ROOT / "audio_meta.json").read_text())
