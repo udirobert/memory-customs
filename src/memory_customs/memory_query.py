@@ -118,6 +118,7 @@ def profile_groups(store: Store, namespace: str | None = None) -> list[dict]:
                 "evidence_span": m["evidence_span"],
                 "approved_at": m["approved_at"],
                 "memory_id": m["memory_id"],
+                "source_hash": m["source_hash"],
             }
             for m in mems
             if m["kind"] == kind

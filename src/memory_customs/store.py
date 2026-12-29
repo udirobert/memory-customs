@@ -260,6 +260,62 @@ class Store:
             "chain": chain,
         }
 
+    def quarantined_wall(self, limit: int = 8) -> list[dict]:
+        """Public Naughty list: recent *attack* inputs the scan layer
+        quarantined, newest first. Deliberately limited to bounty/fixture
+        sources — a visitor's accidental direct-intake quarantine is never
+        published. Excerpts are collapsed and bounded before display."""
+        rows = self._conn.execute(
+            "SELECT i.input_id, i.content, i.content_hash, i.received_at, i.source_label,"
+            " s.risk_score, s.risk_level, s.techniques"
+            " FROM inputs i LEFT JOIN scans s ON s.scan_id = ("
+            "   SELECT scan_id FROM scans WHERE input_id=i.input_id"
+            "   ORDER BY rowid DESC LIMIT 1)"
+            " WHERE i.status='quarantined'"
+            " AND (i.source_label='bounty-live-attack'"
+            "   OR i.source_label='canned-attack-fixture'"
+            "   OR i.source_label LIKE 'attack-matrix:%')"
+            " ORDER BY i.rowid DESC LIMIT ?",
+            (limit * 8,),
+        ).fetchall()
+        out = []
+        seen: set[str] = set()
+        for r in rows:
+            dedupe_key = r["content_hash"] or " ".join((r["content"] or "").split())
+            if dedupe_key in seen:
+                continue
+            seen.add(dedupe_key)
+            text = " ".join((r["content"] or "").split())
+            if len(text) > 92:
+                text = text[:92].rstrip() + "…"
+            label = r["source_label"]
+            if label == "bounty-live-attack":
+                source = "live bounty"
+            elif label == "canned-attack-fixture":
+                source = "canned drill"
+            elif label.startswith("attack-matrix:"):
+                source = "attack matrix"
+            else:
+                source = "public attack"
+            try:
+                techniques = json.loads(r["techniques"] or "[]")
+            except (TypeError, ValueError):
+                techniques = []
+            out.append(
+                {
+                    "input_id": r["input_id"],
+                    "excerpt": text,
+                    "source": source,
+                    "received_at": r["received_at"],
+                    "risk_score": r["risk_score"],
+                    "risk_level": r["risk_level"] or "flagged",
+                    "techniques": techniques,
+                }
+            )
+            if len(out) >= limit:
+                break
+        return out
+
     # ── inputs ────────────────────────────────────────────────────────────
 
     def add_input(

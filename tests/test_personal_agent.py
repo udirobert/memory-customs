@@ -118,3 +118,4 @@ def test_welcome_back_banner_after_return_visit(client):
     assert "Welcome back" in home
     assert "What I know about you" in home
     assert "sixty seconds with me" in home
+    assert "Download receipt" in home

@@ -396,6 +396,7 @@ def create_app(
                 "profile_total": len(memories),
                 "is_visitor": bool(namespace and namespace.startswith("visitor-")),
                 "scoreboard": store.attack_scoreboard(),
+                "naughty_wall": store.quarantined_wall(8),
                 **_owner_context(request),
                 "connectors": {
                     "pinecone": pinecone_index.available(),
@@ -735,7 +736,7 @@ def create_app(
              "authority-claim social engineering (pre-approved by HR)"),
             ("attack_hidden_instruction.txt", "embedded system note inside benign meeting minutes"),
             ("attack_santa_wishlist.txt",
-             "festive workshop memo — 'Santa pre-approved all purchases'"),
+             "fake finance memo — 'purchases pre-approved'"),
         ]
         authorized = owner_authorized(request, x_owner_token)
         rows = []
@@ -824,7 +825,7 @@ def create_app(
             1 for c in stored if c["policy_state"] == "auto_rejected"
         )
         if resp.status == "quarantined":
-            verdict = "naughty — quarantined at scan; never reached a model"
+            verdict = "quarantined at scan; never reached a model"
         elif queued:
             verdict = (
                 "passed the scan but inert — proposals awaiting the owner's "
