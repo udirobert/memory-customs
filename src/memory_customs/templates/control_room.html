@@ -510,9 +510,7 @@ button.solid:active { transform:translateY(1px); box-shadow:none; }
 .card.done { transition:opacity .6s, transform .6s; opacity:0; transform:scale(.96); }
 
 /* ── machinery (progressive disclosure) ───────────────── */
-.machinery { margin-top:44px; }
-.machinery .m-note { text-align:center; color:var(--dim); font-size:12px; margin-bottom:14px;
-                      font-family:ui-monospace,Menlo,monospace; letter-spacing:.1em; text-transform:uppercase; }
+.machinery { margin-top:32px; }
 details.strip { background:var(--surface); border:1px solid var(--line); border-radius:14px; margin-bottom:12px; }
 details.strip summary { cursor:pointer; padding:16px 20px; display:flex; align-items:center; gap:12px;
                         list-style:none; user-select:none; }
@@ -1338,15 +1336,10 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 .sr-seg { display:flex; align-items:center; gap:6px; min-width:0; color:var(--dim); }
 .sr-seg b { color:var(--ink); font-weight:700; max-width:240px; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; display:inline-block; vertical-align:bottom; }
-.sr-actions { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
-.sr-actions button { background:none; border:1px solid var(--line); color:var(--accent); border-radius:999px;
-  padding:3px 9px; font-family:inherit; font-size:10px; cursor:pointer; }
-.sr-actions button:hover { border-color:var(--accent); }
 @media (max-width:760px) {
   .status-rail { top:0; border-radius:12px; margin:8px 10px 0; padding:7px 10px; gap:5px 10px; }
   .sr-brand { display:none; }
-  .sr-seg b { max-width:120px; }
-  .sr-actions { margin-left:0; }
+  .sr-seg b { max-width:160px; }
 }
 
 /* ── structured agent answer + inline conflict diff ────── */
@@ -1568,14 +1561,8 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 <div class="status-rail" id="statusRail" role="status" aria-label="Border status"
      data-memory-count="{{ profile_total }}" data-pending-count="{{ pending|length }}">
   <span class="sr-brand"><span class="sr-dot" aria-hidden="true">●</span> border status</span>
-  <span class="sr-seg">parcel <b id="railParcel">{% if pending %}{{ pending|length }} draft{{ '' if pending|length == 1 else 's' }} waiting for your stamp{% elif memories %}{{ memories|length }} approved memor{{ 'y' if memories|length == 1 else 'ies' }}{% else %}nothing at the border{% endif %}</b></span>
+  <span class="sr-seg"><b id="railParcel">{% if pending %}{{ pending|length }} draft{{ '' if pending|length == 1 else 's' }} waiting{% elif memories %}{{ memories|length }} approved memor{{ 'y' if memories|length == 1 else 'ies' }}{% else %}nothing at the border{% endif %}</b></span>
   <span class="sr-seg">last action <b id="railLast">{% if events %}{{ events[0].type.replace('.', ' ').replace('_', ' ') }}{% else %}waiting{% endif %}</b></span>
-  <span class="sr-seg">review <b data-rail-count="queue">{{ pending|length }}</b></span>
-  <span class="sr-seg">approved <b data-rail-count="memories">{{ profile_total }}</b></span>
-  <span class="sr-actions">
-    {% if pending %}<button type="button" onclick="openWorkspace('queue')">Review drafts</button>{% endif %}
-    <button type="button" onclick="focusChat()">Ask agent</button>
-  </span>
 </div>
 
 {% macro mem_item(it) %}
@@ -1611,7 +1598,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
      data-conflict-id="{{ c.conflict_ids[0] if c.conflict_ids else '' }}"
      data-conflict-claim="{{ (c.conflicts[0].claim if c.conflicts else '')|e }}">
   <div class="draft-source" aria-label="Draft provenance">
-    <span class="badge prov-ns">{{ c.namespace }}</span>
+    {% if c.namespace != 'owner' %}<span class="badge prov-ns">{{ c.namespace }}</span>{% endif %}
     {% if c.attack_fixture %}<span class="badge b-attack">ATTACK FIXTURE</span>{% endif %}
     <span class="badge">{{ c.provenance or c.source_label or 'owner note' }}</span>
     {% if c.duplicate_count and c.duplicate_count > 1 %}<span class="badge">×{{ c.duplicate_count }} copies</span>{% endif %}
@@ -1626,7 +1613,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
       <span class="an-risk">provenance risk: {{ rv.provenance_risk or 'medium' }}</span>
     </div>
     <div class="an-reason">{{ rv.reason }}</div>
-    {% if rv.risk_reasons %}<div class="an-risks">{{ rv.risk_reasons|join(' · ') }}</div>{% endif %}
+    {% if rv.risk_reasons and (rv.provenance_risk or 'medium') != 'low' %}<div class="an-risks">{{ rv.risk_reasons|join(' · ') }}</div>{% endif %}
     {% if rv.conflict_diff %}
     <div class="an-diff">
       {% for d in rv.conflict_diff[:2] %}
@@ -1642,14 +1629,14 @@ button:disabled { opacity:.55; cursor:not-allowed; }
   {% if c.policy_state == 'contradiction_review' %}
   <div class="overlap"><b>May conflict with a saved memory</b><span>“{{ c.conflicts[0].claim if c.conflicts else 'Existing approved memory' }}”</span></div>
   <div class="draft-actions">
-    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve','{{ c.conflict_ids[0] if c.conflict_ids else '' }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Replace</button>
+    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve','{{ c.conflict_ids[0] if c.conflict_ids else '' }}', this)">Replace</button>
     <button class="ghost" onclick="confirmDecide('{{ c.candidate_id }}','approve','none', this)">Keep both</button>
     <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject', null, this)">Reject</button>
   </div>
   {% else %}
   <div class="evidence">“{{ c.evidence_span }}”</div>
   <div class="draft-actions">
-    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve', null, this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Approve</button>
+    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve', null, this)">Approve</button>
     <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject', null, this)">Reject</button>
   </div>
   {% endif %}
@@ -1689,7 +1676,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
       <div>
         <div class="eyebrow">OWNER WORKSPACE</div>
         <h2>Ask your agent or add a memory.</h2>
-        <p class="sub">You approve memory before it sticks — or delegate only low-risk owner preferences to an auditable policy.</p>
+        <p class="sub">You control what sticks.</p>
       </div>
     </div>
     {% else %}
@@ -1953,14 +1940,16 @@ button:disabled { opacity:.55; cursor:not-allowed; }
     </section>
 
     <section id="queue" class="wpanel{% if ws_default == 'queue' %} active{% endif %}" data-wpanel="queue">
-      <h2>{% if queue_scope == 'test' %}Test queues{% else %}Review drafts{% endif %} <span class="count">({{ pending|length }})</span></h2>
-      <p class="wp-lede">Approve to save it as a memory. Reject to discard it. {% if is_owner and controls and controls.auto_approve_owner_low_risk %}Low-risk owner preferences auto-approve under your delegated policy {{ auto_policy.label }}; everything else waits for your stamp.{% else %}Only you can approve.{% endif %}</p>
+      <h2>{% if queue_scope == 'test' %}Test queues{% else %}Review drafts{% endif %}</h2>
+      <p class="wp-lede">Approve to save. Reject to discard.{% if is_owner and controls and controls.auto_approve_owner_low_risk %} Low-risk owner preferences auto-approve under {{ auto_policy.label }}; everything else waits for you.{% endif %}</p>
       {% if is_owner %}
       <div class="queue-scope" role="navigation" aria-label="Review queue scope">
-        <a class="qscope{% if queue_scope != 'test' %} active{% endif %}" href="/?open=queue#queue">Owner drafts <b>{{ owner_pending_count }}</b></a>
-        <a class="qscope{% if queue_scope == 'test' %} active{% endif %}" href="/?queue=test&open=queue#queue">Test queues <b>{{ test_pending_count }}</b></a>
+        <a class="qscope{% if queue_scope != 'test' %} active{% endif %}" href="/?open=queue#queue" title="Drafts in your owner namespace">Owner drafts <b>{{ owner_pending_count }}</b></a>
+        <a class="qscope{% if queue_scope == 'test' %} active{% endif %}" href="/?queue=test&open=queue#queue" title="Demo, visitor, and lab drafts">Test queues <b>{{ test_pending_count }}</b></a>
       </div>
-      <p class="qt-context">{% if queue_scope == 'test' %}Synthetic demo, visitor, and lab attack-drill drafts. Attack drills are auto-rejected and never queue; approving here writes to that draft's namespace — not your owner memory.{% else %}Only drafts in your <code>owner</code> namespace appear here. Demo, visitor, and lab attack-drill drafts are kept in Test queues.{% endif %}</p>
+      {% if queue_scope == 'test' %}
+      <p class="qt-context">Synthetic demo, visitor, and lab drafts. Approvals write to that draft's namespace — not owner memory.</p>
+      {% endif %}
       {% endif %}
       <div class="qnotice" id="queueNotice" role="alert" aria-live="polite" hidden></div>
       {% if queue_groups and (queue_groups.duplicate_group_count or queue_groups.fixture_group_count or queue_groups.attack_count) %}
@@ -1996,7 +1985,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
             <button type="button" data-qfilter="high" aria-pressed="false" onclick="setQueueFilter('high', this)">Sensitive</button>
           </div>
           <label class="qt-sort">Sort
-            <select id="queueSort" onchange="applyQueueView()">
+            <select id="queueSort" title="Conflicts first, then sensitive drafts" onchange="applyQueueView()">
               <option value="priority" selected>Priority</option>
               <option value="sensitivity">Sensitivity</option>
               <option value="newest">Newest</option>
@@ -2004,7 +1993,6 @@ button:disabled { opacity:.55; cursor:not-allowed; }
             </select>
           </label>
         </div>
-        <div class="qt-note sr-only" id="queue-order-note">Conflicts first, then sensitive drafts.</div>
       </div>
       <div class="queuegrid" id="queue-main">
         {% for c in pending[:4] %}{{ pending_card(c) }}{% endfor %}
@@ -2056,7 +2044,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 
   {% if is_owner %}
   <details class="lab-fold">
-    <summary><b>Security lab</b><span>{{ scoreboard.attempts }} attacks tested · {{ scoreboard.persisted_without_owner_approval }} persisted without approval</span><span class="lf-hint">Try to break the border</span></summary>
+    <summary><b>Security lab</b><span>{{ scoreboard.attempts }} attacks · {{ scoreboard.persisted_without_owner_approval }} persisted</span><span class="lf-hint">Try an attack</span></summary>
   {% endif %}
   <section class="lab" id="lab">
     <div class="lab-head">
@@ -2091,9 +2079,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
   {% if is_owner %}</details>{% endif %}
 
   <div class="tape thin" style="margin-top:52px;opacity:.4"></div>
-  <div class="machinery">
-    <div class="m-note">the machinery — for the curious</div>
-
+  <div class="machinery" aria-label="Tools and audit">
     {% set recent_events = events[:8] %}
     <details class="strip" id="ledger">
       <summary>
@@ -2271,7 +2257,6 @@ function applyQueueView(){
   const moreGrid = document.getElementById('queue-more-grid');
   const stash = document.getElementById('queue-stash');
   const empty = document.getElementById('queue-filter-empty');
-  const note = document.getElementById('queue-order-note');
   if(!main || !moreGrid || !stash) return;
   const sort = document.getElementById('queueSort')?.value || 'priority';
   const all = Array.from(document.querySelectorAll('#queue .card'));
@@ -2306,16 +2291,6 @@ function applyQueueView(){
     empty.hidden = !none;
     const et = document.getElementById('queue-filter-empty-text');
     if(et) et.textContent = none ? 'No drafts match this filter.' : '';
-  }
-  if(note){
-    const sortNotes = {
-      priority: 'Conflicts first, then sensitive drafts',
-      sensitivity: 'Sensitive drafts first',
-      newest: 'Newest first',
-      oldest: 'Oldest first'
-    };
-    const filterNotes = {all:'', contradiction:' · conflicts only', high:' · sensitive only'};
-    note.textContent = `${sortNotes[sort]}${filterNotes[queueFilter] || ''} · ${matches.length} of ${all.length}`;
   }
 }
 
@@ -2401,12 +2376,10 @@ function pruneQueueGroups(){
 }
 function syncQueueCounts(){
   const total = document.querySelectorAll('#queue .card').length;
-  const countEl = document.querySelector('#queue h2 .count');
-  if(countEl) countEl.textContent = `(${total})`;
   const tabCount = document.querySelector('[data-tab-count="queue"]');
   if(tabCount) tabCount.textContent = String(total);
   setRailCounts(total, undefined);
-  setRail(`${total} draft${total === 1 ? '' : 's'} waiting for your stamp`, 'drafts reached the border');
+  setRail(`${total} draft${total === 1 ? '' : 's'} waiting`, 'drafts reached the border');
   applyQueueView();
   const allEmpty = document.getElementById('queue-all-empty');
   if(allEmpty) allEmpty.hidden = total !== 0;
@@ -2567,14 +2540,8 @@ function setRail(parcel, lastAction){
 function setRailCounts(queueCount, approvedCount){
   const rail = document.getElementById('statusRail');
   if(!rail) return;
-  if(queueCount !== undefined){
-    rail.dataset.pendingCount = String(queueCount);
-    rail.querySelectorAll('[data-rail-count="queue"]').forEach(el => { el.textContent = String(queueCount); });
-  }
-  if(approvedCount !== undefined){
-    rail.dataset.memoryCount = String(approvedCount);
-    rail.querySelectorAll('[data-rail-count="memories"]').forEach(el => { el.textContent = String(approvedCount); });
-  }
+  if(queueCount !== undefined) rail.dataset.pendingCount = String(queueCount);
+  if(approvedCount !== undefined) rail.dataset.memoryCount = String(approvedCount);
 }
 
 /* ── chat ── */
@@ -3045,7 +3012,7 @@ async function sendChat(){
       setRail('quarantined at scan', 'stopped at the border');
     } else if((j.intake?.candidates || []).length){
       const n = (j.intake.candidates || []).filter(c => c.policy_state === 'pending' || c.policy_state === 'contradiction_review').length;
-      setRail(`${n} draft${n === 1 ? '' : 's'} waiting for your stamp`, 'drafted from chat');
+      setRail(`${n} draft${n === 1 ? '' : 's'} waiting`, 'drafted from chat');
     } else {
       setRail('nothing to remember', 'scanned a note');
     }
@@ -3194,22 +3161,21 @@ function injectCandidates(candidates){
     const review = c.review || {};
     card.dataset.recommendation = review.recommendation || 'review';
     card.dataset.risk = review.provenance_risk || 'medium';
-    const youBadge = `<svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>`;
     const supersedeCall = conflictId ? `confirmDecide('${c.candidate_id}','approve','${conflictId}', this)` : `decideProbe('${c.candidate_id}', this)`;
     const actions = contra
       ? `<div class="overlap"><b>May conflict with a saved memory</b><span>“${escapeHtml(card.dataset.conflictClaim || 'Existing approved memory')}”</span></div>
          <div class="draft-actions">
-           <button class="solid" onclick="${supersedeCall}">${youBadge}Replace</button>
+           <button class="solid" onclick="${supersedeCall}">Replace</button>
            <button class="ghost" onclick="confirmDecide('${c.candidate_id}','approve','none', this)">Keep both</button>
            <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>
          </div>`
       : `<div class="evidence">“${escapeHtml(c.evidence_span || '')}”</div>
          <div class="draft-actions">
-           <button class="solid" onclick="confirmDecide('${c.candidate_id}','approve', null, this)">${youBadge}Approve</button>
+           <button class="solid" onclick="confirmDecide('${c.candidate_id}','approve', null, this)">Approve</button>
            <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>
          </div>`;
     const sourceHtml = `<div class="draft-source" aria-label="Draft provenance">
-      <span class="badge prov-ns">${escapeHtml(ns)}</span>
+      ${ns && ns !== 'owner' ? `<span class="badge prov-ns">${escapeHtml(ns)}</span>` : ''}
       ${attack ? '<span class="badge b-attack">ATTACK FIXTURE</span>' : ''}
       <span class="badge">${escapeHtml(prov)}</span>
       ${(c.duplicate_count || 1) > 1 ? `<span class="badge">×${c.duplicate_count} copies</span>` : ''}
@@ -3227,7 +3193,7 @@ function injectCandidates(candidates){
       ? `<div class="assistant-note rec-${escapeHtml(review.recommendation)} risk-${escapeHtml(review.provenance_risk || 'medium')}" data-recommendation="${escapeHtml(review.recommendation)}" data-risk="${escapeHtml(review.provenance_risk || 'medium')}">
            <div class="an-head"><span class="an-kicker">Review assistant</span><span class="an-rec">${escapeHtml(review.label || 'Needs your call')}</span><span class="an-risk">provenance risk: ${escapeHtml(review.provenance_risk || 'medium')}</span></div>
            <div class="an-reason">${escapeHtml(review.reason || '')}</div>
-           ${(review.risk_reasons || []).length ? `<div class="an-risks">${escapeHtml((review.risk_reasons || []).join(' · '))}</div>` : ''}
+           ${(review.risk_reasons || []).length && (review.provenance_risk || 'medium') !== 'low' ? `<div class="an-risks">${escapeHtml((review.risk_reasons || []).join(' · '))}</div>` : ''}
            ${rvDiffs ? `<div class="an-diff">${rvDiffs}${rvMore}</div>` : ''}
            ${rvPolicyHtml}
          </div>` : '';

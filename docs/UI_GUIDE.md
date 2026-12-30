@@ -131,21 +131,24 @@ The control room presents agent work as observable runs, not hidden magic:
   preview before committing; reject discards the draft. Conflict drafts offer
   **Replace**, **Keep both**, and **Reject** inline (and remain in **Review**);
   auto-rejected drafts show their reason without an action.
-- **Review queue scope and provenance:** the owner **Review** tab defaults to
-  the `owner` namespace only. An explicit **Test queues** view shows demo,
+- **Review queue scope and provenance:** the  owner **Review** tab defaults to
+  the `owner` namespace only, with `Owner drafts` / `Test queues` scope tabs
+  owning the counts and one-line approval copy. An explicit **Test queues** view shows demo,
   visitor, and lab drafts separately so attack-drill residue never
   masquerades as owner work; new attack drills are auto-rejected in `lab`
-  before they can reach any queue. Every draft card shows its namespace,
-  source/provenance label, and a danger **ATTACK FIXTURE** badge for any
-  legacy fixture draft. Approving a legacy attack fixture still uses an
-  explicit warning label and modal, not the normal stamp copy.
-- **Review assistant:** every draft card carries a deterministic assistant
-  block with the suggested recommendation (**Approve suggested** / **Needs
-  your call** / **Reject suggested**), the reason, provenance risk and its
-  reasons, a **was / now** conflict diff when applicable, and whether the
-  delegated policy would cover it. It is code/ledger-derived annotation, not a
-  model call and not a decision; the owner still stamps unless the narrow
-  opt-in policy applies.
+  before they can reach any queue. Every draft card shows its
+  source/provenance label and a danger **ATTACK FIXTURE** badge for any
+  legacy fixture draft; the namespace badge appears in Test queues (the owner
+  tab is already owner-scoped). Approving a legacy attack fixture still uses
+  an explicit warning label and modal, not the normal stamp copy.
+- **Review assistant:** every draft card carries a compact deterministic
+  assistant block with the suggested recommendation (**Approve suggested** /
+  **Needs your call** / **Reject suggested**), one reason line, provenance
+  risk, a **was / now** conflict diff when applicable, and whether the
+  delegated policy would cover it. Extra risk-reason detail appears only for
+  elevated-risk drafts. It is code/ledger-derived annotation, not a model call
+  and not a decision; the owner still stamps unless the narrow opt-in policy
+  applies.
 - **Grouped review and batch reject:** duplicate claims and repeated
   attack-fixture sources are grouped above the cards with counts and
   one-click **Reject duplicates** / **Reject fixture** / **Reject attack
@@ -180,10 +183,10 @@ The control room presents agent work as observable runs, not hidden magic:
   mutable in the header and respects the session preference. Approving the
   first memory shows a short **First memory filed** toast while the stamped
   paper flies to the shelf; reduced-motion users get no transition.
-- **Sticky border-status rail:** a slim sticky rail keeps the current parcel,
-  last action, review count, and approved count visible through the long page.
-  It updates during chat and queue hydration without adding another alert
-  strip or covering the workspace.
+- **Sticky border-status rail:** a status-only sticky rail keeps the current
+  parcel and last action visible through the long page; queue and memory
+  counts live on the workspace tabs. It updates during chat and queue
+  hydration without adding another alert strip or covering the workspace.
 - **Recall tuning console (owner, Guardrails tab):** bounded sliders for
   feedback influence, recency boost, expiring-soon penalty, and semantic
   weight; a sample-question live preview shows current vs proposed ranking

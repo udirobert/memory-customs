@@ -295,8 +295,8 @@ def test_sticky_status_rail_renders_and_updates(client):
     assert "border status" in home
     assert 'id="railParcel"' in home
     assert 'id="railLast"' in home
-    assert 'data-rail-count="queue"' in home
-    assert 'data-rail-count="memories"' in home
+    assert 'data-rail-count=' not in home
+    assert "Review drafts</button>" not in home  # rail is status-only
     assert "function setRail" in home
     assert "function setRailCounts" in home
     assert "position:sticky" in home

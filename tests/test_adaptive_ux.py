@@ -34,7 +34,8 @@ def test_public_home_has_queue_controls_and_consequence_copy(client):
     assert 'data-qfilter="all"' in home
     assert 'data-qfilter="contradiction"' in home
     assert 'id="queueSort"' in home
-    assert "Conflicts first, then sensitive drafts." in home
+    assert 'title="Conflicts first, then sensitive drafts"' in home
+    assert 'id="queue-order-note"' not in home
     assert 'id="queue-main"' in home
     assert 'id="queue-more"' in home
     # Feedforward copy is rendered with the page so confirmations explain

@@ -293,9 +293,14 @@ def test_low_risk_policy_is_off_by_default_and_can_be_enabled(
 
 
 def test_review_assistant_policy_ui_markers(client):
+    _intake(client, "The user prefers aisle seats on flights.")
     home = client.get("/", headers=OWNER).text
     assert "Review assistant" in home
+    assert "Approve suggested" in home
     assert "Auto-approve low-risk owner preferences" in home
     assert 'id="ctlAutoApprove"' in home
     assert "auto_approve_owner_low_risk" in home
     assert review_assistant.POLICY_LABEL in home
+    # Keep the low-risk card compact: one reason line, no owner namespace badge.
+    assert "owner-authored from a trusted source with low sensitivity" not in home
+    assert '<span class="badge prov-ns">owner</span>' not in home
