@@ -1,5 +1,5 @@
 {% set shown_reminders = owner_notifications.reminders|rejectattr('kind', 'equalto', 'pending_proposals')|list %}
-<details class="strip notify-strip" id="owner-notifications">
+<details class="strip notify-strip{% if not shown_reminders %} is-clear{% endif %}" id="owner-notifications">
   <summary>
     <span class="s-icon">◔</span>
     <span class="s-title">Reminders &amp; digest</span>

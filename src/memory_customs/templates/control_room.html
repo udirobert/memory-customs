@@ -1834,10 +1834,146 @@ section h2 { font-size: var(--fs-section); }
   .owner-hero .chatrow input, .bounty textarea, .correct-field,
   .intakerow textarea, .intakerow input { font-size: var(--fs-title); }
 }
+
+/* ── owner control room: visual-first, compact chrome ───────────────── */
+body.owner-view header { padding-top:8px; padding-bottom:8px; gap:8px; }
+body.owner-view header .tag { display:none; }
+.snd { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border-radius:10px; }
+.snd .eq { display:inline-flex; align-items:flex-end; gap:2px; height:12px; }
+.snd .eq i { display:block; width:2px; height:4px; border-radius:2px; background:var(--dim); transition:background .15s; }
+.snd.on .eq i { background:var(--accent); animation:eq-bounce .9s ease-in-out infinite; }
+.snd.on .eq i:nth-child(2) { animation-delay:.16s; }
+.snd.on .eq i:nth-child(3) { animation-delay:.32s; }
+@keyframes eq-bounce { 0%,100%{height:4px; opacity:.65} 50%{height:12px; opacity:1} }
+.owner-menu { position:relative; }
+.owner-menu > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:5px; padding:2px; border-radius:999px;
+  border:1px solid var(--line); background:rgba(13,11,8,.45); }
+.owner-menu > summary::-webkit-details-marker { display:none; }
+.owner-menu[open] > summary { border-color:var(--accent); }
+.om-avatar { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(145deg,#d4a24e,#8a6a2e); color:#14100a; font-size:11px; font-weight:900;
+  box-shadow:inset 0 0 0 2px rgba(20,16,10,.25); }
+.om-dot { width:6px; height:6px; border-radius:50%; background:var(--ok); margin-right:4px; box-shadow:0 0 0 2px rgba(63,185,80,.16); }
+.om-pop { position:absolute; right:0; top:calc(100% + 8px); min-width:210px; padding:10px 12px; background:var(--surface);
+  border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.55); z-index:80; display:grid; gap:6px; }
+.om-id { color:var(--dim); font-family:ui-monospace,Menlo,monospace; font-size:10.5px; overflow-wrap:anywhere; }
+.om-pop a { font-size:12px; font-weight:700; }
+body.owner-view .hero.owner-hero { display:flex; flex-direction:column; align-items:stretch; max-width:none; margin:8px 0 0;
+  padding:12px 14px; border:1px solid var(--line); border-radius:16px; position:relative; overflow:hidden;
+  background:linear-gradient(135deg, rgba(212,162,78,.08), rgba(29,26,22,.65) 42%, rgba(18,16,12,.5)); }
+body.owner-view .hero.owner-hero::before { content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(105deg, transparent 30%, rgba(212,162,78,.07) 48%, transparent 66%);
+  transform:translateX(-100%); animation:deck-sheen 9s ease-in-out infinite; }
+@keyframes deck-sheen { 0%,55%{transform:translateX(-100%)} 85%,100%{transform:translateX(100%)} }
+body.owner-view .owner-intro { display:flex; align-items:center; gap:10px; margin:0 0 8px; position:relative; z-index:1; }
+body.owner-view .owner-intro-copy { min-width:0; }
+body.owner-view .owner-intro .eyebrow { margin:0; font-size:9px; letter-spacing:.2em; color:var(--accent); }
+.owner-seal { width:42px; height:42px; position:relative; flex:none; display:flex; align-items:center; justify-content:center; }
+.owner-seal img { width:22px; height:22px; position:relative; z-index:2; filter:drop-shadow(0 2px 4px rgba(0,0,0,.42)); }
+.os-orbit { position:absolute; inset:0; width:42px; height:42px; pointer-events:none; }
+.os-track { fill:rgba(13,11,8,.42); stroke:rgba(212,162,78,.28); stroke-width:1.5; }
+.os-dash { fill:none; stroke:var(--accent); stroke-width:1.4; stroke-linecap:round; stroke-dasharray:5 5;
+  opacity:.85; transform-origin:32px 32px; animation:orbit 16s linear infinite; }
+.os-pip { fill:var(--ok); opacity:.9; filter:drop-shadow(0 0 4px rgba(63,185,80,.75)); animation:pip-pulse 2.4s ease-in-out infinite; }
+@keyframes orbit { to { transform:rotate(360deg); } }
+@keyframes pip-pulse { 0%,100%{opacity:.45} 50%{opacity:1} }
+body.owner-view .owner-hero .chatwrap { margin:0; position:relative; z-index:1; }
+body.owner-view .owner-hero .chatrow { margin-top:0; }
+body.owner-view .owner-hero .chatrow input { background:rgba(13,11,8,.55); }
+body.owner-view .owner-hero .chat-opts { margin-top:5px; }
+body.owner-view .owner-hero .chatlog { background:rgba(13,11,8,.4); }
+body.owner-view .status-rail { position:relative; overflow:hidden; margin:8px 0 0; padding:5px 10px; gap:4px 12px;
+  background:linear-gradient(90deg, rgba(29,26,22,.85), rgba(18,16,12,.55)); border:1px solid var(--line); border-radius:11px; }
+body.owner-view .status-rail::after { content:""; position:absolute; top:0; bottom:0; left:-35%; width:28%; pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(212,162,78,.12), transparent); animation:rail-scan 7s ease-in-out infinite; }
+@keyframes rail-scan { 0%,60%{left:-35%} 100%{left:115%} }
+body.owner-view .sr-brand { gap:5px; color:var(--dim); font-size:9px; letter-spacing:.14em; }
+body.owner-view .sr-brand .sr-label { display:none; }
+body.owner-view .sr-dot { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(63,185,80,.12);
+  animation:pip-pulse 2.4s ease-in-out infinite; }
+body.owner-view .sr-seg { gap:5px; font-size:10px; }
+body.owner-view .sr-parcel b { color:var(--accent); }
+body.owner-view .sr-last { min-width:0; }
+body.owner-view .sr-last b { max-width:190px; }
+body.owner-view .sr-pulse { width:5px; height:5px; border-radius:50%; background:var(--accent); opacity:.75; }
+body.owner-view .sr-scan b::before { content:""; display:inline-block; width:5px; height:5px; border-radius:50%; margin-right:5px;
+  background:var(--dim); vertical-align:1px; box-shadow:0 0 0 2px rgba(150,144,127,.12); }
+body.owner-view .sr-scan b[data-state="online"]::before { background:var(--ok); box-shadow:0 0 0 2px rgba(63,185,80,.16); }
+body.owner-view .sr-scan b[data-state="offline"] { color:var(--danger); }
+body.owner-view .sr-scan b[data-state="offline"]::before { background:var(--danger); animation:pip-pulse .9s ease-in-out infinite; }
+body.owner-view .ws-head { margin-bottom:8px; }
+body.owner-view .ws-head .ws-kicker { display:none; }
+body.owner-view .ws-tabs { gap:2px; }
+body.owner-view .wtab { position:relative; border-radius:9px 9px 0 0; padding:7px 10px 8px; }
+body.owner-view .wtab.active { background:rgba(212,162,78,.08); border-color:transparent; border-bottom-color:var(--accent); color:var(--ink); }
+body.owner-view .wtab.active b { color:var(--accent); border-color:rgba(212,162,78,.45); background:none; }
+body.owner-view .wtab.has-items b { color:var(--accent); border-color:rgba(212,162,78,.45); animation:count-pulse 2.2s ease-in-out infinite; }
+@keyframes count-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(212,162,78,.22)} 50%{box-shadow:0 0 0 4px rgba(212,162,78,0)} }
+body.owner-view #queue > h2 { display:none; }
+body.owner-view .queue-bar { margin-top:8px; }
+body.owner-view .qscope { position:relative; padding-left:24px; }
+body.owner-view .qscope::before { content:""; position:absolute; left:9px; top:50%; width:7px; height:7px; margin-top:-3.5px;
+  border-radius:50%; border:1.5px solid currentColor; opacity:.8; }
+body.owner-view .qscope.active::before { background:currentColor; box-shadow:0 0 0 3px rgba(212,162,78,.14); }
+body.owner-view .qseg button[data-qfilter="contradiction"]::before,
+body.owner-view .qseg button[data-qfilter="high"]::before { content:""; display:inline-block; width:5px; height:5px; border-radius:50%;
+  margin-right:5px; background:var(--pending); vertical-align:1px; }
+body.owner-view .qseg button[data-qfilter="high"]::before { background:var(--danger); }
+body.owner-view .qt-sort-ico { color:var(--accent); font-family:ui-monospace,Menlo,monospace; }
+body.owner-view .wpanel.active { animation:panel-in .28s cubic-bezier(.22,1,.36,1); }
+@keyframes panel-in { from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none} }
+body.owner-view .inbox-card { position:relative; }
+body.owner-view .inbox-card::after { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; pointer-events:none; background:var(--line); }
+body.owner-view .inbox-card.inbox-risk-low::after { background:linear-gradient(180deg, #3fb950, rgba(63,185,80,.25)); }
+body.owner-view .inbox-card.inbox-risk-medium::after { background:linear-gradient(180deg, #d29922, rgba(210,153,34,.25)); }
+body.owner-view .inbox-card.inbox-risk-high::after { background:linear-gradient(180deg, #f85149, rgba(248,81,73,.25)); }
+body.owner-view .inbox-assist .an-rec::before { content:"✓"; display:inline-block; margin-right:4px; font-size:9px; }
+body.owner-view .inbox-assist.rec-reject .an-rec::before { content:"✕"; }
+body.owner-view .inbox-assist.rec-review .an-rec::before { content:"◇"; }
+body.owner-view .inbox-assist .an-risk::before { content:""; display:inline-block; width:5px; height:5px; border-radius:50%;
+  background:currentColor; margin-right:4px; vertical-align:1px; }
+body.owner-view #queue .card.inbox-card { animation:card-in .32s cubic-bezier(.22,1,.36,1) both; }
+body.owner-view #queue .card.inbox-card:nth-child(2) { animation-delay:.05s; }
+body.owner-view #queue .card.inbox-card:nth-child(3) { animation-delay:.1s; }
+body.owner-view #queue .card.inbox-card:nth-child(4) { animation-delay:.15s; }
+@keyframes card-in { from{opacity:0; transform:translateY(7px) rotate(-.4deg)} }
+body.owner-view #queue .card.inbox-card .draft-actions .solid { transition:transform .12s, box-shadow .15s; }
+body.owner-view #queue .card.inbox-card .draft-actions .solid:hover { transform:translateY(-1px);
+  box-shadow:0 3px 0 #8a6a2e, 0 0 18px rgba(212,162,78,.22); }
+body.owner-view .notify-strip.is-clear > summary .s-sub { display:none; }
+body.owner-view .nextstep { margin-bottom:10px; padding:7px 10px; border-radius:11px; }
+body.owner-view .ns-body span { display:none; }
+body.owner-view .ns-ico { width:22px; height:22px; font-size:12px; }
+body.owner-view .ns-action { padding:5px 9px; font-size:11px; }
+body.owner-view .ns-close { font-size:16px; padding:2px 4px; }
+body.owner-view .lab-fold { margin-top:22px; }
+body.owner-view .lab-fold > summary .lf-hint { display:none; }
+body.owner-view footer { margin-top:28px; font-size:11px; line-height:1.6; }
+body.owner-view footer > div:first-child,
+body.owner-view footer .f-dev { display:none; }
+@media (max-width:640px) {
+  body.owner-view header { padding:8px 14px; gap:6px 8px; }
+  body.owner-view header .snd { order:2; margin-left:auto; }
+  body.owner-view header .owner-menu { order:3; }
+  body.owner-view .status-rail { gap:2px 9px; padding:5px 8px; }
+  body.owner-view .sr-last { display:none; }
+  body.owner-view .sr-seg b { max-width:150px; }
+  body.owner-view .hero.owner-hero { padding:10px 11px; border-radius:14px; }
+  body.owner-view .owner-intro { margin-bottom:6px; }
+  body.owner-view .owner-hero .chatrow input { font-size:16px; padding:9px 12px; }
+  body.owner-view .owner-hero .send { min-height:40px; padding:0 14px; }
+  body.owner-view .queue-bar { margin-top:4px; }
+  body.owner-view .wtab { padding:7px 9px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snd.on .eq i, .os-dash, .os-pip, body.owner-view .status-rail::after,
+  body.owner-view .hero.owner-hero::before, body.owner-view #queue .card.inbox-card,
+  body.owner-view .wpanel.active { animation:none !important; }
+}
 </style>
 <link rel="stylesheet" href="/static/design.css">
 </head>
-<body>
+<body class="{% if is_owner %}owner-view{% else %}visitor-view{% endif %}">
 {% from "_macros.html" import state_badge %}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="inkrough">
@@ -1952,11 +2088,17 @@ section h2 { font-size: var(--fs-section); }
   </nav>
   <a class="nav-cta" href="#try-it">Try the demo</a>
   {% endif %}
-  <button class="snd" id="sndtoggle" onclick="toggleSound()">♪ sound</button>
+  <button class="snd" id="sndtoggle" onclick="toggleSound()" aria-label="Toggle sound" aria-pressed="true" title="Sound on"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
   {% if owner_email %}
-  <span class="auth">signed in · {{ owner_email }} · <a href="/auth/logout">sign out</a></span>
+  <details class="owner-menu">
+    <summary title="signed in · {{ owner_email }}"><span class="om-avatar" aria-hidden="true">{{ owner_email[0]|upper }}</span><span class="om-dot" aria-hidden="true"></span></summary>
+    <div class="om-pop"><span class="om-id">signed in · {{ owner_email }}</span><a href="/auth/logout">sign out</a></div>
+  </details>
   {% elif is_owner %}
-  <span class="auth">owner session · <a href="/auth/logout">sign out</a></span>
+  <details class="owner-menu">
+    <summary title="owner session"><span class="om-avatar" aria-hidden="true">O</span></summary>
+    <div class="om-pop"><span class="om-id">owner session</span><a href="/auth/logout">sign out</a></div>
+  </details>
   {% else %}
   <span class="auth"><a href="/auth/login">Owner sign-in</a></span>
   {% endif %}
@@ -1969,10 +2111,10 @@ section h2 { font-size: var(--fs-section); }
 {% if is_owner %}
 <div class="status-rail" id="statusRail" role="status" aria-label="Border status"
      data-memory-count="{{ profile_total }}" data-pending-count="{{ pending|length }}">
-  <span class="sr-brand"><span class="sr-dot" aria-hidden="true">●</span> border status</span>
-  <span class="sr-seg"><b id="railParcel">{% if pending %}{{ pending|length }} draft{{ '' if pending|length == 1 else 's' }} waiting{% elif memories %}{{ memories|length }} approved memor{{ 'y' if memories|length == 1 else 'ies' }}{% else %}nothing at the border{% endif %}</b></span>
-  <span class="sr-seg" title="Last action">last: <b id="railLast">{% if events %}{{ events[0].type.replace('.', ' ').replace('_', ' ') }}{% else %}waiting{% endif %}</b></span>
-  <span class="sr-seg"><b id="railScanner" data-state="checking" title="Checking the Elcaro scan boundary…">checking Elcaro…</b></span>
+  <span class="sr-brand"><span class="sr-dot" aria-hidden="true"></span><span class="sr-label">border status</span></span>
+  <span class="sr-seg sr-parcel" title="Waiting for review"><span class="sr-ico" aria-hidden="true">▤</span><b id="railParcel">{% if pending %}{{ pending|length }} waiting{% elif memories %}{{ memories|length }} kept{% else %}clear{% endif %}</b></span>
+  <span class="sr-seg sr-last" title="Last action"><span class="sr-pulse" aria-hidden="true"></span><b id="railLast">{% if events %}{{ events[0].type.replace('.', ' ').replace('_', ' ') }}{% else %}waiting{% endif %}</b></span>
+  <span class="sr-seg sr-scan"><b id="railScanner" data-state="checking" title="Checking the Elcaro scan boundary…">checking Elcaro…</b></span>
 </div>
 {% endif %}
 
@@ -2128,9 +2270,16 @@ section h2 { font-size: var(--fs-section); }
   <div class="hero{% if is_owner %} owner-hero{% endif %}">
     {% if is_owner %}
     <div class="owner-intro">
-      <div>
+      <div class="owner-seal" aria-hidden="true">
+        <svg class="os-orbit" viewBox="0 0 64 64">
+          <circle class="os-track" cx="32" cy="32" r="29"/>
+          <circle class="os-dash" cx="32" cy="32" r="23"/>
+          <circle class="os-pip" cx="32" cy="32" r="3"/>
+        </svg>
+        <img src="/favicon.svg" alt="">
+      </div>
+      <div class="owner-intro-copy">
         <div class="eyebrow">OWNER WORKSPACE</div>
-        <h2>Ask your agent or add a memory.</h2>
       </div>
     </div>
     {% else %}
@@ -2168,7 +2317,7 @@ section h2 { font-size: var(--fs-section); }
         {% else %}<div class="hint" id="chathint">Tell me one thing about you — I'll show you exactly what I'd remember before anything sticks.</div>{% endif %}
       </div>
       <div class="chatrow">
-        <input id="chatmsg" placeholder="{% if is_owner %}Tell it or ask it something…{% else %}e.g. Remember that I prefer aisle seats on flights{% endif %}"
+        <input id="chatmsg" aria-label="Message your agent" placeholder="{% if is_owner %}Ask or remember…{% else %}e.g. Remember that I prefer aisle seats on flights{% endif %}"
                onkeydown="if(event.key==='Enter')sendChat()">
         <button class="send" id="micbtn" onclick="dictate()" title="Push-to-talk dictation (browser speech recognition; nothing is recorded ambiently)" aria-label="Push-to-talk dictation">🎤</button>
         <button class="send" onclick="sendChat()" aria-label="Send message">Send</button>
@@ -2342,7 +2491,7 @@ section h2 { font-size: var(--fs-section); }
       <div class="ws-kicker">Your memory</div>
       <div class="ws-tabs" role="tablist" aria-label="Workspace views">
         <button type="button" class="wtab{% if ws_default == 'memories' %} active{% endif %}" role="tab" aria-selected="{{ 'true' if ws_default == 'memories' else 'false' }}" data-wtab="memories" onclick="openWorkspace('memories')">Memories <b data-tab-count="memories">{{ profile_total }}</b></button>
-        <button type="button" class="wtab{% if ws_default == 'queue' %} active{% endif %}" role="tab" aria-selected="{{ 'true' if ws_default == 'queue' else 'false' }}" data-wtab="queue" onclick="openWorkspace('queue')">Review <b data-tab-count="queue">{{ pending|length }}</b></button>
+        <button type="button" class="wtab{% if ws_default == 'queue' %} active{% endif %}{% if pending %} has-items{% endif %}" role="tab" aria-selected="{{ 'true' if ws_default == 'queue' else 'false' }}" data-wtab="queue" onclick="openWorkspace('queue')">Review <b data-tab-count="queue">{{ pending|length }}</b></button>
         <button type="button" class="wtab" role="tab" aria-selected="false" data-wtab="blocked" onclick="openWorkspace('blocked')">Blocked <b data-tab-count="blocked">{{ scoreboard.quarantined_at_scan }}</b></button>
         {% if is_owner %}<button type="button" class="wtab" role="tab" aria-selected="false" data-wtab="access" onclick="openWorkspace('access')">Agent access <b data-tab-count="access">{{ agent_grants|length }}</b></button>{% endif %}
         {% if is_owner %}<button type="button" class="wtab" role="tab" aria-selected="false" data-wtab="guardrails" onclick="openWorkspace('guardrails')">Guardrails</button>{% endif %}
@@ -2512,7 +2661,11 @@ section h2 { font-size: var(--fs-section); }
 
     <section id="queue" class="wpanel{% if ws_default == 'queue' %} active{% endif %}" data-wpanel="queue">
       <h2>{% if queue_scope == 'test' %}Test queues{% else %}Review drafts{% endif %}</h2>
-      <p class="wp-lede">Approve to save. Reject to discard.{% if is_owner and controls and controls.auto_approve_owner_low_risk %} Low-risk owner preferences auto-approve under {{ auto_policy.label }}; everything else waits for you.{% endif %}</p>
+      {% if not is_owner %}
+      <p class="wp-lede">Approve to save. Reject to discard.</p>
+      {% elif controls and controls.auto_approve_owner_low_risk %}
+      <p class="wp-lede">Low-risk owner preferences auto-approve under {{ auto_policy.label }}; everything else waits for you.</p>
+      {% endif %}
       <div class="queue-bar">
         {% if is_owner %}
         <div class="queue-scope" role="navigation" aria-label="Review queue scope">
@@ -2527,7 +2680,7 @@ section h2 { font-size: var(--fs-section); }
               <button type="button" data-qfilter="contradiction" aria-pressed="false" onclick="setQueueFilter('contradiction', this)">Conflicts</button>
               <button type="button" data-qfilter="high" aria-pressed="false" onclick="setQueueFilter('high', this)">Sensitive</button>
             </div>
-            <label class="qt-sort">Sort
+            <label class="qt-sort"><span class="qt-sort-ico" aria-hidden="true">↕</span><span class="sr-only">Sort</span>
               <select id="queueSort" title="Conflicts first, then sensitive drafts" onchange="applyQueueView()">
                 <option value="priority" selected>Priority</option>
                 <option value="sensitivity">Sensitivity</option>
@@ -2782,10 +2935,17 @@ function toggleSound(){
 }
 function paintSnd(){
   const b = document.getElementById('sndtoggle');
+  if(!b) return;
   b.classList.toggle('on', sndOn);
-  b.textContent = sndOn ? '♪ sound on' : '♪ sound off';
+  b.setAttribute('aria-pressed', sndOn ? 'true' : 'false');
+  b.title = sndOn ? 'Sound on' : 'Sound off';
 }
 paintSnd();
+document.addEventListener('click', (e)=>{
+  document.querySelectorAll('details.owner-menu[open]').forEach(d=>{
+    if(!d.contains(e.target)) d.open = false;
+  });
+});
 
 /* workspace tabs — one visible desk at a time */
 function openWorkspace(name){
@@ -4480,9 +4640,10 @@ function paintNoSave(){
   try{ sessionStorage.setItem('mc-nosave', cb.checked ? '1' : '0'); }catch(e){}
   if(hint) hint.hidden = !cb.checked;
   const msg = document.getElementById('chatmsg');
+  const ownerDesk = document.body.classList.contains('owner-view');
   if(msg) msg.placeholder = cb.checked
-    ? 'Ask without saving — answers use approved memory only…'
-    : 'Tell it something to remember, or ask a question…';
+    ? (ownerDesk ? 'Ask only — no save…' : 'Ask without saving — answers use approved memory only…')
+    : (ownerDesk ? 'Ask or remember…' : 'e.g. Remember that I prefer aisle seats on flights');
 }
 (function initNoSave(){
   const cb = document.getElementById('nosaveToggle');

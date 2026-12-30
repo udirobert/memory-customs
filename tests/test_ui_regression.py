@@ -74,6 +74,14 @@ def test_owner_home_is_a_compact_workspace_with_review_and_lab_disclosed(client)
     assert "Blocked by scan" in home
     assert 'class="lab-fold"' in home
     assert "Security lab" in home
+    assert 'class="owner-view"' in home
+    assert 'class="owner-seal"' in home
+    assert 'class="owner-menu"' in home
+    assert 'class="eq"' in home
+    assert "♪ sound on" not in home
+    assert "Ask your agent or add a memory." not in home
+    assert "Approve to save. Reject to discard." not in home
+    assert '<span class="sr-label">border status</span>' in home
     assert 'class="landing-hero"' not in home
     assert 'id="how-it-works"' not in home
     assert 'id="for-evaluators"' not in home
