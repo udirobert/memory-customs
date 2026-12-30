@@ -15,6 +15,7 @@
     <nav class="access-jump" aria-label="Agent access sections">
       <a href="#access-connect">Connect an agent</a>
       <a href="#access-share">Share a snapshot</a>
+      <a href="#access-handoff">Copy for an agent</a>
       <a href="#agent-preview">Preview an action</a>
       <a href="#access-activity">Activity</a>
     </nav>
@@ -37,7 +38,7 @@
             </label>
             <div class="afield-row">
               <label class="afield">namespace
-                <input id="grantNamespace" value="{{ controls.default_agent_namespace }}" autocomplete="off" spellcheck="false">
+                <input id="grantNamespace" value="{{ controls.default_agent_namespace }}" autocomplete="off" spellcheck="false" oninput="updateScopePreview()">
               </label>
               <label class="afield">expires (days)
                 <input id="grantDays" type="number" value="30" min="1" max="365" inputmode="numeric">
@@ -45,12 +46,13 @@
             </div>
             <div class="afield scope-field">scopes
               <div class="scope-grid">
-                <label class="scope-opt"><input type="checkbox" id="scopeRecall" checked><span class="so-body"><b>recall</b><span>{{ scope_notes['recall'] }}</span></span></label>
-                <label class="scope-opt"><input type="checkbox" id="scopePropose" checked><span class="so-body"><b>propose</b><span>{{ scope_notes['propose'] }}</span></span></label>
-                <label class="scope-opt"><input type="checkbox" id="scopeVerify" checked><span class="so-body"><b>verify</b><span>{{ scope_notes['verify'] }}</span></span></label>
-                <label class="scope-opt"><input type="checkbox" id="scopeForget"><span class="so-body"><b>forget request</b><span>{{ scope_notes['forget'] }}</span></span></label>
+                <label class="scope-opt"><input type="checkbox" id="scopeRecall" checked onchange="updateScopePreview()"><span class="so-body"><b>recall</b><span>{{ scope_notes['recall'] }}</span></span></label>
+                <label class="scope-opt"><input type="checkbox" id="scopePropose" checked onchange="updateScopePreview()"><span class="so-body"><b>propose</b><span>{{ scope_notes['propose'] }}</span></span></label>
+                <label class="scope-opt"><input type="checkbox" id="scopeVerify" checked onchange="updateScopePreview()"><span class="so-body"><b>verify</b><span>{{ scope_notes['verify'] }}</span></span></label>
+                <label class="scope-opt"><input type="checkbox" id="scopeForget" onchange="updateScopePreview()"><span class="so-body"><b>forget request</b><span>{{ scope_notes['forget'] }}</span></span></label>
               </div>
             </div>
+            <div class="scope-live" id="scopeLive" aria-live="polite">Choose the scopes this key may use.</div>
             <button class="bigbtn gold access-submit" id="issueGrantBtn" type="button" onclick="issueAgentGrant()">issue agent key</button>
             <div class="access-result" id="grantResult" aria-live="polite"></div>
           </div>
@@ -155,6 +157,26 @@
       {% endif %}
     </div>
 
+    <div class="access-panel handoff-panel" id="access-handoff">
+      <div class="access-panel-head">
+        <div><div class="ap-kicker">Self-serve handoff</div><div class="ap-title">Copy for your coding agent</div></div>
+        <span class="ap-step">↗</span>
+      </div>
+      <p class="ap-desc">Give a coding agent the endpoint, auth shape, scopes, and rules without pasting a key here. The manifest is public; keys are issued above and shown once.</p>
+      <div class="handoff-grid">
+        <div class="handoff-card"><span>Manifest</span><code data-handoff-origin>/llms.txt</code></div>
+        <div class="handoff-card"><span>REST auth</span><code>Authorization: Bearer &lt;agent key&gt;</code></div>
+        <div class="handoff-card"><span>MCP endpoint</span><code data-handoff-origin>/mcp</code></div>
+      </div>
+      <div class="handoff-actions">
+        <button class="bigbtn gold" type="button" onclick="copyHandoff(this)">copy coding-agent prompt</button>
+        <button class="ghost" type="button" onclick="copyHandoffCurl(this)">copy curl example</button>
+        <button class="ghost" type="button" onclick="copyHandoffMcp(this)">copy MCP config</button>
+        <a class="plink" href="/llms.txt" target="_blank" rel="noopener">open llms.txt ↗</a>
+      </div>
+      <pre class="handoff-prompt" id="handoffPrompt">Loading handoff…</pre>
+    </div>
+
     <div class="access-panel preview-panel" id="agent-preview">
       <div class="access-panel-head">
         <div><div class="ap-kicker">Dry run · nothing written</div><div class="ap-title">Preview an action</div></div>
@@ -164,9 +186,9 @@
       {% if agent_grants %}
       <div class="preview-form">
         <label class="afield">agent key
-          <select id="previewGrant">
+          <select id="previewGrant" onchange="updatePreviewGrantScope()">
             {% for g in agent_grants %}
-            <option value="{{ g.grant_id }}">{{ g.name }} · {{ g.namespace }} · {{ g.status }}</option>
+            <option value="{{ g.grant_id }}" data-scopes="{{ g.scopes|join(',') }}" data-namespace="{{ g.namespace }}" data-status="{{ g.status }}">{{ g.name }} · {{ g.namespace }} · {{ g.status }}</option>
             {% endfor %}
           </select>
         </label>
@@ -187,6 +209,7 @@
         <label class="afield" id="previewMemoryField" hidden>memory id
           <input id="previewMemoryId" placeholder="mem_…" autocomplete="off" spellcheck="false">
         </label>
+        <div class="scope-live" id="previewScopeNote" aria-live="polite"></div>
         <button class="bigbtn gold" id="previewRunBtn" type="button" onclick="runAgentPreview()">preview action</button>
       </div>
       <div class="access-result" id="previewResult" aria-live="polite"></div>

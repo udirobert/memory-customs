@@ -11,8 +11,9 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
-from . import pinecone_index, receipts
+from . import pinecone_index, recall_tuning, receipts
 from .store import Store
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
@@ -55,7 +56,10 @@ def question_signature(question: str | None) -> tuple[str, list[str]]:
 
 
 def _feedback_context(
-    store: Store, question: str, namespace: str | None
+    store: Store,
+    question: str,
+    namespace: str | None,
+    weight: float = 1.0,
 ) -> tuple[dict[str, float], dict[str, str]]:
     """Turn persisted owner ratings into deterministic recall adjustments.
 
@@ -83,26 +87,65 @@ def _feedback_context(
             and (overlap >= 2 or overlap / max(len(q_set), 1) >= 0.5)
         )
         if exact:
-            weight = 0.25 if verdict == "relevant" else -2.0
+            delta = 0.25 if verdict == "relevant" else -2.0
             verdicts[mid] = verdict
         elif related:
-            weight = 0.1 if verdict == "relevant" else -0.45
+            delta = 0.1 if verdict == "relevant" else -0.45
             verdicts.setdefault(mid, verdict)
         elif not row_hash:
-            weight = 0.03 if verdict == "relevant" else -0.2
+            delta = 0.03 if verdict == "relevant" else -0.2
         else:
             continue
-        adjustments[mid] = adjustments.get(mid, 0.0) + weight
+        adjustments[mid] = adjustments.get(mid, 0.0) + delta * weight
     return adjustments, verdicts
 
 
+def _recency_boost(approved_at: str, weight: float, now: datetime) -> float:
+    if weight <= 0:
+        return 0.0
+    try:
+        approved = datetime.fromisoformat(approved_at)
+    except (TypeError, ValueError):
+        return 0.0
+    if approved.tzinfo is None:
+        approved = approved.replace(tzinfo=UTC)
+    age_days = max(0.0, (now - approved).total_seconds() / 86400)
+    return weight * max(0.0, 1.0 - age_days / 180.0)
+
+
+def _expiry_penalty(expires_at: str | None, weight: float, now: datetime) -> float:
+    if weight <= 0 or not expires_at:
+        return 0.0
+    try:
+        expires = datetime.fromisoformat(expires_at)
+    except (TypeError, ValueError):
+        return 0.0
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=UTC)
+    days_left = (expires - now).total_seconds() / 86400
+    if days_left <= 0:
+        return -weight
+    if days_left >= 14:
+        return 0.0
+    return -weight * (1.0 - days_left / 14.0)
+
+
 def recall(
-    store: Store, question: str, namespace: str | None = None, limit: int = 5
+    store: Store,
+    question: str,
+    namespace: str | None = None,
+    limit: int = 5,
+    tuning: dict[str, float] | None = None,
 ) -> list[RecallHit]:
+    cfg = recall_tuning.normalize(tuning) if tuning is not None else recall_tuning.load(store)
+    semantic_weight = cfg["semantic_weight"]
+    now = datetime.now(UTC)
     mems = store.active_memories(namespace=namespace)
     by_id = {m["memory_id"]: m for m in mems}
     q_terms = _terms(question)
-    feedback_adjust, feedback_verdicts = _feedback_context(store, question, namespace)
+    feedback_adjust, feedback_verdicts = _feedback_context(
+        store, question, namespace, cfg["feedback_weight"]
+    )
     hits: dict[str, RecallHit] = {}
 
     for mem in mems:
@@ -136,13 +179,13 @@ def recall(
         sem = float(m.get("score") or 0.0)
         hit = hits.get(mid)
         if hit:
-            hit.score += _SEMANTIC_WEIGHT * sem
+            hit.score += semantic_weight * sem
             hit.semantic = True
             hit.semantic_score = sem
         elif sem >= _SEMANTIC_ONLY_MIN:
             hits[mid] = RecallHit(
                 memory=mem,
-                score=_SEMANTIC_WEIGHT * sem,
+                score=semantic_weight * sem,
                 matched_terms=[],
                 semantic=True,
                 semantic_score=sem,
@@ -153,6 +196,10 @@ def recall(
         if hit is not None:
             hit.score += adjust
             hit.feedback = feedback_verdicts.get(mid)
+    for hit in hits.values():
+        mem = hit.memory
+        hit.score += _recency_boost(mem.get("approved_at", ""), cfg["recency_weight"], now)
+        hit.score += _expiry_penalty(mem.get("expires_at"), cfg["expiry_penalty"], now)
     ordered = sorted(
         (h for h in hits.values() if h.score > 0),
         key=lambda h: (-h.score, h.memory["approved_at"]),

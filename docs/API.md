@@ -10,8 +10,16 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /health` — service and connector availability.
 - `GET /` — control room (HTML; visitor/owner data scoped by auth).
 - `GET /favicon.svg`, `GET /og.png`, `GET /static/{name}` — static assets.
+- `GET /llms.txt` — plain-text handoff for a coding agent (base URL, auth,
+  scopes, endpoints, and the owner-approval rules).
+- `GET /seal/{seed}.svg` — deterministic visual seal derived from a receipt or
+  source hash; the same seed always draws the same mark.
 - `GET /receipt/{memory_id}` — public receipt verification (JSON by default,
   HTML with `Accept: text/html`).
+- `GET /receipt/{memory_id}/og.png` — deterministic 1200×630 share card with
+  the receipt's seal; the claim is shown only while the receipt is active and
+  verified, and is withheld for forgotten, superseded, expired, or unverified
+  receipts.
 - `GET /passport/pubkey` — current Ed25519 issuer key metadata.
 - `POST /passport/verify` — offline-style bundle signature check.
 - `GET /passport/{passport_id}` — authoritative live passport verification
@@ -30,6 +38,9 @@ Public verification routes fail closed and withhold claim text when invalid.
   notes are returned without scanning, drafting, or saving; nothing is logged
   to the ledger or stored as raw input. Question responses include `feedback`
   with any persisted source-relevance verdicts applied to cited memories.
+  Every response includes `short_answer` for the structured answer card;
+  drafted conflict candidates include `conflict_ids` and `conflicts` so the
+  UI can show a was/now diff with inline Replace, Keep both, and Reject.
 - `POST /agent/chat/stream` — server-sent events for the same chat request:
   `step` events as real pipeline stages complete, one `result` event with the
   `ChatResponse` shape, then `done`; failures emit `error` then `done`.
@@ -67,6 +78,17 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /memory/controls` — read owner guardrails + stats (owner).
 - `POST /memory/controls` — update approval lock/pause/retention/namespace
   controls (owner).
+- `GET /memory/recall-tuning` — read bounded recall ranking controls, defaults,
+  bounds, current version, and ledger history (owner).
+- `POST /memory/recall-tuning` — save a complete bounded tuning version. Only
+  `feedback_weight` (0–1.5), `recency_weight` (0–0.5), `expiry_penalty`
+  (0–0.3), and `semantic_weight` (0–0.6) are accepted; out-of-range values are
+  rejected with 422. A changed save appends one
+  `memory.recall_tuning.updated` ledger event; scan, policy, and the owner
+  approval lock are never tunable (owner).
+- `POST /memory/recall-tuning/preview` — dry-run the current and proposed
+  ranking for a sample question. Returns `current`, `tuned`, and what moved,
+  dropped, or entered; writes no memory, event, or policy (owner).
 - `GET /memory/export` — export active approved owner memories (owner).
 - `GET /owner/notifications` — owner reminders: pending drafts, expiring
   memories, paused controls, stale passports, and digest (owner).

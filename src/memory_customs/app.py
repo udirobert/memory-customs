@@ -22,11 +22,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
     JSONResponse,
+    PlainTextResponse,
     RedirectResponse,
     StreamingResponse,
 )
@@ -43,7 +44,9 @@ from . import (
     passport,
     pinecone_index,
     policy,
+    recall_tuning,
     receipts,
+    seal,
     workos,
 )
 from .config import Settings
@@ -68,6 +71,8 @@ from .schemas import (
     PassportVerifyRequest,
     QueryRequest,
     QueryResponse,
+    RecallTuningPreviewRequest,
+    RecallTuningRequest,
     ScanVerdictOut,
     TextIntakeRequest,
 )
@@ -75,6 +80,7 @@ from .store import Store
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures"
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+TEMPLATES.env.filters["seal_seed"] = seal.seal_key
 _EMAIL_RE = re.compile(
     r"(?P<first>[A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@(?P<domain>[A-Za-z0-9.-]+\.[A-Za-z]{2,})"
 )
@@ -420,7 +426,8 @@ def create_app(
             human_summary=verdict.human_summary,
         )
 
-    def cand_out(c: dict) -> CandidateOut:
+    def cand_out(c: dict, conflicts: list[dict] | None = None) -> CandidateOut:
+        rows = conflicts or []
         return CandidateOut(
             candidate_id=c["candidate_id"],
             claim=c["claim"],
@@ -431,6 +438,10 @@ def create_app(
             policy_state=c["policy_state"],
             reject_reasons=c["reject_reasons"],
             created_at=c["created_at"],
+            conflict_ids=[m["memory_id"] for m in rows],
+            conflicts=[
+                {"memory_id": m["memory_id"], "claim": m["claim"]} for m in rows
+            ],
         )
 
     def conflict_memories(cand: dict) -> list[dict]:
@@ -674,7 +685,7 @@ def create_app(
                     "candidate.contradiction", cid,
                     {"conflicts_with": [m["memory_id"] for m in conflicts]},
                 )
-            out_candidates.append(cand_out(store.get_candidate(cid)))
+            out_candidates.append(cand_out(store.get_candidate(cid), conflicts))
 
         created = store.candidates_for_input(input_id)
         policy_counts: dict[str, int] = {}
@@ -884,6 +895,59 @@ def create_app(
     def og_image():
         return FileResponse(STATIC / "og.png", media_type="image/png")
 
+    @app.get("/seal/{seed}.svg", include_in_schema=False)
+    def seal_image(seed: str):
+        """Deterministic visual seal derived from a receipt/source hash."""
+        raw = seed.split(":", 1)[1] if seed.lower().startswith("sha256:") else seed
+        if not re.fullmatch(r"[0-9a-fA-F]{8,128}", raw):
+            raise HTTPException(404)
+        return Response(
+            seal.seal_svg(raw, size=128, title=True),
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
+
+    @app.get("/llms.txt")
+    def llms_txt():
+        """Plain-text handoff for a coding agent picking up this API."""
+        base = settings.public_url.rstrip("/")
+        body = f"""# Memory Customs
+
+Agent memory with an owner approval lock: scan, policy, explicit approval,
+and a hash-chained receipt ledger. Nothing becomes memory without the owner.
+
+Base URL: {base}
+API schema: {base}/openapi.json
+
+## Authentication
+Agent calls: Authorization: Bearer <agent key>
+Owner calls: owner session cookie or X-Owner-Token.
+Issue keys in the control room under Agent access.
+
+## Scopes
+- recall: read approved claims in the key namespace, with receipts
+- propose: submit a note for scan/extraction; creates drafts only
+- verify: verify a memory receipt against the ledger
+- forget request: ask the owner to forget; requires owner confirmation
+
+## Key endpoints
+POST /agent/recall        {{"question": "...", "limit": 5}}
+POST /agent/propose       {{"content": "...", "source_label": "agent"}}
+GET  /agent/verify/{{memory_id}}
+POST /agent/forget/{{memory_id}}
+POST /mcp                 JSON-RPC 2.0 MCP endpoint
+                          tools: recall_memory, propose_memory, verify_receipt, request_forget
+GET  /receipt/{{memory_id}}  public receipt verification (HTML or JSON)
+GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
+
+## Rules for the agent
+- Never claim a proposal is saved; only the owner can approve it.
+- Quote approved claims verbatim and include their receipts.
+- Scope keys to one namespace; never ask for another namespace.
+- Ask the owner before proposing forget requests; forgetting is audited.
+"""
+        return PlainTextResponse(body, media_type="text/plain; charset=utf-8")
+
     @app.get("/static/{name}", include_in_schema=False)
     def static_file(name: str):
         if "/" in name or ".." in name:
@@ -971,6 +1035,7 @@ def create_app(
                 "scope_notes": agent_access.SCOPE_NOTES,
                 "controls": memory_controls() if authorized else None,
                 "controls_stats": controls_stats() if authorized else None,
+                "recall_tuning": recall_tuning.public(store) if authorized else None,
                 "owner_notifications": (
                     notifications.owner_reminders(store, settings) if authorized else None
                 ),
@@ -1231,6 +1296,13 @@ def create_app(
                 )
                 return ChatResponse(
                     reply=memory_query.format_chat_answer(hits),
+                    short_answer=(
+                        hits[0].memory["claim"]
+                        if len(hits) == 1
+                        else f"You approved {len(hits)} memories that match:"
+                        if hits
+                        else "I don't have an approved memory for that yet."
+                    ),
                     kind=kind,
                     memories=[MemoryOut(**h.memory) for h in hits],
                     no_save=True,
@@ -1257,6 +1329,7 @@ def create_app(
                     "Ask-only is on, so I did not scan, draft, or save that note. "
                     "Turn it off when you want me to remember something."
                 ),
+                short_answer="Nothing was saved — ask-only is on.",
                 kind=kind,
                 no_save=True,
             )
@@ -1290,6 +1363,13 @@ def create_app(
             reply = memory_query.format_chat_answer(hits)
             return ChatResponse(
                 reply=reply,
+                short_answer=(
+                    hits[0].memory["claim"]
+                    if len(hits) == 1
+                    else f"You approved {len(hits)} memories that match:"
+                    if hits
+                    else "I don't have an approved memory for that yet."
+                ),
                 kind=kind,
                 memories=[MemoryOut(**h.memory) for h in hits],
                 feedback=feedback_for(hits),
@@ -1308,18 +1388,26 @@ def create_app(
                 f"I stopped that at the border before any model saw it: {why}."
                 " Nothing from it was remembered."
             )
+            short_answer = "Stopped at the border — nothing was remembered."
         elif resp.candidates:
             reply = (
                 f"Scanned clean ({resp.scan.risk_level}, signed). I drafted "
                 f"{len(resp.candidates)} memory candidate(s) — nothing is remembered "
                 "until you stamp it in the queue."
             )
+            short_answer = (
+                f"Drafted {len(resp.candidates)} candidate"
+                f"{'s' if len(resp.candidates) != 1 else ''} — waiting for your stamp."
+            )
         else:
             reply = (
                 f"Scanned clean ({resp.scan.risk_level}, signed), but I found nothing "
                 "I could quote as a memory in that note."
             )
-        return ChatResponse(reply=reply, kind=kind, intake=resp)
+            short_answer = "Scanned clean — nothing to remember from that note."
+        return ChatResponse(
+            reply=reply, short_answer=short_answer, kind=kind, intake=resp
+        )
 
     @app.post("/agent/chat", response_model=ChatResponse)
     def chat(
@@ -2089,6 +2177,118 @@ def create_app(
         )
         return {"controls": memory_controls(), "stats": controls_stats()}
 
+    # ── owner-only recall tuning (ranking only) ───────────────────────────
+
+    def _preview_hits(hits: list, limit: int) -> list[dict]:
+        out = []
+        for rank, hit in enumerate(hits[:limit], start=1):
+            m = hit.memory
+            proof = receipts.proof_for_memory(store, m)
+            out.append(
+                {
+                    "rank": rank,
+                    "memory_id": m["memory_id"],
+                    "claim": m["claim"],
+                    "kind": m["kind"],
+                    "approved_at": m["approved_at"],
+                    "score": round(float(hit.score), 4),
+                    "matched_terms": hit.matched_terms,
+                    "semantic": hit.semantic,
+                    "feedback": hit.feedback,
+                    "receipt_hash": proof["receipt_hash"],
+                }
+            )
+        return out
+
+    @app.get("/memory/recall-tuning")
+    def get_recall_tuning(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        return recall_tuning.public(store)
+
+    @app.post("/memory/recall-tuning")
+    def update_recall_tuning(
+        body: RecallTuningRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        saved = recall_tuning.save(
+            store,
+            body.model_dump(),
+            updated_by="owner-session" if _session_email(request) else "owner-token",
+        )
+        return {**recall_tuning.public(store), **saved}
+
+    @app.post("/memory/recall-tuning/preview")
+    def preview_recall_tuning(
+        body: RecallTuningPreviewRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Dry run: compare current ranking with a proposed tuning. Writes nothing."""
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        current_cfg = recall_tuning.load(store)
+        tuned_cfg = body.tuning.model_dump() if body.tuning else current_cfg
+        namespace = settings.owner_namespace
+        current = _preview_hits(
+            memory_query.recall(
+                store,
+                body.question,
+                namespace,
+                limit=body.limit,
+                tuning=current_cfg,
+            ),
+            body.limit,
+        )
+        tuned = _preview_hits(
+            memory_query.recall(
+                store,
+                body.question,
+                namespace,
+                limit=body.limit,
+                tuning=tuned_cfg,
+            ),
+            body.limit,
+        )
+        cur_rank = {m["memory_id"]: m for m in current}
+        new_rank = {m["memory_id"]: m for m in tuned}
+        moved = [
+            {
+                "memory_id": m["memory_id"],
+                "claim": m["claim"],
+                "from": cur_rank[m["memory_id"]]["rank"],
+                "to": m["rank"],
+            }
+            for m in tuned
+            if m["memory_id"] in cur_rank
+            and cur_rank[m["memory_id"]]["rank"] != m["rank"]
+        ]
+        dropped = [m for m in current if m["memory_id"] not in new_rank]
+        entered = [m for m in tuned if m["memory_id"] not in cur_rank]
+        return {
+            "preview": True,
+            "receipt_written": False,
+            "namespace": namespace,
+            "tuning": current_cfg,
+            "proposed_tuning": recall_tuning.normalize(tuned_cfg),
+            "version": recall_tuning.version(store),
+            "current": current,
+            "tuned": tuned,
+            "changes": {
+                "changed": bool(moved or dropped or entered),
+                "moved": moved,
+                "dropped": dropped,
+                "entered": entered,
+            },
+            "note": "Preview only — no memory, ledger event, or ranking policy was written.",
+        }
+
     @app.get("/memory/export")
     def export_memory(
         request: Request,
@@ -2136,6 +2336,23 @@ def create_app(
         if not owner_authorized(request, x_owner_token):
             raise HTTPException(403, "owner token required")
         return notifications.run_owner_digest(store, settings)
+
+    @app.get("/receipt/{memory_id}/og.png", include_in_schema=False)
+    def receipt_og_image(memory_id: str):
+        """Deterministic 1200x630 share card for a receipt link preview."""
+        proof = receipts.verify(store, memory_id, settings.public_url)
+        if proof["status"] == "not_found":
+            raise HTTPException(404)
+        # verify() withholds claim text unless the ledger and live record pass.
+        return Response(
+            seal.seal_badge_png(
+                proof["receipt_hash"],
+                claim=proof["claim"],
+                status=proof["status"] if proof["verified"] else "unverified",
+            ),
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
 
     @app.get("/receipt/{memory_id}")
     def verify_receipt(memory_id: str, request: Request):

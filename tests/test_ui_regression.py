@@ -143,7 +143,10 @@ def test_agent_chat_surface_has_run_trace_loader_and_context_cards(client):
     assert "forget source" in home
     assert "confirmDecide('${cid}','approve', null, this)" in home
     assert "decide('${cid}','reject', null, this)" in home
-    assert "resolve conflict →" in home
+    assert "confirmDecide('${cid}','approve','none', this)" in home
+    assert ">Keep both</button>" in home
+    assert ">Replace</button>" in home
+    assert "openWorkspace('queue')" in home
     assert "prefers-reduced-motion" in home
     assert 'id="nosaveToggle"' in home
     assert "Ask without saving" in home

@@ -26,3 +26,55 @@
     <p class="controls-note" id="controlsNote">{{ controls_stats.owner_approved_count }} approved owner claim{{ 's' if controls_stats.owner_approved_count != 1 }} · {% if controls_stats.expiring_soon %}<b>{{ controls_stats.expiring_soon }}</b> expiring within 7 days{% else %}nothing expiring within 7 days{% endif %}.</p>
   </div>
 </details>
+
+<div class="tuning-panel" id="recall-tuning" data-tuning-version="{{ recall_tuning.version }}" data-defaults='{{ recall_tuning.defaults|tojson }}'>
+  <div class="tuning-head">
+    <div>
+      <div class="tuning-kicker">Recall tuning · ranking only</div>
+      <h3>Shape what surfaces first</h3>
+    </div>
+    <span class="tuning-version" id="tuningVersion">version {{ recall_tuning.version }}{% if recall_tuning.updated_at %} · saved {{ recall_tuning.updated_at[:16].replace('T', ' ') }}{% endif %}</span>
+  </div>
+  <p class="tuning-note">Drag a control and preview the ranking change before saving. Scan, policy, and the owner approval lock are not tunable; saving writes a new version to the ledger and never edits memory.</p>
+  <div class="tuning-grid">
+    <div class="tuning-field">
+      <label for="tuneFeedback">Feedback influence <output id="outFeedback" for="tuneFeedback">{{ '%.2f'|format(recall_tuning.tuning.feedback_weight) }}</output></label>
+      <input type="range" id="tuneFeedback" min="0" max="1.5" step="0.05" value="{{ recall_tuning.tuning.feedback_weight }}" oninput="paintTuningValues(); scheduleTuningPreview();">
+      <small>How strongly Helpful / Not relevant ratings move a source. High can demote a source; 0 ignores feedback.</small>
+    </div>
+    <div class="tuning-field">
+      <label for="tuneRecency">Recency boost <output id="outRecency" for="tuneRecency">{{ '%.2f'|format(recall_tuning.tuning.recency_weight) }}</output></label>
+      <input type="range" id="tuneRecency" min="0" max="0.5" step="0.05" value="{{ recall_tuning.tuning.recency_weight }}" oninput="paintTuningValues(); scheduleTuningPreview();">
+      <small>Adds a small lift to recently approved memories, fading over 180 days. 0 means no age bias.</small>
+    </div>
+    <div class="tuning-field">
+      <label for="tuneExpiry">Expiring-soon penalty <output id="outExpiry" for="tuneExpiry">{{ '%.2f'|format(recall_tuning.tuning.expiry_penalty) }}</output></label>
+      <input type="range" id="tuneExpiry" min="0" max="0.3" step="0.05" value="{{ recall_tuning.tuning.expiry_penalty }}" oninput="paintTuningValues(); scheduleTuningPreview();">
+      <small>Pushes memories close to their expiry date down in ranking. Does not delete or expire anything early.</small>
+    </div>
+    <div class="tuning-field">
+      <label for="tuneSemantic">Semantic weight <output id="outSemantic" for="tuneSemantic">{{ '%.2f'|format(recall_tuning.tuning.semantic_weight) }}</output></label>
+      <input type="range" id="tuneSemantic" min="0" max="0.6" step="0.05" value="{{ recall_tuning.tuning.semantic_weight }}" oninput="paintTuningValues(); scheduleTuningPreview();">
+      <small>How much the derived embedding score counts next to exact term overlap. 0.40 is the baseline.</small>
+    </div>
+  </div>
+  <div class="tuning-question">
+    <label for="tuneQuestion">Sample question
+      <input id="tuneQuestion" placeholder="e.g. what does Dana prefer about updates?" autocomplete="off">
+    </label>
+    <button class="ghost" type="button" onclick="runRecallTuningPreview()">preview ranking</button>
+    <button class="bigbtn gold" type="button" id="saveTuningBtn" onclick="saveRecallTuning()">save tuning</button>
+    <button class="ghost" type="button" onclick="resetRecallTuning()">reset to baseline</button>
+    <span class="controls-status" id="tuningStatus" aria-live="polite"></span>
+  </div>
+  <div id="tuneResult" aria-live="polite"></div>
+  <div class="tune-history" id="tuneHistory">
+    {% if recall_tuning.history %}
+      {% for h in recall_tuning.history[:5] %}
+      <div>v{{ h.version }} · {{ h.at[:16].replace('T', ' ') }} · {% for c in h.changed %}{{ c.field }} {{ c.from }} → {{ c.to }}{% if not loop.last %} · {% endif %}{% else %}no change{% endfor %}</div>
+      {% endfor %}
+    {% else %}
+      <div>Version 1 — baseline. No tuning saved yet.</div>
+    {% endif %}
+  </div>
+</div>

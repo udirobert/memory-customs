@@ -70,6 +70,15 @@ input (text / voice) or agent draft
   keys, sensitivity and imperative checks.
 - **Recall** (`memory_query.py`): lexical + optional Pinecone semantic recall
   joined to active ledger memories only.
+- **Deterministic seals** (`seal.py`): hex-derived visual fingerprint rendered
+  as SVG for memory cards, downloaded receipts, and verification pages, and as
+  a dependency-free 1200×630 PNG share card for receipt link previews. The
+  seal never participates in verification; the receipt hash and ledger do.
+- **Recall tuning** (`recall_tuning.py`): owner-only, bounded ranking settings
+  (`feedback_weight`, `recency_weight`, `expiry_penalty`, `semantic_weight`)
+  stored in settings with a version and one `memory.recall_tuning.updated`
+  ledger event per changed save. Preview is always a dry run. Scan, policy,
+  and the approval lock remain outside this module.
 - **Receipts** (`receipts.py`): proof generation and verification for memories
   and ledger state.
 - **Passports** (`passport.py`): Ed25519 issuance, verification, state checks,

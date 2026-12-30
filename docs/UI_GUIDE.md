@@ -27,10 +27,15 @@ and open lab.
 
 Within **Agent access**, tasks are grouped in this order:
 
-1. **Connect an agent** — issue an agent key + agent keys list.
+1. **Connect an agent** — issue an agent key + agent keys list, with a live
+   scope preview that updates as scopes or the namespace change.
 2. **Share a snapshot** — export a memory passport + memory passports list.
-3. **Preview an action** — dry-run recall, propose, verify, and forget.
-4. **Activity** — agent action log / read receipts.
+3. **Copy for an agent** — self-serve handoff: the public `/llms.txt` manifest,
+   auth shape, MCP endpoint, a copyable coding-agent prompt, curl example, and
+   MCP config. Never displays an existing key.
+4. **Preview an action** — dry-run recall, propose, verify, and forget, with a
+   scope summary for the selected key.
+5. **Activity** — agent action log / read receipts.
 
 Deep links: use `/?open=access#access` for Agent access,
 `/?open=guardrails#guardrails` for Guardrails, and `/?open=queue#queue` for
@@ -88,11 +93,18 @@ The control room presents agent work as observable runs, not hidden magic:
   and streamed real step results from `/agent/chat/stream` as each stage
   completes. Reduced-motion freezes the grid and label while the timer still
   updates. The completed turn collapses those steps into the run trace.
+- **Structured answer:** every agent turn leads with a **Short answer** card,
+  then **Agent context · evidence & actions** cards, then the collapsible run
+  trace. The full API reply stays available in a disclosure when it differs
+  from the short answer. Ask-only turns keep a persistent **Nothing saved ·
+  ask-only** chip in the answer card.
 - **Agent context cards:** recall answers show the cited approved memories as
-  context cards with claim, evidence, approval metadata, a verification link,
-  a **correct** action, a **forget source** action, and **Helpful / Not
-  relevant** source feedback. Note replies show the drafted claims as context
-  cards with a review link. Quarantined notes show no context cards.
+  context cards with a deterministic seal, claim, evidence, approval metadata,
+  a verification link, a **correct** action, a **forget source** action, and
+  **Helpful / Not relevant** source feedback. Note replies show the drafted
+  claims as context cards. Conflict drafts show a **Was / Now** diff and
+  inline **Replace**, **Keep both**, and **Reject** actions. Quarantined notes
+  show no context cards.
 - **Source-relevance feedback:** rating a cited memory posts to
   `/memory/{id}/feedback` with the question it was cited for. Feedback is
   persisted in the ledger, marked on the card, and adjusts later recall
@@ -116,9 +128,9 @@ The control room presents agent work as observable runs, not hidden magic:
   draft.
 - **Inline human-in-the-loop decisions:** pending draft cards in chat include
   **Approve** and **Reject** actions. Approve still opens the consequence
-  preview before committing; reject discards the draft. Conflict drafts keep
-  their multi-choice resolution in **Review** (replace, keep both, or reject),
-  and auto-rejected drafts show their reason without an action.
+  preview before committing; reject discards the draft. Conflict drafts offer
+  **Replace**, **Keep both**, and **Reject** inline (and remain in **Review**);
+  auto-rejected drafts show their reason without an action.
 - **Memory records view:** approved memories have a **Cards / Records** view
   switch. **Records** is a sortable table (Memory, Kind, Approved, Source,
   Actions) with receipt, correct, and forget actions; it scrolls horizontally
@@ -126,6 +138,31 @@ The control room presents agent work as observable runs, not hidden magic:
 - **Verification check grids:** receipt and passport verification pages both
   present the individual checks (committed event, ledger chain, receipt hash,
   live memory status) rather than hiding them in prose.
+
+## Tactile craft and owner controls
+
+- **Deterministic seals:** every receipt hash draws the same visual seal on
+  memory cards, Records rows, downloaded SVG receipts, receipt verification
+  pages, and the `GET /receipt/{memory_id}/og.png` share card. The share card
+  shows the claim and receipt typography only while the receipt is active and
+  verified; otherwise it shows the status with the claim withheld. The seal is
+  a glanceable fingerprint, never a replacement for the hash or ledger checks.
+- **Physical cues:** stamp, paper slide, receipt tear, and toggle tick play
+  from small static WAV assets (`/static/stamp.wav`, `paper.wav`, `tear.wav`,
+  `tick.wav`) with a synthesized fallback if playback fails. Sound stays
+  mutable in the header and respects the session preference. Approving the
+  first memory shows a short **First memory filed** toast while the stamped
+  paper flies to the shelf; reduced-motion users get no transition.
+- **Sticky border-status rail:** a slim sticky rail keeps the current parcel,
+  last action, review count, and approved count visible through the long page.
+  It updates during chat and queue hydration without adding another alert
+  strip or covering the workspace.
+- **Recall tuning console (owner, Guardrails tab):** bounded sliders for
+  feedback influence, recency boost, expiring-soon penalty, and semantic
+  weight; a sample-question live preview shows current vs proposed ranking
+  plus what moved, dropped, or entered. **Save tuning** writes a new version
+  and one ledger event. Ranking only — scan, policy, and the owner approval
+  lock are not tunable.
 
 Keep these components in the existing dark customs visual language; do not
 introduce fabricated tool calls, fake search sources, or AI columns that imply

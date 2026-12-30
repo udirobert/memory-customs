@@ -46,6 +46,13 @@ After deploying, verify:
   with no raw question text.
 - `POST /agent/chat/stream` emits `step`, `result`, and `done` SSE events for a
   simple question.
+- `GET /llms.txt` returns `text/plain` with the agent handoff manifest;
+  `GET /seal/<receipt-hash>.svg` returns `image/svg+xml`; a receipt's
+  `/receipt/<id>/og.png` returns PNG bytes starting with the PNG signature.
+- Static sound cues (`/static/stamp.wav`, `paper.wav`, `tear.wav`, `tick.wav`)
+  return 200 with `audio/*`.
+- `GET /memory/recall-tuning` and `POST /memory/recall-tuning/preview` return
+  `403` without owner auth; a preview writes no ledger event.
 
 ## Verification
 

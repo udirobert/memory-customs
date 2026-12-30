@@ -74,6 +74,8 @@ class CandidateOut(BaseModel):
     policy_state: str
     reject_reasons: list[str] = Field(default_factory=list)
     created_at: str
+    conflict_ids: list[str] = Field(default_factory=list)
+    conflicts: list[dict[str, str]] = Field(default_factory=list)
 
 
 class ScanVerdictOut(BaseModel):
@@ -143,6 +145,7 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+    short_answer: str = ""
     kind: str  # 'question' or 'note' — deterministic classification
     intake: IntakeResponse | None = None
     memories: list[MemoryOut] = Field(default_factory=list)
@@ -213,6 +216,21 @@ class MemoryControlsRequest(BaseModel):
     default_agent_namespace: str = Field(
         default="owner", min_length=1, max_length=40, pattern=r"^[a-z0-9][a-z0-9_-]*$"
     )
+
+
+class RecallTuningRequest(BaseModel):
+    """Bounded ranking controls. Defaults match existing recall behaviour."""
+
+    feedback_weight: float = Field(default=1.0, ge=0.0, le=1.5)
+    recency_weight: float = Field(default=0.0, ge=0.0, le=0.5)
+    expiry_penalty: float = Field(default=0.0, ge=0.0, le=0.3)
+    semantic_weight: float = Field(default=0.4, ge=0.0, le=0.6)
+
+
+class RecallTuningPreviewRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=2_000)
+    tuning: RecallTuningRequest | None = None
+    limit: int = Field(default=8, ge=1, le=20)
 
 
 class PassportRequest(BaseModel):

@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% if r.verified %}Verified receipt{% else %}Receipt check{% endif %} · Memory Customs</title>
+{% if r.status != 'not_found' %}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{% if r.verified and r.active %}Verified Memory Customs receipt{% else %}Memory Customs receipt check{% endif %}">
+<meta property="og:description" content="Owner-approved memory with a hash-chained receipt. The seal is derived from this receipt's hash.">
+<meta property="og:image" content="{{ r.verify_url }}/og.png">
+<meta name="twitter:card" content="summary_large_image">
+{% endif %}
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
   :root { --bg:#0d0b08; --surface:#18140e; --line:#3a3122; --ink:#f5f2ea; --dim:#a39a86;
@@ -50,6 +57,12 @@
   .foot { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); display:flex;
           justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--dim); }
   .chain { font-family:ui-monospace,Menlo,monospace; font-size:10.5px; color:var(--dim); margin-top:16px; }
+  .sealrow { display:flex; align-items:center; gap:12px; margin-top:14px; padding-top:12px;
+             border-top:1px dashed var(--line); text-align:left; }
+  .sealrow img { width:64px; height:64px; flex:none; border-radius:50%; }
+  .sealrow b { display:block; font-family:ui-monospace,Menlo,monospace; font-size:9.5px;
+               letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+  .sealrow span { display:block; color:var(--dim); font-size:11.5px; line-height:1.5; margin-top:3px; }
   @media (max-width:560px) {
     body { padding:18px 12px 36px; }
     .head, .body { padding-left:16px; padding-right:16px; }
@@ -93,6 +106,12 @@
         {{ state_badge('neutral', 'Not found') }}
       {% else %}
         {{ state_badge('danger', 'Ledger check failed') }}
+      {% endif %}
+      {% if r.receipt_hash or r.source_hash %}
+      <div class="sealrow">
+        <img src="/seal/{{ (r.receipt_hash or r.source_hash)|seal_seed }}.svg" alt="Customs seal derived from this receipt's hash">
+        <div><b>Customs seal</b><span>The same receipt hash always draws this seal. Match it across the memory card, downloaded receipt, verification page, and our share card.</span></div>
+      </div>
       {% endif %}
     </div>
     <div class="body">

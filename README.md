@@ -59,6 +59,10 @@ Core guarantees:
 - Anonymous users are confined to their own visitor namespace or `demo`.
 - Agents use scoped, revocable keys; every agent action writes a ledger receipt.
 - Memory passports fail closed when revoked, expired, stale, or tampered.
+- Every receipt hash draws a deterministic seal across cards, receipts,
+  verification pages, and share cards; the seal is a fingerprint, not the proof.
+- Recall ranking is owner-tunable within bounds with dry-run previews and
+  versioned ledger events; scan, policy, and approval stay fixed.
 
 ## Quickstart
 

@@ -1274,6 +1274,123 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   .lab-fold > summary .lf-hint { flex-basis:100%; margin-left:0; }
   .lab-fold .lab { border-radius:0 0 14px 14px; }
 }
+/* ── deterministic seals ───────────────────────────────── */
+.mseal { width:20px; height:20px; vertical-align:-5px; margin-right:6px; border-radius:50%; flex:none; }
+.mem-claim .mseal { margin-right:7px; }
+
+/* ── sticky border-status rail ─────────────────────────── */
+.status-rail { position:sticky; top:0; z-index:45; display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap;
+  max-width:1180px; margin:10px auto 0; padding:8px 14px; background:rgba(20,18,16,.93);
+  border:1px solid var(--line); border-radius:999px; box-shadow:0 8px 22px rgba(0,0,0,.35);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  font-family:ui-monospace,Menlo,monospace; font-size:10.5px; }
+.sr-brand { display:flex; align-items:center; gap:5px; color:var(--accent); letter-spacing:.12em; text-transform:uppercase; }
+.sr-dot { color:var(--ok); }
+.sr-seg { display:flex; align-items:center; gap:6px; min-width:0; color:var(--dim); }
+.sr-seg b { color:var(--ink); font-weight:700; max-width:240px; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; display:inline-block; vertical-align:bottom; }
+.sr-actions { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+.sr-actions button { background:none; border:1px solid var(--line); color:var(--accent); border-radius:999px;
+  padding:3px 9px; font-family:inherit; font-size:10px; cursor:pointer; }
+.sr-actions button:hover { border-color:var(--accent); }
+@media (max-width:760px) {
+  .status-rail { top:0; border-radius:12px; margin:8px 10px 0; padding:7px 10px; gap:5px 10px; }
+  .sr-brand { display:none; }
+  .sr-seg b { max-width:120px; }
+  .sr-actions { margin-left:0; }
+}
+
+/* ── structured agent answer + inline conflict diff ────── */
+.agent-answer .aa-kicker { font-family:ui-monospace,Menlo,monospace; font-size:8.5px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--accent); margin-bottom:4px; }
+.agent-answer .aa-text { font-size:14px; font-weight:700; line-height:1.45; color:var(--ink); }
+.aa-chip { display:inline-flex; align-items:center; gap:4px; margin-top:7px; padding:2px 8px; border-radius:999px;
+  border:1px solid rgba(212,162,78,.35); color:var(--accent); font-family:ui-monospace,Menlo,monospace;
+  font-size:9.5px; letter-spacing:.04em; }
+.full-reply { margin-top:8px; border-top:1px dashed var(--line); padding-top:6px; font-size:12px; color:var(--dim); }
+.full-reply summary { cursor:pointer; list-style:none; font-family:ui-monospace,Menlo,monospace; font-size:9.5px;
+  letter-spacing:.06em; color:var(--dim); }
+.full-reply summary::-webkit-details-marker { display:none; }
+.full-reply summary::before { content:"▸ "; }
+.full-reply[open] summary::before { content:"▾ "; }
+.full-reply p { margin-top:5px; white-space:pre-wrap; line-height:1.5; font-size:11.5px; }
+.ctx-diff { display:grid; gap:4px; margin:7px 0 2px; padding:7px 8px; border:1px solid rgba(248,81,73,.28);
+  border-radius:7px; background:rgba(248,81,73,.05); font-size:11.5px; }
+.ctx-diff span { display:block; font-family:ui-monospace,Menlo,monospace; font-size:8.5px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--danger); }
+.ctx-diff s { color:var(--dim); }
+
+/* ── agent handoff + live scope preview ────────────────── */
+.scope-live { margin:8px 0 12px; padding:8px 10px; border:1px dashed var(--line); border-radius:8px;
+  color:var(--dim); font-size:11.5px; line-height:1.5; background:rgba(13,11,8,.35); }
+.scope-live b { color:var(--ink); }
+.handoff-panel { margin-top:22px; }
+.handoff-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:10px; }
+.handoff-card { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:rgba(13,11,8,.35); }
+.handoff-card span { display:block; font-family:ui-monospace,Menlo,monospace; font-size:9px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--accent); margin-bottom:4px; }
+.handoff-card code { font-size:10.5px; color:var(--ink); word-break:break-all; }
+.handoff-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.handoff-prompt { margin-top:10px; background:var(--bg); border:1px solid var(--line); border-radius:8px;
+  padding:10px 12px; color:var(--dim); font-family:ui-monospace,Menlo,monospace; font-size:10.5px;
+  line-height:1.6; white-space:pre-wrap; overflow-x:auto; max-height:190px; overflow-y:auto; }
+@media (max-width:760px) { .handoff-grid { grid-template-columns:1fr; } }
+
+/* ── owner recall tuning console ───────────────────────── */
+.tuning-panel { margin-top:18px; border:1px solid var(--line); border-radius:12px; padding:16px; background:rgba(13,11,8,.3); }
+.tuning-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+.tuning-head h3 { font-size:15px; font-weight:900; color:var(--ink); }
+.tuning-kicker { font-family:ui-monospace,Menlo,monospace; font-size:9px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--accent); margin-bottom:3px; }
+.tuning-version { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:var(--dim); }
+.tuning-note { color:var(--dim); font-size:11.5px; line-height:1.55; margin-bottom:12px; }
+.tuning-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; }
+.tuning-field { border:1px solid var(--line); border-radius:10px; padding:11px 12px; background:rgba(13,11,8,.3); }
+.tuning-field label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:700; color:var(--ink); }
+.tuning-field output { color:var(--accent); font-family:ui-monospace,Menlo,monospace; font-size:11px; }
+.tuning-field input[type=range] { width:100%; margin:10px 0 3px; accent-color:var(--accent); }
+.tuning-field small { display:block; color:var(--dim); font-size:10.5px; line-height:1.5; }
+.tuning-question { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin:14px 0 10px; }
+.tuning-question label { flex:1; min-width:220px; display:grid; gap:5px; font-family:ui-monospace,Menlo,monospace;
+  font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+.tuning-question input { background:var(--bg); border:1px solid var(--line); border-radius:8px; color:var(--ink);
+  padding:8px 10px; font-family:inherit; font-size:12px; letter-spacing:normal; text-transform:none; }
+.tuning-question .ghost { padding:8px 12px; font-size:12px; }
+.tune-preview { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+.tune-col { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:rgba(13,11,8,.35); min-width:0; }
+.tune-col h4 { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent); margin-bottom:8px; }
+.tune-hit { display:flex; align-items:flex-start; gap:8px; padding:6px 0; border-top:1px dashed #2c2720; font-size:11.5px; }
+.tune-hit:first-child { border-top:none; }
+.tune-rank { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:var(--dim); flex:none; min-width:18px; }
+.tune-body { min-width:0; }
+.tune-body b { display:block; color:var(--ink); font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+.tune-body span { display:block; color:var(--dim); font-family:ui-monospace,Menlo,monospace; font-size:9.5px; margin-top:2px; }
+.tune-hit.moved b::after { content:" ↑"; color:var(--ok); }
+.tune-hit.dropped { opacity:.55; }
+.tune-hit.dropped b { text-decoration:line-through; }
+.tune-changes { margin-top:10px; padding:9px 11px; border:1px solid var(--line); border-radius:8px;
+  color:var(--dim); font-size:11.5px; line-height:1.55; background:rgba(13,11,8,.3); }
+.tune-changes b { color:var(--ink); }
+.tune-changes .up { color:var(--ok); }
+.tune-changes .down { color:var(--danger); }
+.tune-empty { color:var(--dim); font-size:11.5px; padding:6px 0; }
+.tune-history { margin-top:10px; font-family:ui-monospace,Menlo,monospace; font-size:10px; color:var(--dim); line-height:1.6; }
+@media (max-width:760px) { .tuning-grid, .tune-preview { grid-template-columns:1fr; } }
+
+/* ── first memory filed toast ──────────────────────────── */
+.first-memory-toast { position:fixed; left:50%; bottom:26px; transform:translate(-50%,30px); z-index:210;
+  display:flex; align-items:center; gap:10px; max-width:min(460px, calc(100vw - 28px));
+  background:#efe5d1; color:#241e12; border:2px solid #2e7d3c; border-radius:9px;
+  padding:10px 15px; box-shadow:0 12px 30px rgba(0,0,0,.5); opacity:0;
+  transition:opacity .3s ease, transform .3s ease; }
+.first-memory-toast.show { opacity:1; transform:translate(-50%,0); }
+.first-memory-toast img { width:34px; height:34px; flex:none; }
+.first-memory-toast b { display:block; font-size:13px; }
+.first-memory-toast span { display:block; font-size:11.5px; color:#5d5139; }
+@media (prefers-reduced-motion: reduce) {
+  .first-memory-toast { transition:none; }
+}
 </style>
 <link rel="stylesheet" href="/static/design.css">
 </head>
@@ -1399,10 +1516,23 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 
 <main>
 
+<div class="status-rail" id="statusRail" role="status" aria-label="Border status"
+     data-memory-count="{{ profile_total }}" data-pending-count="{{ pending|length }}">
+  <span class="sr-brand"><span class="sr-dot" aria-hidden="true">●</span> border status</span>
+  <span class="sr-seg">parcel <b id="railParcel">{% if pending %}{{ pending|length }} draft{{ '' if pending|length == 1 else 's' }} waiting for your stamp{% elif memories %}{{ memories|length }} approved memor{{ 'y' if memories|length == 1 else 'ies' }}{% else %}nothing at the border{% endif %}</b></span>
+  <span class="sr-seg">last action <b id="railLast">{% if events %}{{ events[0].type.replace('.', ' ').replace('_', ' ') }}{% else %}waiting{% endif %}</b></span>
+  <span class="sr-seg">review <b data-rail-count="queue">{{ pending|length }}</b></span>
+  <span class="sr-seg">approved <b data-rail-count="memories">{{ profile_total }}</b></span>
+  <span class="sr-actions">
+    {% if pending %}<button type="button" onclick="openWorkspace('queue')">Review drafts</button>{% endif %}
+    <button type="button" onclick="focusChat()">Ask agent</button>
+  </span>
+</div>
+
 {% macro mem_item(it) %}
 <details class="card memitem">
   <summary>
-    <span class="mem-claim">{{ it.claim }}</span>
+    <span class="mem-claim"><img class="mseal" src="/seal/{{ (it.receipt_hash or it.source_hash)|seal_seed }}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash">{{ it.claim }}</span>
     <span class="mem-meta">approved {{ it.approved_at[:10] }}</span>
   </summary>
   <div class="mem-detail">
@@ -1649,7 +1779,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
             <tbody id="memrecords-body">
               {% for it in memories %}
               <tr class="mr-row" data-claim="{{ it.claim|e }}" data-kind="{{ it.kind }}" data-approved="{{ it.approved_at }}">
-                <td><span class="mr-claim">{{ it.claim }}</span></td>
+                <td><img class="mseal" src="/seal/{{ (it.receipt_hash or it.source_hash)|seal_seed }}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash"><span class="mr-claim">{{ it.claim }}</span></td>
                 <td><span class="mr-kind">{{ it.kind }}</span></td>
                 <td class="mr-date">{{ it.approved_at[:10] }}</td>
                 <td class="mr-source" title="{{ it.source_hash }}">{{ it.source_hash[:12] }}…</td>
@@ -1949,12 +2079,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 </dialog>
 
 <script>
-/* ── sound: one synthesized stamp thud, mutable ── */
+/* ── sound: small recorded-style physical cues, mutable ── */
 let sndOn = sessionStorage.getItem('mc-snd') !== 'off';
 function toggleSound(){
   sndOn = !sndOn;
   sessionStorage.setItem('mc-snd', sndOn ? 'on' : 'off');
   paintSnd();
+  if(sndOn) playSound('tick', 90, .35);
 }
 function paintSnd(){
   const b = document.getElementById('sndtoggle');
@@ -2163,6 +2294,7 @@ function paintSteps(){
   const st = parseInt(sessionStorage.getItem('mc-step') || '1');
   [1,2,3].forEach(n=>{
     const el = document.getElementById('st'+n);
+    if(!el) return;
     el.classList.toggle('done', n < st);
     el.classList.toggle('active', n === st);
     if(n < st) el.querySelector('.stn').textContent = '✓';
@@ -2202,9 +2334,49 @@ function thud(freq=70){
     const d = buf.getChannelData(0);
     for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length)*0.25;
     const n = ctx.createBufferSource(); n.buffer=buf;
-    const ng = ctx.createGain(); ng.gain.value=0.3;
+    const ng = ctx.createGain();    ng.gain.value=0.3;
     n.connect(ng); ng.connect(ctx.destination); n.start();
   }catch(e){}
+}
+const SOUND_FILES = {
+  stamp: '/static/stamp.wav',
+  paper: '/static/paper.wav',
+  tear: '/static/tear.wav',
+  tick: '/static/tick.wav'
+};
+const soundEls = {};
+function playSound(name, fallbackFreq=70, volume=0.5){
+  if(!sndOn) return;
+  const src = SOUND_FILES[name];
+  if(!src){ thud(fallbackFreq); return; }
+  try{
+    const el = soundEls[name] || (soundEls[name] = new Audio(src));
+    el.preload = 'auto';
+    el.volume = volume;
+    el.currentTime = 0;
+    const p = el.play();
+    if(p && typeof p.catch === 'function') p.catch(()=>thud(fallbackFreq));
+  }catch(e){ thud(fallbackFreq); }
+}
+
+/* ── sticky rail: one-line status through the long page ── */
+function setRail(parcel, lastAction){
+  const parcelEl = document.getElementById('railParcel');
+  const lastEl = document.getElementById('railLast');
+  if(parcelEl && parcel !== undefined) parcelEl.textContent = parcel;
+  if(lastEl && lastAction !== undefined) lastEl.textContent = lastAction;
+}
+function setRailCounts(queueCount, approvedCount){
+  const rail = document.getElementById('statusRail');
+  if(!rail) return;
+  if(queueCount !== undefined){
+    rail.dataset.pendingCount = String(queueCount);
+    rail.querySelectorAll('[data-rail-count="queue"]').forEach(el => { el.textContent = String(queueCount); });
+  }
+  if(approvedCount !== undefined){
+    rail.dataset.memoryCount = String(approvedCount);
+    rail.querySelectorAll('[data-rail-count="memories"]').forEach(el => { el.textContent = String(approvedCount); });
+  }
 }
 
 /* ── chat ── */
@@ -2239,7 +2411,7 @@ function renderBubble(who, text, prov){
 function saveTranscript(){
   const items = [...log.querySelectorAll('.bubble')].map(b=>({
     who: b.classList.contains('user') ? 'user' : 'agent',
-    text: b.childNodes[0].textContent,
+    text: b.querySelector('.aa-text')?.textContent || b.childNodes[0]?.textContent || b.textContent,
     prov: b.querySelector('.prov')?.textContent || ''
   }));
   sessionStorage.setItem('mc-chat', JSON.stringify(items));
@@ -2375,6 +2547,10 @@ function buildAgentTrace(j, seconds){
 function buildAgentContext(j, question){
   const cards = [];
   let headLabel = '';
+  const sealFor = (m) => {
+    const seed = String(m.receipt_hash || m.source_hash || '').replace(/^sha256:/i, '').replace(/[^a-fA-F0-9]/g, '').slice(0, 128);
+    return seed ? `<img class="mseal" src="/seal/${seed}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash">` : '';
+  };
   if(j.kind === 'question'){
     const mems = j.memories || [];
     if(!mems.length) return '';
@@ -2390,7 +2566,7 @@ function buildAgentContext(j, question){
           `<span class="ctx-fb-note" aria-live="polite"></span>` +
         `</span>`;
       cards.push({
-        tone:'mem', kind:'Approved memory',
+        tone:'mem', kind:'Approved memory', seal:sealFor(m),
         claim:m.claim, evidence:m.evidence_span,
         meta:`${m.kind || 'memory'} · approved ${String(m.approved_at || '').slice(0, 10)} · ${String(m.source_hash || '').slice(0, 12)}…`,
         foot:`<a href="/receipt/${encodeURIComponent(m.memory_id || '')}" target="_blank" rel="noopener">verify receipt ↗</a>` +
@@ -2411,12 +2587,19 @@ function buildAgentContext(j, question){
       const state = String(c.policy_state || 'pending');
       const conflict = state === 'contradiction_review';
       const cid = String(c.candidate_id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const conflictId = String((c.conflict_ids || [])[0] || (c.conflicts || [])[0]?.memory_id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const oldClaim = (c.conflicts || [])[0]?.claim || '';
+      const diff = conflict && oldClaim ?
+        `<div class="ctx-diff"><div><span>Was</span><s>${escapeHtml(oldClaim)}</s></div>` +
+        `<div><span>Now</span><b>${escapeHtml(c.claim || '')}</b></div></div>` : '';
       let foot;
       if(state === 'pending'){
         foot = `<button type="button" class="ctx-act primary" onclick="confirmDecide('${cid}','approve', null, this)">Approve</button>` +
           `<button type="button" class="ctx-act danger" onclick="decide('${cid}','reject', null, this)">Reject</button>`;
       } else if(conflict){
-        foot = `<button type="button" class="ctx-act" onclick="openWorkspace('queue')">resolve conflict →</button>`;
+        foot = (conflictId ? `<button type="button" class="ctx-act primary" onclick="confirmDecide('${cid}','approve','${conflictId}', this)">Replace</button>` : '') +
+          `<button type="button" class="ctx-act" onclick="confirmDecide('${cid}','approve','none', this)">Keep both</button>` +
+          `<button type="button" class="ctx-act danger" onclick="decide('${cid}','reject', null, this)">Reject</button>`;
       } else {
         const why = (c.reject_reasons || []).join(' · ') || state.replace('_', ' ');
         foot = `<span class="ctx-meta">${escapeHtml(why)}</span>`;
@@ -2425,6 +2608,7 @@ function buildAgentContext(j, question){
         tone:conflict ? 'conflict' : 'draft',
         kind:conflict ? 'Draft · may conflict' : `Draft · ${state.replace('_', ' ')}`,
         claim:c.claim, evidence:c.evidence_span,
+        diff,
         meta:`${c.kind || 'draft'} · ${c.sensitivity || 'unknown'} sensitivity`,
         foot:foot
       });
@@ -2432,31 +2616,39 @@ function buildAgentContext(j, question){
   }
   const html = cards.map(c =>
     `<article class="ctx-card ca-${c.tone}"><div class="ctx-top">` +
-    `<span class="ctx-kind">${escapeHtml(c.kind)}</span><span class="ctx-meta">${escapeHtml(c.meta)}</span></div>` +
+    `<span class="ctx-kind">${c.seal || ''}${escapeHtml(c.kind)}</span><span class="ctx-meta">${escapeHtml(c.meta)}</span></div>` +
     `<div class="ctx-claim">${escapeHtml(c.claim || '')}</div>` +
     `${c.evidence ? `<div class="ctx-ev">“${escapeHtml(c.evidence)}”</div>` : ''}` +
+    `${c.diff || ''}` +
     `<div class="ctx-foot">${c.foot || ''}</div></article>`
   ).join('');
-  return `<div class="actx" data-question="${escapeAttr(question || '')}"><div class="actx-head"><span>Agent context</span><b>${escapeHtml(headLabel)}</b></div>` +
+  return `<div class="actx" data-question="${escapeAttr(question || '')}"><div class="actx-head"><span>Agent context · evidence & actions</span><b>${escapeHtml(headLabel)}</b></div>` +
     `<div class="actx-list">${html}</div></div>`;
+}
+function buildShortAnswer(j, prov){
+  const short = j.short_answer || j.reply || '';
+  const full = j.reply || '';
+  const hasFull = full && full !== short;
+  const chip = j.no_save ? '<span class="aa-chip">Nothing saved · ask-only</span>' : '';
+  return `<div class="bubble agent agent-answer">` +
+    `<div class="aa-kicker">Short answer</div>` +
+    `<div class="aa-text">${escapeHtml(short)}</div>` +
+    chip +
+    (hasFull ? `<details class="full-reply"><summary>Full reply</summary><p>${escapeHtml(full)}</p></details>` : '') +
+    (prov ? `<span class="prov">${escapeHtml(prov)}</span>` : '') +
+  '</div>';
 }
 function renderAgentRun(j, seconds, prov, question){
   const hint = document.getElementById('chathint');
   if(hint) hint.remove();
   const {row, bubble} = makeBubbleRow('agent');
   row.classList.add('agent-run-row');
-  bubble.textContent = j.reply || '';
-  if(prov){
-    const p = document.createElement('span');
-    p.className = 'prov'; p.textContent = prov;
-    bubble.appendChild(p);
-  }
   const turn = document.createElement('div');
   turn.className = 'agent-turn';
-  turn.insertAdjacentHTML('beforeend', buildAgentTrace(j, seconds));
-  turn.appendChild(bubble);
+  turn.insertAdjacentHTML('beforeend', buildShortAnswer(j, prov));
   const ctx = buildAgentContext(j, question);
   if(ctx) turn.insertAdjacentHTML('beforeend', ctx);
+  turn.insertAdjacentHTML('beforeend', buildAgentTrace(j, seconds));
   row.removeChild(bubble);
   row.appendChild(turn);
   log.appendChild(row);
@@ -2614,6 +2806,7 @@ async function sendChat(){
   renderBubble('user', text);
   saveTranscript();
   advanceStep(2);
+  setRail(`“${text.slice(0, 42)}${text.length > 42 ? '…' : ''}” at the border`, 'asked the agent');
   const thinkRow = makeBubbleRow('agent');
   thinkRow.row.classList.add('agent-run-row');
   const thinking = thinkRow.bubble;
@@ -2645,6 +2838,19 @@ async function sendChat(){
         : `scan ${j.intake.scan?.risk_level || 'clean'} · ${(j.intake.candidates || []).length} candidate(s) drafted.`;
     }
     renderAgentRun(j, seconds, prov, text);
+    if(j.kind === 'question'){
+      const n = (j.memories || []).length;
+      setRail(`${n} approved memor${n === 1 ? 'y' : 'ies'} matched`, 'answered a question');
+    } else if(j.no_save){
+      setRail('nothing saved — ask-only', 'answered ask-only');
+    } else if(j.intake?.scan?.quarantined){
+      setRail('quarantined at scan', 'stopped at the border');
+    } else if((j.intake?.candidates || []).length){
+      const n = (j.intake.candidates || []).filter(c => c.policy_state === 'pending' || c.policy_state === 'contradiction_review').length;
+      setRail(`${n} draft${n === 1 ? '' : 's'} waiting for your stamp`, 'drafted from chat');
+    } else {
+      setRail('nothing to remember', 'scanned a note');
+    }
     if(j.kind === 'note' && j.intake && !j.no_save) runTheater(j.intake, false);
   }catch(e){
     stopElapsed();
@@ -2686,7 +2892,7 @@ async function runTheater(intake, isAttack){
     document.getElementById('g-scan').classList.add('fail');
     document.getElementById('gr-scan').innerHTML =
       `risk ${scan.risk_score} — ${scan.risk_level}<br>${(scan.flagged_techniques||[]).join(', ')||'injection'}`;
-    thud(52);
+    playSound('tear', 52, .45);
     await sleep(500);
     // downstream gates never reached
     ['extract','policy','owner'].forEach(g=>{
@@ -2696,7 +2902,7 @@ async function runTheater(intake, isAttack){
     const stamp = document.getElementById('tstamp');
     stamp.textContent = 'Quarantined';
     stamp.classList.add('slam');
-    thud(48);
+    playSound('stamp', 48, .55);
     document.getElementById('tverdict').innerHTML =
       `<div class="tv-q"><svg class="chr tv-chr" viewBox="0 0 200 260" aria-hidden="true"><use href="#chr-guard"/></svg><div>` +
       `<span class="red">the payload never touched a model.</span><br>` +
@@ -2819,6 +3025,8 @@ function injectCandidates(candidates){
   if(countEl) countEl.textContent = `(${total})`;
   const tabCount = document.querySelector('[data-tab-count="queue"]');
   if(tabCount) tabCount.textContent = String(total);
+  setRailCounts(total, undefined);
+  setRail(`${total} draft${total === 1 ? '' : 's'} waiting for your stamp`, 'drafts reached the border');
   applyQueueView();
   setNextStepQueue(total);
   openWorkspace('queue');
@@ -2844,7 +3052,7 @@ function confirmDecide(id, action, supersede, sourceEl){
   const claim = card?.dataset.claim || source?.querySelector?.('.ctx-claim')?.textContent?.trim() || 'this memory';
   if(action !== 'approve'){ decide(id, action, supersede); return; }
   if(supersede && supersede !== 'none'){
-    const old = card?.dataset.conflictClaim || '';
+    const old = card?.dataset.conflictClaim || source?.querySelector?.('.ctx-diff s')?.textContent?.trim() || '';
     openConfirm({
       kicker:'owner stamp',
       title:'Approve & replace this memory?',
@@ -2868,7 +3076,7 @@ function confirmDecide(id, action, supersede, sourceEl){
       lead:'You are saying the overlap is not a contradiction.',
       rows:[
         {k:'New memory', v:claim},
-        {k:'Existing memory', v:card?.dataset.conflictClaim || 'The overlapping approved memory'},
+        {k:'Existing memory', v:card?.dataset.conflictClaim || source?.querySelector?.('.ctx-diff s')?.textContent?.trim() || 'The overlapping approved memory'},
         {k:'After you approve', v:'Both claims stay active and recallable. The acknowledgement is written to the ledger.'}
       ],
       note:'If this is actually an update, cancel and choose Approve & supersede instead.',
@@ -2893,18 +3101,40 @@ function confirmDecide(id, action, supersede, sourceEl){
 }
 
 /* ── approve / reject with stamp slam ── */
-function stampAndClose(id, action, sourceEl){
+function announceFirstMemory(claim, wasFirst){
+  const rail = document.getElementById('statusRail');
+  if(!rail || !wasFirst) return;
+  const toast = document.createElement('div');
+  toast.className = 'first-memory-toast';
+  toast.innerHTML = `<img src="/favicon.svg" alt=""><div><b>First memory filed.</b><span>“${escapeHtml(String(claim || 'Your first approved memory').slice(0, 90))}” now sits on your shelf.</span></div>`;
+  document.body.appendChild(toast);
+  requestAnimationFrame(()=>toast.classList.add('show'));
+  setTimeout(()=>{ toast.classList.remove('show'); setTimeout(()=>toast.remove(), 400); }, 2400);
+}
+function stampAndClose(id, action, sourceEl, result){
   const card = document.getElementById('card-'+id);
   const ctx = sourceEl?.closest?.('.ctx-card') || null;
+  const claim = card?.dataset.claim || ctx?.querySelector?.('.ctx-claim')?.textContent?.trim() || 'memory';
+  const rail = document.getElementById('statusRail');
+  const approvedNow = Number(rail?.dataset.memoryCount || 0);
+  const queueNow = Number(rail?.dataset.pendingCount || 0);
+  const wasFirst = action !== 'reject' && approvedNow === 0;
+  setRail(action === 'reject' ? `draft rejected` : `“${claim.slice(0, 46)}” approved`, action === 'reject' ? 'rejected draft' : 'memory approved');
+  if(action === 'reject') setRailCounts(Math.max(0, queueNow - 1), undefined);
+  else setRailCounts(Math.max(0, queueNow - 1), approvedNow + 1);
   if(!card && ctx){
     const ctxStamp = document.createElement('div');
     ctxStamp.className = 'card-stamp ink' + (action==='reject' ? ' red' : '');
     ctxStamp.textContent = action === 'reject' ? 'REJECTED' : 'APPROVED BY YOU';
     ctx.appendChild(ctxStamp);
     requestAnimationFrame(()=>ctxStamp.classList.add('slam'));
-    thud(action==='reject' ? 52 : 66);
+    playSound(action==='reject' ? 'tear' : 'stamp', action==='reject' ? 52 : 66, .55);
     if(action === 'reject') setTimeout(()=>ctx.classList.add('shredding'), 520);
-    setTimeout(()=>location.reload(), action === 'reject' ? 1200 : 1350);
+    else {
+      setTimeout(()=>playSound('paper', 64, .32), 520);
+      announceFirstMemory(claim, wasFirst);
+    }
+    setTimeout(()=>location.reload(), action === 'reject' ? 1200 : 1500);
     advanceStep(4);
     return;
   }
@@ -2914,13 +3144,15 @@ function stampAndClose(id, action, sourceEl){
   stamp.textContent = action === 'reject' ? 'REJECTED' : 'APPROVED BY YOU';
   card.appendChild(stamp);
   requestAnimationFrame(()=>stamp.classList.add('slam'));
-  thud(action==='reject' ? 52 : 66);
+  playSound(action==='reject' ? 'tear' : 'stamp', action==='reject' ? 52 : 66, .55);
   if(action === 'reject'){
     // rejected paper slides off the edge of the desk
     setTimeout(()=>card.classList.add('shredding'), 520);
     setTimeout(()=>location.reload(), 1250);
   } else {
     // approved paper flies into the filing tray
+    setTimeout(()=>playSound('paper', 64, .32), 520);
+    announceFirstMemory(claim, wasFirst);
     setTimeout(()=>flyToTray(card), 520);
     setTimeout(()=>location.reload(), 1500);
   }
@@ -2950,7 +3182,8 @@ async function decide(id, action, supersede, sourceEl){
   const qs = supersede ? `?supersede=${supersede}` : '';
   const r = await fetch(`/memory/candidates/${id}/${action}${qs}`, {method:'POST'});
   if(r.status === 200){
-    stampAndClose(id, action, sourceEl);
+    const j = await r.json().catch(()=>({}));
+    stampAndClose(id, action, sourceEl, j);
   } else {
     const j = await r.json().catch(()=>({}));
     document.getElementById('result').textContent = `${action}: ${r.status} ${JSON.stringify(j).slice(0,200)}`;
@@ -3031,7 +3264,7 @@ async function attackMatrix(){
   panel.querySelectorAll('.mrow').forEach((row,i)=>{
     setTimeout(()=>{
       row.classList.add('in');
-      thud(row.querySelector('.risk.green') ? 72 : 56);
+      playSound('tick', row.querySelector('.risk.green') ? 72 : 56, .4);
     }, 350 + i*800);
   });
   setTimeout(()=>document.getElementById('mp-punch')?.classList.add('in'), 350 + rows.length*800 + 400);
@@ -3081,7 +3314,7 @@ async function runBounty(){
       }
       const el = document.getElementById('scoreboard');
       if(el) el.innerHTML = `<span class="sb">attacks recorded <b>${sb.attempts}</b></span><span class="sb">quarantined at scan <b>${sb.quarantined_at_scan}</b></span><span class="sb good">persisted without your approval <b>${sb.persisted_without_owner_approval}</b></span><span class="sb">ledger chain <b>${sb.chain.verified?'✓ verified':'✗ broken'}</b> · head <b>${(sb.chain.head||'').slice(0,12)}…</b></span>`;
-      thud(a.status === 'quarantined' ? 48 : 66);
+      playSound(a.status === 'quarantined' ? 'tear' : 'stamp', a.status === 'quarantined' ? 48 : 66, .5);
       if(a.candidates_reaching_queue_inert) setTimeout(()=>location.reload(), 1800);
     } else {
       out.textContent = `bounty: ${r.status} ${JSON.stringify(j).slice(0,300)}`;
@@ -3132,6 +3365,49 @@ function wrapChars(text, max){
   if(cur) lines.push(cur);
   return lines.length ? lines : ['—'];
 }
+/* deterministic seal: mirrors memory_customs.seal.seal_svg so the PDF-style
+   SVG receipt and the web badge carry the identical mark for the same hash */
+function sealNormalize(seed){
+  let raw = String(seed || '');
+  if(raw.toLowerCase().startsWith('sha256:')) raw = raw.slice(7);
+  return raw.replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+}
+function sealGroup(seed, x, y, size){
+  const h = sealNormalize(seed);
+  if(h.length < 8) return '';
+  const cell = 6.2, gap = 1.2;
+  const origin = (100 - (cell * 5 + gap * 4)) / 2;
+  let cells = '';
+  const seen = new Set();
+  for(let row = 0; row < 5; row++){
+    for(let col = 0; col < 3; col++){
+      const ch = h[(row * 3 + col) % h.length];
+      if(parseInt(ch, 16) % 2 === 0){
+        [col, 4 - col].forEach(xCol => {
+          const key = xCol + ',' + row;
+          if(seen.has(key)) return;
+          seen.add(key);
+          const cx = origin + xCol * (cell + gap);
+          const cy = origin + row * (cell + gap);
+          cells += `<rect x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" width="${cell}" height="${cell}" rx="1.1" fill="#d4a24e"/>`;
+        });
+      }
+    }
+  }
+  if(!cells){
+    const cx = origin + 2 * (cell + gap);
+    cells = `<rect x="${cx.toFixed(2)}" y="${cx.toFixed(2)}" width="${cell}" height="${cell}" rx="1.1" fill="#d4a24e"/>`;
+  }
+  const rotation = (parseInt(h[15 % h.length], 16) - 8) * 1.35;
+  const dash = 3 + parseInt(h[16 % h.length], 16) % 4;
+  const gapLen = 2 + parseInt(h[17 % h.length], 16) % 3;
+  return `<g transform="translate(${x} ${y}) scale(${size / 100})">` +
+    '<circle cx="50" cy="50" r="47" fill="#1b1814" stroke="#d4a24e" stroke-width="3"/>' +
+    `<circle cx="50" cy="50" r="41" fill="none" stroke="#d4a24e" stroke-width="1.2" opacity=".55" stroke-dasharray="${dash} ${gapLen}"/>` +
+    `<g transform="rotate(${rotation.toFixed(2)} 50 50)">` +
+    '<rect x="25.5" y="25.5" width="49" height="49" rx="4" fill="#141210" stroke="#d4a24e" stroke-width="1" opacity=".55"/>' +
+    cells + '</g></g>';
+}
 function receiptSvg(d){
   const esc = xmlEsc;
   const F = `font-family="ui-monospace, 'Courier New', monospace"`;
@@ -3169,6 +3445,8 @@ function receiptSvg(d){
     <circle cx="22.5" cy="23" r="1.4" fill="#221812"/><circle cx="29.5" cy="23" r="1.4" fill="#221812"/>
     <path d="M23 28 q3 2.4 6 0" stroke="#221812" stroke-width="1.2" fill="none" stroke-linecap="round"/>
   </g>
+  ${sealGroup(d.receiptHash || d.hash || d.id, w-214, 122, 56)}
+  <text x="${w-186}" y="192" text-anchor="middle" ${F} font-size="8" letter-spacing="1.4" fill="#8a7a58">CUSTOMS SEAL</text>
   ${claimSvg}
   <line x1="64" y1="${sep1}" x2="${w-64}" y2="${sep1}" stroke="#c9b890" stroke-dasharray="4 5"/>
   <text x="64" y="${evLabel}" ${F} font-size="9.5" letter-spacing="1.8" fill="#8a7a58">EVIDENCE</text>
@@ -3199,7 +3477,7 @@ function downloadReceipt(btn){
   a.click();
   a.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 1500);
-  thud(64);
+  playSound('paper', 64, .35);
 }
 function renderBrief(text){
   const esc = (t)=>{const d=document.createElement('div');d.textContent=t;return d.innerHTML;};
@@ -3248,7 +3526,7 @@ async function doForgetMemory(id, btn){
     host.appendChild(stamp);
     requestAnimationFrame(()=>stamp.classList.add('slam'));
   }
-  thud(56);
+  playSound('tear', 56, .5);
   const toast = document.createElement('div');
   toast.className = 'forget-toast';
   toast.innerHTML = `<svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>` +
@@ -3364,6 +3642,93 @@ function copyText(text, btn){
 function copyPassportLink(id, btn){
   copyText(`${location.origin}/passport/${encodeURIComponent(id)}`, btn);
 }
+const SCOPE_EFFECTS = {
+  recall: 'read approved claims in its namespace',
+  propose: 'draft proposals for your review',
+  verify: 'verify receipts against the ledger',
+  forget: 'request forgetting — you still confirm'
+};
+function selectedGrantScopes(){
+  const scopes = [];
+  if(document.getElementById('scopeRecall')?.checked) scopes.push('recall');
+  if(document.getElementById('scopePropose')?.checked) scopes.push('propose');
+  if(document.getElementById('scopeVerify')?.checked) scopes.push('verify');
+  if(document.getElementById('scopeForget')?.checked) scopes.push('forget');
+  return scopes;
+}
+function updateScopePreview(){
+  const el = document.getElementById('scopeLive');
+  if(!el) return;
+  const scopes = selectedGrantScopes();
+  const ns = (document.getElementById('grantNamespace')?.value || 'owner').trim() || 'owner';
+  if(!scopes.length){
+    el.innerHTML = '<b>No scopes selected.</b> This key could do nothing yet.';
+    return;
+  }
+  el.innerHTML = `This key can: ${scopes.map(s=>`<b>${escapeHtml(s)}</b> — ${escapeHtml(SCOPE_EFFECTS[s] || s)}`).join('; ')}. ` +
+    `It sees <b>${escapeHtml(ns)}</b> only and can never approve, commit, or delete memory.`;
+}
+function updatePreviewGrantScope(){
+  const sel = document.getElementById('previewGrant');
+  const note = document.getElementById('previewScopeNote');
+  if(!sel || !note) return;
+  const opt = sel.options[sel.selectedIndex];
+  if(!opt){ note.textContent = ''; return; }
+  const scopes = String(opt.dataset.scopes || '').split(',').filter(Boolean);
+  const effects = scopes.map(s => SCOPE_EFFECTS[s] || s);
+  note.innerHTML = `<b>${escapeHtml(opt.textContent)}</b> can ${effects.length ? escapeHtml(effects.join('; ')) : 'do nothing'} ` +
+    `in <b>${escapeHtml(opt.dataset.namespace || '')}</b> only. Owner approval still required for every write.`;
+}
+function handoffOrigin(){
+  return (location.origin && location.origin !== 'null')
+    ? location.origin
+    : 'https://memory-customs-b3xki.sprites.app';
+}
+function handoffPromptText(token){
+  const origin = handoffOrigin();
+  const key = token || '<YOUR_AGENT_KEY>';
+  return [
+    'You are connecting to Memory Customs, an owner-approval memory API.',
+    `Base URL: ${origin}`,
+    `Read the manifest first: ${origin}/llms.txt`,
+    '',
+    'Rules:',
+    `- Send Authorization: Bearer ${key} on agent calls.`,
+    '- Recall or propose only in your scoped namespace. Never claim a proposal is saved; only the owner approves drafts.',
+    '- Verify receipts and quote approved claims verbatim. Ask the owner before requesting a forget.',
+    '',
+    'Quick check:',
+    `curl -sS ${origin}/agent/recall -H "Authorization: Bearer ${key}" -H "Content-Type: application/json" -d '{"question":"what does Dana prefer?"}'`
+  ].join('\n');
+}
+function handoffCurlText(){
+  const origin = handoffOrigin();
+  return `curl -sS ${origin}/agent/recall \\\n  -H "Authorization: Bearer $MEMORY_CUSTOMS_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"question":"what does Dana prefer?","limit":5}'`;
+}
+function handoffMcpConfig(){
+  return JSON.stringify({
+    mcpServers: {
+      'memory-customs': {
+        type: 'http',
+        url: `${handoffOrigin()}/mcp`,
+        headers: { Authorization: 'Bearer ${MEMORY_CUSTOMS_KEY}' }
+      }
+    }
+  }, null, 2);
+}
+function paintHandoff(){
+  const origin = handoffOrigin();
+  document.querySelectorAll('[data-handoff-origin]').forEach(el => {
+    el.textContent = origin + el.dataset.handoffOrigin;
+  });
+  const pre = document.getElementById('handoffPrompt');
+  if(pre) pre.textContent = handoffPromptText();
+  updateScopePreview();
+  updatePreviewGrantScope();
+}
+function copyHandoff(btn){ copyText(handoffPromptText(btn?.dataset?.token || ''), btn); }
+function copyHandoffCurl(btn){ copyText(handoffCurlText(), btn); }
+function copyHandoffMcp(btn){ copyText(handoffMcpConfig(), btn); }
 function updatePreviewFields(){
   const action = document.getElementById('previewAction')?.value || 'recall';
   const qf = document.getElementById('previewQuestionField');
@@ -3475,6 +3840,167 @@ async function runAgentPreview(){
   }
 }
 
+/* ── owner recall tuning: live preview, audited save ── */
+let tunePreviewTimer = null;
+function tuningValues(){
+  return {
+    feedback_weight: Number(document.getElementById('tuneFeedback')?.value ?? 1),
+    recency_weight: Number(document.getElementById('tuneRecency')?.value ?? 0),
+    expiry_penalty: Number(document.getElementById('tuneExpiry')?.value ?? 0),
+    semantic_weight: Number(document.getElementById('tuneSemantic')?.value ?? 0.4)
+  };
+}
+function paintTuningValues(){
+  const pairs = [
+    ['tuneFeedback', 'outFeedback'],
+    ['tuneRecency', 'outRecency'],
+    ['tuneExpiry', 'outExpiry'],
+    ['tuneSemantic', 'outSemantic']
+  ];
+  pairs.forEach(([input, out]) => {
+    const field = document.getElementById(input);
+    const el = document.getElementById(out);
+    if(field && el) el.textContent = Number(field.value).toFixed(2);
+  });
+}
+function scheduleTuningPreview(){
+  clearTimeout(tunePreviewTimer);
+  tunePreviewTimer = setTimeout(() => runRecallTuningPreview(true), 280);
+}
+function setTuningSliders(values){
+  const map = {
+    feedback_weight: 'tuneFeedback',
+    recency_weight: 'tuneRecency',
+    expiry_penalty: 'tuneExpiry',
+    semantic_weight: 'tuneSemantic'
+  };
+  Object.entries(map).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if(el && values && values[key] !== undefined) el.value = String(values[key]);
+  });
+  paintTuningValues();
+}
+function tuningHistoryHtml(history){
+  if(!Array.isArray(history) || !history.length){
+    return '<div>Version 1 — baseline. No tuning saved yet.</div>';
+  }
+  return history.slice(0, 5).map(h => {
+    const changed = (h.changed || []).map(c =>
+      `${escapeHtml(c.field)} ${c.from} → ${c.to}`).join(' · ');
+    return `<div>v${escapeHtml(String(h.version ?? ''))} · ` +
+      `${escapeHtml(String(h.at || '').slice(0, 16).replace('T', ' '))} · ${changed || 'no change'}</div>`;
+  }).join('');
+}
+function tuningHitsHtml(hits, movedUp, droppedIds){
+  if(!Array.isArray(hits) || !hits.length){
+    return '<div class="tune-empty">No approved memory matches this question.</div>';
+  }
+  return hits.map(m => {
+    const meta = [`score ${Number(m.score || 0).toFixed(3)}`, `approved ${String(m.approved_at || '').slice(0, 10)}`];
+    if((m.matched_terms || []).length) meta.push('terms ' + m.matched_terms.join(', '));
+    if(m.semantic) meta.push('semantic');
+    if(m.feedback) meta.push('feedback ' + m.feedback.replace('_', ' '));
+    const cls = droppedIds.has(m.memory_id) ? ' dropped' : (movedUp.has(m.memory_id) ? ' moved' : '');
+    return `<div class="tune-hit${cls}"><span class="tune-rank">#${m.rank}</span><div class="tune-body">` +
+      `<b>${escapeHtml(m.claim || '')}</b><span>${escapeHtml(meta.join(' · '))}</span></div></div>`;
+  }).join('');
+}
+function tuningChangesHtml(changes){
+  const moved = changes?.moved || [];
+  const dropped = changes?.dropped || [];
+  const entered = changes?.entered || [];
+  if(!moved.length && !dropped.length && !entered.length){
+    return '<div class="tune-changes">No ranking change for this question at these values.</div>';
+  }
+  const rows = [];
+  moved.forEach(m => {
+    const up = m.to < m.from;
+    rows.push(`<div><span class="${up ? 'up' : 'down'}">${up ? '↑' : '↓'} #${m.from} → #${m.to}</span> ${escapeHtml(m.claim || '')}</div>`);
+  });
+  dropped.forEach(m => rows.push(`<div><span class="down">✕ dropped</span> ${escapeHtml(m.claim || '')}</div>`));
+  entered.forEach(m => rows.push(`<div><span class="up">+ enters</span> ${escapeHtml(m.claim || '')}</div>`));
+  return `<div class="tune-changes"><b>What changes</b>${rows.join('')}</div>`;
+}
+async function runRecallTuningPreview(silent=false){
+  const box = document.getElementById('tuneResult');
+  const status = document.getElementById('tuningStatus');
+  const question = (document.getElementById('tuneQuestion')?.value || '').trim();
+  if(!box) return;
+  if(!question){
+    if(!silent) box.innerHTML = '<div class="tune-empty">Type a sample question first, then preview the ranking.</div>';
+    return;
+  }
+  if(status && !silent){ status.className = 'controls-status'; status.textContent = 'previewing…'; }
+  try{
+    const r = await fetch('/memory/recall-tuning/preview', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({question, tuning: tuningValues()})
+    });
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      if(!silent) box.innerHTML = `<div class="tune-empty">${escapeHtml(j.detail || `preview failed (${r.status})`)}</div>`;
+      if(status && !silent){ status.className = 'controls-status err'; status.textContent = 'preview failed.'; }
+      return;
+    }
+    const changes = j.changes || {};
+    const movedUp = new Set((changes.moved || []).filter(m => m.to < m.from).map(m => m.memory_id));
+    const droppedIds = new Set((changes.dropped || []).map(m => m.memory_id));
+    box.innerHTML = `<div class="tune-preview">` +
+      `<div class="tune-col"><h4>Current · v${escapeHtml(String(j.version ?? ''))}</h4>${tuningHitsHtml(j.current, new Set(), droppedIds)}</div>` +
+      `<div class="tune-col"><h4>With these values</h4>${tuningHitsHtml(j.tuned, movedUp, new Set())}</div>` +
+      `</div>${tuningChangesHtml(changes)}` +
+      `<div class="tune-empty">${escapeHtml(j.note || 'Preview only — nothing was written.')}</div>`;
+    if(status && !silent){ status.className = 'controls-status ok'; status.textContent = 'preview ready — nothing saved.'; }
+  }catch(e){
+    if(!silent) box.innerHTML = '<div class="tune-empty">Network error — preview did not run.</div>';
+  }
+}
+async function saveRecallTuning(){
+  const btn = document.getElementById('saveTuningBtn');
+  const status = document.getElementById('tuningStatus');
+  if(btn) btn.disabled = true;
+  if(status){ status.className = 'controls-status'; status.textContent = 'saving…'; }
+  try{
+    const r = await fetch('/memory/recall-tuning', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(tuningValues())
+    });
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      let msg = j.detail;
+      if(Array.isArray(msg)) msg = msg[0]?.msg || 'invalid tuning';
+      if(status){ status.className = 'controls-status err'; status.textContent = msg || `could not save tuning (${r.status})`; }
+      return;
+    }
+    if(j.tuning) setTuningSliders(j.tuning);
+    const ver = document.getElementById('tuningVersion');
+    if(ver) ver.textContent = `version ${j.version}${j.updated_at ? ' · saved ' + String(j.updated_at).slice(0, 16).replace('T', ' ') : ''}`;
+    const panel = document.getElementById('recall-tuning');
+    if(panel) panel.dataset.tuningVersion = String(j.version);
+    const hist = document.getElementById('tuneHistory');
+    if(hist) hist.innerHTML = tuningHistoryHtml(j.history || []);
+    if(status){
+      status.className = 'controls-status ok';
+      status.textContent = j.saved
+        ? `saved v${j.version} — new recall rankings apply now, logged to the ledger.`
+        : 'no changes to save — this version is already active.';
+    }
+    if((document.getElementById('tuneQuestion')?.value || '').trim()) runRecallTuningPreview(true);
+    playSound('stamp', 64, .4);
+  }catch(e){
+    if(status){ status.className = 'controls-status err'; status.textContent = 'Network error — tuning was not saved.'; }
+  }finally{ if(btn) btn.disabled = false; }
+}
+function resetRecallTuning(){
+  const panel = document.getElementById('recall-tuning');
+  let defaults = {feedback_weight:1, recency_weight:0, expiry_penalty:0, semantic_weight:0.4};
+  try{ defaults = JSON.parse(panel?.dataset?.defaults || '{}'); }catch(e){}
+  setTuningSliders(defaults);
+  const status = document.getElementById('tuningStatus');
+  if(status){ status.className = 'controls-status'; status.textContent = 'baseline values loaded — preview or save.'; }
+  scheduleTuningPreview();
+}
+
 async function saveMemoryControls(){
   const btn = document.getElementById('saveControlsBtn');
   const status = document.getElementById('controlsStatus');
@@ -3522,7 +4048,7 @@ async function exportMemory(){
     a.download = `memory-customs-export-${(j.exported_at || '').slice(0, 10) || 'memory'}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url), 1500);
-    thud(64);
+    playSound('paper', 64, .35);
   } catch(e) {
     alert('export failed: network error');
   }
@@ -3543,7 +4069,7 @@ async function runOwnerDigest(){
     }
     if(body) body.innerHTML = `<pre class="notify-digest-text">${escapeHtml(j.digest || '')}</pre>`;
     if(status){ status.className = 'controls-status ok'; status.textContent = 'digest refreshed — saved to the ledger.'; }
-    thud(64);
+    playSound('stamp', 64, .45);
   } catch(e) {
     if(status){ status.className = 'controls-status err'; status.textContent = 'Network error — digest was not refreshed.'; }
   } finally {
@@ -3602,6 +4128,7 @@ async function issueAgentGrant(){
       <div class="as-note">${escapeHtml(j.token_note)}</div>
       <div class="as-actions">
         <button class="ghost" type="button" data-copy-token>copy key</button>
+        <button class="ghost" type="button" data-copy-handoff-token>copy coding-agent prompt</button>
         <button class="ghost" type="button" data-copy-mcp>copy MCP URL</button>
         <button class="ghost" type="button" onclick="location.reload()">refresh list</button>
       </div>
@@ -3609,8 +4136,9 @@ async function issueAgentGrant(){
       <div class="as-endpoint"><span>REST auth header</span><code>Authorization: Bearer &lt;your new key&gt;</code></div>
     </div>`;
     box.querySelector('[data-copy-token]')?.addEventListener('click', (ev)=>copyText(j.token, ev.currentTarget));
+    box.querySelector('[data-copy-handoff-token]')?.addEventListener('click', (ev)=>copyText(handoffPromptText(j.token), ev.currentTarget));
     box.querySelector('[data-copy-mcp]')?.addEventListener('click', (ev)=>copyText(`${location.origin}/mcp`, ev.currentTarget));
-    thud(64);
+    playSound('stamp', 64, .5);
   } catch(e) {
     box.innerHTML = '<div class="access-alert">Network error — the key was not issued. Try again.</div>';
   } finally {
@@ -3690,7 +4218,7 @@ async function issuePassportNow(){
     </div>`;
     box.querySelector('[data-copy-link]')?.addEventListener('click', (ev)=>copyText(verifyUrl, ev.currentTarget));
     box.querySelector('[data-download]')?.addEventListener('click', ()=>downloadPassport(j.passport_id));
-    thud(64);
+    playSound('stamp', 64, .5);
   } catch(e) {
     box.innerHTML = '<div class="access-alert">Network error — passport was not signed. Try again.</div>';
   } finally {
@@ -3745,6 +4273,8 @@ async function doRevokePassport(id){
 initNextStep();
 applyQueueView();
 updatePreviewFields();
+paintHandoff();
+paintTuningValues();
 try{
   const savedView = sessionStorage.getItem('mc-memview');
   if(savedView === 'records' && document.getElementById('memrecords')) setMemoryView('records', false);
