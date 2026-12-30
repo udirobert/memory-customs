@@ -90,19 +90,28 @@ def test_owner_home_is_a_compact_workspace_with_review_and_lab_disclosed(client)
 def test_public_home_is_a_landing_page_before_the_demo_workspace(client):
     home = client.get("/").text
     assert "Approval-first memory for AI agents" in home
-    assert "Memory your AI agent keeps" in home
-    assert "only with your approval." in home
+    assert "Agent memory" in home
+    assert "that asks first." in home
+    assert "bricolage" in home
     assert (
         "For developers and teams building assistants that remember users "
         "across chats and sessions."
     ) in home
+    assert 'class="lp-manifest"' in home
+    assert "Memory manifest" in home
+    assert "Scan cleared" in home
+    assert "The user prefers aisle seats on flights." in home
     assert 'class="hero-btn primary" href="#try-it"' in home
     assert 'class="nav-cta" href="#try-it"' in home
     assert "What happens to a note" in home
-    assert "Who it's for" in home
+    assert 'class="journey"' in home
     assert "Built for agents that remember people" in home
-    assert 'class="compare-table"' in home
-    assert "Live evidence" in home
+    assert 'class="who-list"' in home
+    assert "A memory layer with a gate in front of it" in home
+    assert 'class="why-board"' in home
+    assert 'class="compare-table"' not in home
+    assert "Attacks are welcome. Silent writes are not." in home
+    assert 'class="proof-zero"' in home
     assert "Your demo agent's desk" in home
     assert 'class="public-nav"' in home
     assert '<details class="lab-fold" id="lab-fold">' in home

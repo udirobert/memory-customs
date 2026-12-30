@@ -1717,6 +1717,19 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 h.memory["memory_id"]: h.feedback for h in hits if h.feedback
             }
 
+        def short_answer_for(hits: list) -> str:
+            if not hits:
+                return "I don't have an approved memory for that yet."
+            if len(hits) == 1:
+                return hits[0].memory["claim"]
+            parts = [
+                claim
+                if claim.endswith((".", "!", "?"))
+                else f"{claim}."
+                for claim in (h.memory["claim"].strip() for h in hits)
+            ]
+            return "From your approved memories: " + " ".join(parts)
+
         authorized = owner_authorized(request, x_owner_token)
         namespace = public_namespace(request, authorized)
         kind = agent_chat.classify(body.message)
@@ -1728,6 +1741,31 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 "meta": f"classified as a {kind}",
             }
         )
+        if kind == "question" and agent_chat.is_site_question(body.message):
+            emit(
+                {
+                    "id": "about",
+                    "state": "done",
+                    "label": "Explained Memory Customs",
+                    "meta": "approval-first memory for AI agents",
+                }
+            )
+            if body.no_save:
+                emit(
+                    {
+                        "id": "ask_only",
+                        "state": "done",
+                        "label": "Ask-only mode",
+                        "meta": "answered without logging or saving this message",
+                    }
+                )
+            return ChatResponse(
+                reply=agent_chat.SITE_HELP_REPLY,
+                short_answer=agent_chat.SITE_HELP_REPLY,
+                kind=kind,
+                no_save=body.no_save,
+                site_help=True,
+            )
         if body.no_save:
             # Ask-only mode leaves no trace: no message event, raw input, scan,
             # draft, or candidate. Questions can still read approved memory.
@@ -1751,13 +1789,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 )
                 return ChatResponse(
                     reply=memory_query.format_chat_answer(hits),
-                    short_answer=(
-                        hits[0].memory["claim"]
-                        if len(hits) == 1
-                        else f"You approved {len(hits)} memories that match:"
-                        if hits
-                        else "I don't have an approved memory for that yet."
-                    ),
+                    short_answer=short_answer_for(hits),
                     kind=kind,
                     memories=[MemoryOut(**h.memory) for h in hits],
                     no_save=True,
@@ -1818,13 +1850,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             reply = memory_query.format_chat_answer(hits)
             return ChatResponse(
                 reply=reply,
-                short_answer=(
-                    hits[0].memory["claim"]
-                    if len(hits) == 1
-                    else f"You approved {len(hits)} memories that match:"
-                    if hits
-                    else "I don't have an approved memory for that yet."
-                ),
+                short_answer=short_answer_for(hits),
                 kind=kind,
                 memories=[MemoryOut(**h.memory) for h in hits],
                 feedback=feedback_for(hits),

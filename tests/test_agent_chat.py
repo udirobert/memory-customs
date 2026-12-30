@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from conftest import OWNER
-from memory_customs.agent_chat import classify
+from memory_customs.agent_chat import classify, is_site_question
 
 NOTE = "Remember that Dana prefers concise Friday updates."
 QUESTION = "when does Dana want updates?"
@@ -19,6 +19,15 @@ def test_classify():
     assert classify("tell me about the renewal") == "question"
     assert classify(NOTE) == "note"
     assert classify("Dana prefers concise updates") == "note"
+
+
+def test_is_site_question_distinguishes_product_orientation_from_memory():
+    assert is_site_question("what is this?")
+    assert is_site_question("What does this site do?")
+    assert is_site_question("how does this work")
+    assert is_site_question("who are you?")
+    assert not is_site_question("what does Dana prefer?")
+    assert not is_site_question("what is this project's deadline?")
 
 
 def test_chat_note_goes_through_intake(client):
@@ -60,6 +69,29 @@ def test_chat_question_empty_memory_is_honest(client):
     r = client.post("/agent/chat", json={"message": "what do I owe Tom?"})
     j = r.json()
     assert "don't have an approved memory" in j["reply"]
+
+
+def test_site_question_explains_product_without_recalling_unrelated_memory(client):
+    _seed_owner_memory(client, "The user takes tea with one sugar.")
+    r = client.post(
+        "/agent/chat", json={"message": "what is this?"}, headers=OWNER
+    )
+    assert r.status_code == 200
+    j = r.json()
+    assert j["kind"] == "question"
+    assert j["site_help"] is True
+    assert j["memories"] == []
+    assert "approval-first memory layer for AI agents" in j["short_answer"]
+    assert "tea" not in j["reply"].lower()
+
+    ask_only = client.post(
+        "/agent/chat",
+        json={"message": "what is this?", "no_save": True},
+        headers=OWNER,
+    ).json()
+    assert ask_only["site_help"] is True
+    assert ask_only["no_save"] is True
+    assert ask_only["memories"] == []
 
 
 def test_chat_logs_event(client, store):

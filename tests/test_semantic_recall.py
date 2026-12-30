@@ -77,6 +77,28 @@ def test_semantic_boost_merges_with_lexical(client, monkeypatch, store):
     assert "semantic match" not in memory_query.format_answer(hits)
 
 
+def test_generic_question_never_semantic_matches(client, monkeypatch, store):
+    mem_id = _approve_first(client)
+    monkeypatch.setattr(
+        pinecone_index,
+        "query",
+        lambda *a, **k: [
+            {
+                "id": "x",
+                "score": 0.99,
+                "metadata": {"memory_id": mem_id, "claim": "", "kind": "", "namespace": "owner"},
+            }
+        ],
+    )
+    assert memory_query.recall(store, "what is this?", namespace="owner") == []
+    q = client.post(
+        "/memory/query",
+        json={"question": "what is this?"},
+        headers=OWNER,
+    ).json()
+    assert q["memories"] == []
+
+
 def test_pinecone_down_degrades_to_lexical(client, monkeypatch):
     mem_id = _approve_first(client)
     monkeypatch.setattr(pinecone_index, "query", lambda *a, **k: [])

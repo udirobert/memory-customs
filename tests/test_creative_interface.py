@@ -108,6 +108,9 @@ def test_agent_chat_returns_short_answer_and_inline_conflict_actions(client):
     home = client.get("/", headers=OWNER).text
     assert "Short answer" in home
     assert "function buildShortAnswer" in home
+    assert "actx-fold" in home
+    assert "j.site_help" in home
+    assert "const hasContext = j.kind === 'question'" in home
     assert "Agent context · evidence" in home
     assert "actions</span>" in home
     assert "ctx-diff" in home

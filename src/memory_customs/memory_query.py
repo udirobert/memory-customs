@@ -22,6 +22,8 @@ _STOPWORDS = {
     "when", "where", "how", "do", "does", "did", "i", "me", "my", "we", "our",
     "you", "your", "it", "its", "to", "of", "in", "on", "for", "and", "or",
     "before", "talking", "talk", "about", "with", "should", "would", "could",
+    "this", "that", "these", "those", "here", "there", "please", "explain",
+    "site", "app", "page", "website", "service", "product", "work", "works",
 }
 
 _SEMANTIC_WEIGHT = 0.4
@@ -143,6 +145,10 @@ def recall(
     mems = store.active_memories(namespace=namespace)
     by_id = {m["memory_id"]: m for m in mems}
     q_terms = _terms(question)
+    # Generic questions like "what is this?" carry no query terms. Do not let
+    # the semantic pass turn them into arbitrary matches from approved memory.
+    if not q_terms:
+        return []
     feedback_adjust, feedback_verdicts = _feedback_context(
         store, question, namespace, cfg["feedback_weight"]
     )

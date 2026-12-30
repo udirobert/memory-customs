@@ -32,22 +32,28 @@ normal memory work comes first.
 
 Public visitors get a cold-visitor landing page before the workspace:
 
-1. **Hero** — "Memory your AI agent keeps only with your approval." with the
-   audience line "For developers and teams building assistants that remember
-   users across chats and sessions," one primary **Try the live demo** CTA, and
-   a secondary **See how it works** link.
-2. **Live demo** — one guided input with two example chips (Remember a
-   preference / Try to trick it), the three-step guide, and the plain-language
-   pipeline theater.
-3. **What happens to a note**, **Who it's for**, **Why not ordinary memory?**,
-   and **Live evidence** sections, in that order.
+1. **Hero** — "Agent memory that asks first." with the audience line "For
+   developers and teams building assistants that remember users across chats
+   and sessions," one primary **Try the live demo** CTA, and a secondary **See
+   how it works** link. The right side shows a paper **Memory manifest** with a
+   declared note, scan result, draft claim, evidence, approval stamp, and
+   receipt hash.
+2. **Live demo** — directly under the hero copy: one guided input with two
+   example chips (Remember a preference / Try to trick it), the three-step
+   guide, and the plain-language pipeline theater.
+3. **One note, inspected** ("What happens to a note"), **Who it's for**,
+   **Why not ordinary memory?**, and **Live evidence** sections, in that order.
+   These use a continuous journey strip, audience rows, a two-column contrast,
+   and a live proof band with the `0 persisted without approval` count as the
+   focal number.
 4. **The working demo** control room, with the security lab folded and live
    status, ledger, and direct tools under **For evaluators**.
 
 The homepage leads with the category (memory for AI agents), audience, and
-outcome. Border and customs language stays as brand flavor and in the security
-lab, never as the first explanation. Keep one primary CTA above the fold and
-leave the full control room intact for owners and judges.
+outcome, and uses Bricolage Grotesque for landing display type while Satoshi
+stays the body/UI face. Border and customs language stays as brand flavor and
+in the security lab, never as the first explanation. Keep one primary CTA above
+the fold and leave the full control room intact for owners and judges.
 
 Within **Agent access**, tasks are grouped in this order:
 

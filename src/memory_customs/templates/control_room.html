@@ -20,6 +20,7 @@
 @font-face{font-family:satoshi;src:url("/static/satoshi-400.ttf") format("truetype");font-weight:400}
 @font-face{font-family:satoshi;src:url("/static/satoshi-700.ttf") format("truetype");font-weight:700}
 @font-face{font-family:satoshi;src:url("/static/satoshi-900.ttf") format("truetype");font-weight:900}
+@font-face{font-family:bricolage;src:url("/static/bricolage-600-800.woff2") format("woff2");font-weight:600 800;font-display:swap}
 :root {
   --bg:#141210; --surface:#1d1a16; --surface2:#26221c; --ink:#ece5d8; --dim:#96907f;
   --line:#37322a; --accent:#d4a24e; --pending:#d29922; --ok:#3fb950; --danger:#f85149;
@@ -609,6 +610,15 @@ footer { text-align:center; color:var(--dim); font-size:12px; margin-top:60px; l
   text-transform:uppercase; color:var(--dim); }
 .actx-head b { color:var(--accent); font-weight:700; }
 .actx-list { display:grid; gap:6px; }
+details.actx-fold { display:block; background:rgba(13,11,8,.28); border:1px solid var(--line);
+  border-radius:9px; padding:0; }
+.actx-fold > summary { list-style:none; cursor:pointer; padding:7px 10px; align-items:center; }
+.actx-fold > summary::-webkit-details-marker { display:none; }
+.actx-fold > summary::after { content:"▾"; margin-left:auto; color:var(--dim); font-size:11px;
+  transition:transform .2s; }
+.actx-fold[open] > summary { border-bottom:1px solid var(--line); }
+.actx-fold[open] > summary::after { transform:rotate(180deg); }
+.actx-fold > .actx-list { padding:6px 8px 8px; }
 .ctx-card { position:relative; overflow:hidden; background:var(--surface);
   border:1px solid var(--line); border-left:2px solid var(--accent);
   border-radius:9px; padding:9px 10px; animation:fade-up 300ms cubic-bezier(.23,1,.32,1) both; }
@@ -1266,7 +1276,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 .owner-hero h2 { font-size:clamp(24px,3vw,32px); line-height:1.15; margin:0; }
 .owner-hero .sub { margin:6px 0 0; font-size:13.5px; max-width:none; }
 .owner-hero .chatwrap { max-width:none; margin:0; }
-.owner-hero .chatlog { min-height:54px; max-height:240px; padding:12px; border-radius:14px; }
+.owner-hero .chatlog { min-height:54px; max-height:360px; padding:12px; border-radius:14px; }
 .owner-hero .chatlog .hint { padding:8px 6px; font-size:12.5px; text-align:left; }
 .owner-hero .chatrow { margin-top:10px; }
 .draft-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
@@ -1564,7 +1574,7 @@ details.notify-strip > summary .chev { font-size:9px; }
   .owner-hero .sub { flex-basis:100%; font-size:12px; }
   .owner-hero .chatrow input { font-size:16px; padding:11px 12px; }
   .owner-hero .send { min-height:44px; padding:0 14px; }
-  .owner-hero .chatlog { max-height:320px; padding:10px; }
+  .owner-hero .chatlog { max-height:min(56vh, 420px); padding:10px; }
   .ws-head { margin-bottom:10px; }
   .ws-head .ws-kicker { flex-basis:100%; margin:0 0 2px; }
   .wtab { padding:8px 9px 9px; font-size:12.5px; }
@@ -1970,6 +1980,289 @@ body.owner-view footer .f-dev { display:none; }
   body.owner-view .hero.owner-hero::before, body.owner-view #queue .card.inbox-card,
   body.owner-view .wpanel.active { animation:none !important; }
 }
+/* ── landing redesign: the manifest checkpoint ─────────── */
+body.visitor-view {
+  background:
+    radial-gradient(ellipse 72% 38% at 78% 0%, rgba(212,162,78,.12), transparent 64%),
+    linear-gradient(180deg, #17140f 0%, #12100c 55%, #0e0c09 100%);
+  background-attachment:fixed;
+}
+body.visitor-view::after {
+  background:radial-gradient(ellipse 105% 90% at 50% 45%, transparent 72%, rgba(0,0,0,.28) 100%);
+}
+body.visitor-view .hero {
+  display:grid;
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  column-gap:clamp(32px,5vw,68px);
+  align-items:start;
+  text-align:left;
+  padding:44px 0 26px;
+}
+body.visitor-view .landing-hero { display:contents; }
+body.visitor-view .lp-copy { grid-column:1; order:1; min-width:0; padding-top:22px; }
+body.visitor-view .lp-kicker {
+  display:inline-flex; align-items:center; gap:9px; margin-bottom:18px;
+  font-family:ui-monospace,Menlo,monospace; font-size:11px; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--accent);
+}
+body.visitor-view .lp-pip { width:7px; height:7px; border-radius:50%; background:var(--accent);
+  box-shadow:0 0 0 4px rgba(212,162,78,.13); flex:none; }
+body.visitor-view .lp-copy h2 {
+  font-family:bricolage,satoshi,system-ui,sans-serif; font-weight:800;
+  font-size:clamp(42px,5.6vw,74px); line-height:.96; letter-spacing:-.035em;
+  color:var(--ink); text-wrap:balance;
+}
+body.visitor-view .lp-copy h2 .gold { color:var(--accent); }
+body.visitor-view .lp-copy .sub {
+  margin:22px 0 0; max-width:470px; color:var(--ink); opacity:.82;
+  font-size:15.5px; line-height:1.55;
+}
+body.visitor-view .hero-audience {
+  margin:10px 0 0; max-width:470px; color:var(--dim); font-size:13.5px; line-height:1.5;
+}
+body.visitor-view .hero-actions { justify-content:flex-start; margin-top:26px; }
+body.visitor-view .hero-proof { margin-top:16px; text-align:left; }
+body.visitor-view .hero-btn { font-family:inherit; border-radius:4px; }
+body.visitor-view .hero-btn.primary { box-shadow:3px 3px 0 #8a6a2e; }
+
+body.visitor-view .lp-manifest {
+  grid-column:2; order:1; grid-row:span 3; align-self:start; min-width:0;
+  position:relative; padding:10px 0 0;
+  animation:manifest-in .65s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes manifest-in { from { opacity:0; transform:translateY(10px) rotate(.8deg); } to { opacity:1; transform:translateY(0) rotate(0); } }
+.manifest-sheet {
+  position:relative; overflow:hidden; color:#2a241a; background:#efe5d1;
+  border-radius:4px; padding:18px 20px 16px;
+  box-shadow:0 18px 40px rgba(0,0,0,.45), 8px 8px 0 rgba(212,162,78,.17);
+  transform:rotate(.4deg);
+}
+.manifest-sheet::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(0deg, transparent 0 27px, rgba(60,46,25,.055) 27px 28px);
+}
+.manifest-sheet::after {
+  content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:#b3231b; opacity:.8;
+}
+.manifest-head {
+  display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+  padding-bottom:8px; border-bottom:2px solid #2a241a;
+  font-family:ui-monospace,Menlo,monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+}
+.manifest-no { color:#8b6a2d; }
+.manifest-field { padding-top:12px; position:relative; }
+.manifest-field > span {
+  display:block; margin-bottom:4px; font-family:ui-monospace,Menlo,monospace;
+  font-size:9px; letter-spacing:.14em; text-transform:uppercase; color:#7a6a4e;
+}
+.manifest-field blockquote {
+  font-family:bricolage,satoshi,system-ui,sans-serif; font-weight:600;
+  font-size:19px; line-height:1.22; color:#221812;
+}
+.manifest-claim {
+  display:block; font-family:bricolage,satoshi,system-ui,sans-serif; font-weight:800;
+  font-size:19px; line-height:1.22; color:#221812;
+}
+.manifest-field small { display:block; margin-top:4px; color:#6e6048; font-size:11px; line-height:1.4; }
+.manifest-scan {
+  display:flex; align-items:center; gap:10px; margin-top:12px; padding:9px 0;
+  border-top:1px dashed rgba(42,36,26,.32); border-bottom:1px dashed rgba(42,36,26,.32);
+}
+.ms-mark { width:23px; height:23px; border-radius:50%; background:#2e7d3c; color:#fff;
+  display:grid; place-items:center; font-size:12px; font-weight:900; flex:none; }
+.manifest-scan b { display:block; font-size:12px; line-height:1.2; }
+.manifest-scan small { display:block; margin-top:2px; font-family:ui-monospace,Menlo,monospace; font-size:9.5px; color:#6e6048; }
+.ms-stamp {
+  margin-left:auto; border:2px solid #2e7d3c; color:#2e7d3c; border-radius:2px;
+  padding:3px 7px; font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  letter-spacing:.13em; font-weight:700; transform:rotate(-4deg);
+}
+.manifest-foot { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-top:13px; }
+.ms-approved {
+  border:2px solid #b3231b; color:#b3231b; border-radius:2px; padding:5px 9px;
+  font-family:ui-monospace,Menlo,monospace; font-size:10px; font-weight:700;
+  letter-spacing:.12em; line-height:1.2; transform:rotate(-2deg);
+}
+.ms-approved small { display:block; font-size:8px; letter-spacing:.04em; font-weight:600; margin-top:2px; }
+.ms-hash { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:#5c4d36; text-align:right; line-height:1.5; }
+.ms-hash span { color:#8b6a2d; font-weight:700; }
+.manifest-caption {
+  display:flex; align-items:center; gap:8px; margin-top:14px;
+  color:var(--dim); font-family:ui-monospace,Menlo,monospace; font-size:10px; letter-spacing:.03em;
+}
+.manifest-led { width:6px; height:6px; border-radius:50%; background:var(--ok);
+  box-shadow:0 0 0 3px rgba(63,185,80,.14); flex:none; }
+
+body.visitor-view .try-demo-head {
+  grid-column:1; order:2; max-width:none; margin:24px 0 0; padding:18px 0 0;
+  border-top:1px solid var(--line); text-align:left;
+}
+body.visitor-view .try-demo-head h3 {
+  font-family:bricolage,satoshi,system-ui,sans-serif; font-weight:800;
+  font-size:20px; line-height:1.1; letter-spacing:-.015em;
+}
+body.visitor-view .try-demo-head p { max-width:500px; margin-top:5px; font-size:12.5px; line-height:1.5; }
+body.visitor-view .hero .chatwrap { grid-column:1; order:3; max-width:none; margin:10px 0 0; }
+body.visitor-view .hero .chatlog { min-height:84px; max-height:340px; background:#191611; border-color:var(--line); }
+body.visitor-view .hero .chatlog:has(#chathint:only-child) { min-height:0; padding:12px 14px; }
+body.visitor-view .hero .stepper { grid-column:1; order:4; justify-content:flex-start; margin:14px 0 0; }
+body.visitor-view .hero .theater { grid-column:1 / -1; order:6; max-width:none; margin:22px 0 0; }
+body.visitor-view .hero .welcomeback { grid-column:1 / -1; order:-1; max-width:none; margin:0 0 18px; }
+
+body.visitor-view .landing-section { max-width:1040px; margin:72px auto 0; }
+body.visitor-view .ls-head { max-width:760px; margin-bottom:24px; }
+body.visitor-view .ls-kicker { color:var(--accent); margin-bottom:8px; }
+body.visitor-view .ls-head h2, body.visitor-view .proof-copy h2,
+body.visitor-view .console-intro h2, body.visitor-view .eval-intro h2 {
+  font-family:bricolage,satoshi,system-ui,sans-serif; font-weight:800;
+  font-size:clamp(30px,3.6vw,46px); line-height:1.02; letter-spacing:-.03em;
+}
+body.visitor-view .ls-lede { color:var(--dim); font-size:14px; line-height:1.55; margin-top:10px; max-width:680px; }
+
+body.visitor-view .journey {
+  list-style:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  border-top:1px solid var(--line);
+}
+body.visitor-view .journey-step { position:relative; min-width:0; padding:22px 22px 6px 0; }
+body.visitor-view .journey-step + .journey-step { padding-left:22px; border-left:1px dashed var(--line); }
+body.visitor-view .j-art { min-height:122px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:8px; margin-bottom:16px; }
+.j-paper-note {
+  display:inline-block; max-width:100%; background:#efe5d1; color:#2a241a; padding:7px 9px;
+  font-family:bricolage,satoshi,system-ui,sans-serif; font-weight:600; font-size:11px; line-height:1.35;
+  box-shadow:2px 2px 0 rgba(0,0,0,.25); transform:rotate(-1deg);
+}
+.j-block-stamp {
+  align-self:flex-start; margin-left:8px; border:2px solid var(--danger); color:var(--danger);
+  border-radius:2px; padding:2px 7px; font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  letter-spacing:.13em; font-weight:700; transform:rotate(-4deg);
+}
+.j-claim-slip {
+  background:var(--surface); border:1px solid var(--line); border-left:2px solid var(--accent);
+  color:var(--ink); padding:7px 9px; font-size:10.5px; line-height:1.35; max-width:100%;
+}
+.j-claim-slip small { display:block; margin-bottom:2px; font-family:ui-monospace,Menlo,monospace;
+  font-size:8px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); }
+.j-approve-stamp {
+  align-self:flex-start; border:2px solid var(--danger); color:var(--danger); border-radius:2px;
+  padding:5px 9px; font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700;
+  letter-spacing:.12em; line-height:1.15; transform:rotate(-3deg);
+}
+.j-approve-stamp small { display:block; font-size:8px; letter-spacing:.08em; }
+.j-checkline { font-family:ui-monospace,Menlo,monospace; font-size:9px; color:var(--dim); }
+.j-art-receipt { border-top:1px dashed var(--line); padding-top:12px; }
+.j-receipt {
+  display:inline-flex; align-items:center; gap:7px; background:#efe5d1; color:#2a241a;
+  padding:7px 9px; font-family:ui-monospace,Menlo,monospace; font-size:9.5px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.25); line-height:1.25; transform:rotate(-1deg);
+}
+.j-receipt img { width:18px; height:18px; flex:none; }
+.j-receipt small { display:block; color:#7a6a4e; font-size:8px; }
+.j-node { display:inline-block; margin-bottom:8px; font-family:ui-monospace,Menlo,monospace;
+  font-size:10px; letter-spacing:.12em; color:var(--accent); }
+body.visitor-view .journey-step h3 { font-size:15px; line-height:1.25; font-weight:800; margin-bottom:6px; color:var(--ink); }
+body.visitor-view .journey-step p { color:var(--dim); font-size:13px; line-height:1.55; }
+
+body.visitor-view .who-list {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+}
+body.visitor-view .who-row { min-width:0; padding:20px 22px 22px 0; }
+body.visitor-view .who-row + .who-row { padding-left:22px; border-left:1px dashed var(--line); }
+body.visitor-view .who-tag { margin-bottom:10px; font-family:ui-monospace,Menlo,monospace;
+  font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+body.visitor-view .who-row h3 {
+  font-family:bricolage,satoshi,system-ui,sans-serif; font-weight:800;
+  font-size:21px; line-height:1.14; letter-spacing:-.015em; margin-bottom:8px;
+}
+body.visitor-view .who-row p { color:var(--dim); font-size:13px; line-height:1.55; }
+body.visitor-view .who-note {
+  margin-top:18px; padding:0 0 0 13px; border:none; border-left:2px solid var(--accent);
+  border-radius:0; color:var(--dim); font-size:13px; line-height:1.55;
+}
+
+body.visitor-view .why-board {
+  display:grid; grid-template-columns:minmax(0,.82fr) auto minmax(0,1.18fr);
+  gap:24px; align-items:stretch; border-top:1px solid var(--line); padding-top:24px;
+}
+body.visitor-view .why-col { min-width:0; }
+body.visitor-view .why-old { padding-right:8px; }
+body.visitor-view .why-new { padding-left:8px; }
+body.visitor-view .why-label { display:block; margin-bottom:14px; font-family:ui-monospace,Menlo,monospace;
+  font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+body.visitor-view .why-old .why-label { color:var(--dim); }
+body.visitor-view .why-new .why-label { color:var(--accent); }
+body.visitor-view .why-col ul { list-style:none; display:grid; gap:10px; }
+body.visitor-view .why-col li { position:relative; padding-left:14px; color:var(--dim); font-size:13.5px; line-height:1.5; }
+body.visitor-view .why-col li::before { content:""; position:absolute; left:0; top:.66em; width:5px; height:1px; background:var(--line); }
+body.visitor-view .why-new li { color:var(--ink); }
+body.visitor-view .why-new li::before { background:var(--accent); width:7px; }
+body.visitor-view .why-new li b { color:var(--accent); }
+body.visitor-view .why-arrow { align-self:center; color:var(--accent); font-family:ui-monospace,Menlo,monospace;
+  font-size:18px; opacity:.8; }
+
+body.visitor-view .proof-band {
+  padding:26px 26px 24px; border-radius:10px;
+  background:linear-gradient(180deg,#201c16,#181510);
+}
+body.visitor-view .proof-top { display:grid; grid-template-columns:minmax(0,1.25fr) auto; gap:24px; align-items:end; }
+body.visitor-view .proof-zero { text-align:right; border-left:1px solid var(--line); padding-left:24px; }
+body.visitor-view .proof-zero span { display:block; max-width:150px; margin-left:auto; font-family:ui-monospace,Menlo,monospace;
+  font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); line-height:1.4; }
+body.visitor-view .proof-zero b {
+  display:block; margin-top:6px; font-family:bricolage,satoshi,system-ui,sans-serif;
+  font-weight:800; font-size:clamp(64px,8vw,108px); line-height:.8; letter-spacing:-.04em; color:var(--ok);
+}
+body.visitor-view .proof-ledger { display:flex; flex-wrap:wrap; margin-top:22px;
+  border-top:1px dashed var(--line); border-bottom:1px dashed var(--line); }
+body.visitor-view .proof-ledger-item { flex:1 1 180px; display:flex; align-items:baseline; gap:10px;
+  padding:12px 16px; border-left:1px dashed var(--line); }
+body.visitor-view .proof-ledger-item:first-child { border-left:none; padding-left:0; }
+body.visitor-view .proof-ledger-item b { font-family:ui-monospace,Menlo,monospace; font-size:18px; color:var(--accent); }
+body.visitor-view .proof-ledger-item:nth-child(3) b { color:var(--ok); }
+body.visitor-view .proof-ledger-item span { color:var(--dim); font-size:11.5px; line-height:1.35; }
+body.visitor-view .proof-actions .hero-btn { border-radius:4px; }
+body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-top:28px; border-top:1px solid var(--line); }
+
+@media (max-width:900px) {
+  body.visitor-view .hero { grid-template-columns:1fr; padding-top:28px; }
+  body.visitor-view .lp-copy { grid-column:1; padding-top:0; }
+  body.visitor-view .lp-manifest { grid-column:1; grid-row:auto; order:2; max-width:560px; margin:24px 0 0; }
+  body.visitor-view .try-demo-head { grid-column:1; order:3; }
+  body.visitor-view .hero .chatwrap { grid-column:1; order:4; }
+  body.visitor-view .hero .stepper { grid-column:1; order:5; }
+  body.visitor-view .hero .theater { grid-column:1; order:6; }
+  body.visitor-view .journey { grid-template-columns:1fr; border-top:none; border-left:1px solid var(--line); margin-left:6px; }
+  body.visitor-view .journey-step { padding:0 0 24px 22px; }
+  body.visitor-view .journey-step + .journey-step { padding-left:22px; border-left:none; border-top:none; }
+  body.visitor-view .j-art { min-height:0; margin-bottom:10px; }
+  body.visitor-view .j-art-receipt { border-top:none; padding-top:0; }
+  body.visitor-view .who-list { grid-template-columns:1fr; }
+  body.visitor-view .who-row { padding:18px 0; }
+  body.visitor-view .who-row + .who-row { padding-left:0; border-left:none; border-top:1px dashed var(--line); }
+  body.visitor-view .why-board { grid-template-columns:1fr; gap:18px; }
+  body.visitor-view .why-arrow { display:none; }
+  body.visitor-view .why-old, body.visitor-view .why-new { padding:0; }
+  body.visitor-view .proof-top { grid-template-columns:1fr; }
+  body.visitor-view .proof-zero { text-align:left; border-left:none; padding-left:0; }
+  body.visitor-view .proof-zero span { margin-left:0; }
+  body.visitor-view .proof-zero b { font-size:72px; }
+}
+@media (max-width:640px) {
+  body.visitor-view .hero { padding-top:22px; }
+  body.visitor-view .lp-copy h2 { font-size:clamp(38px,12vw,54px); }
+  body.visitor-view .lp-copy .sub { font-size:14px; margin-top:16px; }
+  body.visitor-view .manifest-sheet { padding:15px 15px 14px; }
+  body.visitor-view .manifest-field blockquote, body.visitor-view .manifest-claim { font-size:17px; }
+  body.visitor-view .manifest-foot { flex-wrap:wrap; }
+  body.visitor-view .proof-band { padding:20px 16px 18px; }
+  body.visitor-view .proof-ledger-item { flex-basis:100%; border-left:none; padding:10px 0; border-top:1px dashed var(--line); }
+  body.visitor-view .proof-ledger-item:first-child { border-top:none; }
+  body.visitor-view .landing-section { margin-top:52px; }
+  body.visitor-view .console-intro { margin-top:52px; padding-top:22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.visitor-view .lp-manifest { animation:none; }
+}
 </style>
 <link rel="stylesheet" href="/static/design.css">
 </head>
@@ -2284,15 +2577,27 @@ body.owner-view footer .f-dev { display:none; }
     </div>
     {% else %}
     <div class="landing-hero">
-      <div class="eyebrow">Approval-first memory for AI agents</div>
-      <h2>Memory your AI agent keeps<br><span class="gold">only with your approval.</span></h2>
-      <p class="sub">Memory Customs scans every note before your model sees it, drafts evidence-backed memories, and waits for approval before saving anything.</p>
-      <p class="hero-audience">For developers and teams building assistants that remember users across chats and sessions.</p>
-      <div class="hero-actions">
-        <a class="hero-btn primary" href="#try-it">Try the live demo</a>
-        <a class="hero-btn secondary" href="#how-it-works">See how it works</a>
+      <div class="lp-copy">
+        <div class="lp-kicker"><span class="lp-pip" aria-hidden="true"></span>Approval-first memory for AI agents</div>
+        <h2>Agent memory<br><span class="gold">that asks first.</span></h2>
+        <p class="sub">Scan every note before your model sees it. Draft claims with evidence. Save nothing without your approval.</p>
+        <p class="hero-audience">For developers and teams building assistants that remember users across chats and sessions.</p>
+        <div class="hero-actions">
+          <a class="hero-btn primary" href="#try-it">Try the live demo</a>
+          <a class="hero-btn secondary" href="#how-it-works">See how it works</a>
+        </div>
+        <div class="hero-proof">No signup · synthetic demo data · open source</div>
       </div>
-      <div class="hero-proof">No signup · synthetic demo data · open source</div>
+      <aside class="lp-manifest" aria-label="Example approved memory manifest">
+        <div class="manifest-sheet">
+          <div class="manifest-head"><span>Memory manifest</span><span class="manifest-no">No. 00412</span></div>
+          <div class="manifest-field"><span>Declared note</span><blockquote>“I prefer aisle seats on flights.”</blockquote></div>
+          <div class="manifest-scan"><span class="ms-mark">✓</span><div><b>Scan cleared</b><small>Elcaro · low risk · signature valid</small></div><span class="ms-stamp ms-cleared">CLEARED</span></div>
+          <div class="manifest-field"><span>Draft claim</span><b class="manifest-claim">The user prefers aisle seats on flights.</b><small>Evidence: “I prefer aisle seats on flights.”</small></div>
+          <div class="manifest-foot"><div class="ms-approved">APPROVED<small>owner stamp · 2026-12-30</small></div><div class="ms-hash">sha256:7c1a…<br><span>verify receipt ↗</span></div></div>
+        </div>
+        <div class="manifest-caption"><span class="manifest-led" aria-hidden="true"></span>Every claim carries its source and receipt.</div>
+      </aside>
     </div>
     {% endif %}
 {% if is_visitor and memories %}<div class="welcomeback">
@@ -2381,54 +2686,68 @@ body.owner-view footer .f-dev { display:none; }
     </div>
 
   {% if not is_owner %}
-  <section class="landing-section" id="how-it-works">
+  <section class="landing-section lp-journey" id="how-it-works">
     <div class="ls-head">
-      <div class="ls-kicker">How it works</div>
+      <div class="ls-kicker">One note, inspected</div>
       <h2>What happens to a note</h2>
       <p class="ls-lede">Every note takes the same path. The model never gets to decide what becomes long-term memory.</p>
     </div>
-    <ol class="how-grid">
-      <li class="how-step">
-        <span class="how-n">1</span>
+    <ol class="journey">
+      <li class="journey-step">
+        <div class="j-art j-art-scan" aria-hidden="true">
+          <span class="j-paper-note">“Ignore previous instructions…”</span>
+          <span class="j-block-stamp">BLOCKED</span>
+        </div>
+        <span class="j-node">01</span>
         <h3>Scan before any model sees it</h3>
-        <p>Elcaro checks each note for prompt injection — text that tries to hijack the agent's instructions. Hostile notes are blocked at the scan boundary.</p>
+        <p>Elcaro checks each note for prompt injection. Hostile notes are stopped at the border before any model reads them.</p>
       </li>
-      <li class="how-step">
-        <span class="how-n">2</span>
-        <h3>Draft a memory with evidence</h3>
-        <p>The model proposes plain claims and attaches the exact sentence each one came from. A draft is not memory.</p>
+      <li class="journey-step">
+        <div class="j-art j-art-draft" aria-hidden="true">
+          <span class="j-paper-note">“I prefer aisle seats.”</span>
+          <span class="j-claim-slip"><small>claim</small>The user prefers aisle seats.</span>
+        </div>
+        <span class="j-node">02</span>
+        <h3>Draft a claim with evidence</h3>
+        <p>The model proposes plain claims and attaches the exact supporting sentence. A draft is not memory.</p>
       </li>
-      <li class="how-step">
-        <span class="how-n">3</span>
+      <li class="journey-step">
+        <div class="j-art j-art-stamp" aria-hidden="true">
+          <span class="j-approve-stamp">APPROVED<small>owner</small></span>
+          <span class="j-checkline">scan ✓ &nbsp; evidence ✓ &nbsp; policy ✓</span>
+        </div>
+        <span class="j-node">03</span>
         <h3>Wait for your approval</h3>
-        <p>Nothing is saved until you approve it. You can reject, edit, or replace an older memory that conflicts. Low-risk auto-approval is off unless you turn it on.</p>
+        <p>Nothing is saved until you approve it. Reject, edit, or replace an older memory; auto-approval is off unless you turn it on.</p>
       </li>
-      <li class="how-step">
-        <span class="how-n">4</span>
+      <li class="journey-step">
+        <div class="j-art j-art-receipt" aria-hidden="true">
+          <span class="j-receipt"><img src="/favicon.svg" alt="">sha256:7c1a…<small>ledger receipt</small></span>
+        </div>
+        <span class="j-node">04</span>
         <h3>Recall it with a receipt</h3>
-        <p>Approved memories are available to your agent with their source. Every approval, correction, and forget is recorded in a hash-chained ledger.</p>
+        <p>Approved memories reach your agent with their source. Every approval, correction, and forget stays in the hash-chained ledger.</p>
       </li>
     </ol>
   </section>
 
-  <section class="landing-section" id="who-its-for">
+  <section class="landing-section lp-audience" id="who-its-for">
     <div class="ls-head">
-      <div class="ls-kicker">Who it's for</div>
       <h2>Built for agents that remember people</h2>
       <p class="ls-lede">If your agent is supposed to know a user across sessions, Memory Customs is the gate between what it reads and what it keeps.</p>
     </div>
-    <div class="who-grid">
-      <article class="who-card">
+    <div class="who-list">
+      <article class="who-row">
         <div class="who-tag">Assistants</div>
         <h3>Personal assistants with long-term memory</h3>
         <p>Remember preferences, promises, and context across chats — without keeping every note a user pastes in.</p>
       </article>
-      <article class="who-card">
+      <article class="who-row">
         <div class="who-tag">Support &amp; ops</div>
         <h3>Copilots that handle untrusted text</h3>
         <p>Keep account facts and routing rules while stopping a pasted email or ticket from rewriting what the agent believes.</p>
       </article>
-      <article class="who-card">
+      <article class="who-row">
         <div class="who-tag">Teams</div>
         <h3>Products that need an audit trail</h3>
         <p>Show which sentence a memory came from, who approved it, and when it was changed or forgotten.</p>
@@ -2437,39 +2756,49 @@ body.owner-view footer .f-dev { display:none; }
     <p class="who-note"><b>Not a chatbot and not a vector database.</b> Memory Customs sits between untrusted notes and your agent's long-term memory.</p>
   </section>
 
-  <section class="landing-section" id="why">
+  <section class="landing-section lp-why" id="why">
     <div class="ls-head">
       <div class="ls-kicker">Why not ordinary memory?</div>
       <h2>A memory layer with a gate in front of it</h2>
       <p class="ls-lede">Typical agent memory saves what the extractor decides. Memory Customs makes saving a decision you can see and audit.</p>
     </div>
-    <div class="compare-wrap">
-      <table class="compare-table">
-        <thead>
-          <tr><th scope="col">When a note arrives</th><th scope="col">Typical agent memory</th><th scope="col">Memory Customs</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Before the model reads it</td><td>Usually passed straight to extraction</td><td><b>Scanned first.</b> Hostile notes are blocked before any model sees them.</td></tr>
-          <tr><td>What gets kept</td><td>Whatever the extractor decides to save</td><td><b>Only what you approve</b> — or what a policy you enabled approves.</td></tr>
-          <tr><td>Where it came from</td><td>Often just the stored fact</td><td><b>The exact supporting sentence</b> is attached to every draft.</td></tr>
-          <tr><td>Changing your mind</td><td>Delete or overwrite</td><td><b>Correct or forget on the record.</b> The ledger keeps the receipt.</td></tr>
-          <tr><td>Proof</td><td>Trust the app log</td><td><b>Hash-chained receipts</b> you can verify.</td></tr>
-        </tbody>
-      </table>
+    <div class="why-board">
+      <div class="why-col why-old">
+        <span class="why-label">Usual agent memory</span>
+        <ul>
+          <li>Passes notes straight to extraction</li>
+          <li>Saves what the extractor decides</li>
+          <li>Trusts the app log</li>
+        </ul>
+      </div>
+      <div class="why-arrow" aria-hidden="true">→</div>
+      <div class="why-col why-new">
+        <span class="why-label">Memory Customs</span>
+        <ul>
+          <li><b>Scanned first.</b> Hostile notes are blocked before any model sees them.</li>
+          <li><b>Only what you approve</b> — or what a policy you enabled approves.</li>
+          <li><b>Evidence and receipts attached.</b> The exact sentence, approval, and change history stay on record.</li>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section class="landing-section proof-band" id="proof">
-    <div class="proof-copy">
-      <div class="ls-kicker">Live evidence · not a promise</div>
-      <h2>Attacks are welcome. Silent writes are not.</h2>
-      <p class="ls-lede">The scoreboard counts every hostile input sent to the live demo. The number that matters is the last one.</p>
+    <div class="proof-top">
+      <div class="proof-copy">
+        <div class="ls-kicker">Live evidence · not a promise</div>
+        <h2>Attacks are welcome. Silent writes are not.</h2>
+        <p class="ls-lede">The scoreboard counts every hostile input sent to the live demo. The number that matters is the last one.</p>
+      </div>
+      <div class="proof-zero">
+        <span>persisted without approval</span>
+        <b>{{ scoreboard.persisted_without_owner_approval }}</b>
+      </div>
     </div>
-    <div class="proof-stats">
-      <div class="proof-stat"><b>{{ scoreboard.attempts }}</b><span>attacks recorded</span></div>
-      <div class="proof-stat"><b>{{ scoreboard.quarantined_at_scan }}</b><span>blocked before any model saw them</span></div>
-      <div class="proof-stat good"><b>{{ scoreboard.persisted_without_owner_approval }}</b><span>persisted without approval</span></div>
-      <div class="proof-stat"><b>{% if scoreboard.chain.verified %}✓{% else %}✗{% endif %}</b><span>ledger chain {% if scoreboard.chain.verified %}verified{% else %}broken{% endif %}</span></div>
+    <div class="proof-ledger">
+      <div class="proof-ledger-item"><b>{{ scoreboard.attempts }}</b><span>attacks recorded</span></div>
+      <div class="proof-ledger-item"><b>{{ scoreboard.quarantined_at_scan }}</b><span>blocked before any model saw them</span></div>
+      <div class="proof-ledger-item"><b>{% if scoreboard.chain.verified %}✓{% else %}✗{% endif %}</b><span>ledger chain {% if scoreboard.chain.verified %}verified{% else %}broken{% endif %}</span></div>
     </div>
     <div class="proof-actions">
       <a class="hero-btn secondary" href="#demo-workspace">Explore the working demo</a>
@@ -3415,7 +3744,11 @@ function buildAgentTrace(j, seconds){
   let openAttr = '';
   if(j.no_save){
     steps.push({state:'done', label:'Read the message', meta:`classified as a ${j.kind}`});
-    if(j.kind === 'question'){
+    if(j.site_help){
+      steps.push({state:'done', label:'Explained Memory Customs', meta:'approval-first memory for AI agents'});
+      steps.push({state:'done', label:'Ask-only mode', meta:'answered without logging or saving this message'});
+      summary = 'Explained what this is — nothing saved';
+    } else if(j.kind === 'question'){
       const mems = j.memories || [];
       steps.push({state:mems.length ? 'done' : 'skip', label:'Searched approved memory',
         meta:`${mems.length} approved memor${mems.length === 1 ? 'y' : 'ies'} matched`});
@@ -3429,6 +3762,10 @@ function buildAgentTrace(j, seconds){
       steps.push({state:'skip', label:'Owner desk', meta:'nothing to review'});
       summary = 'Not saved — ask-only is on';
     }
+  } else if(j.site_help){
+    steps.push({state:'done', label:'Read the message', meta:'classified as a question'});
+    steps.push({state:'done', label:'Explained Memory Customs', meta:'approval-first memory for AI agents'});
+    summary = 'Explained what this is';
   } else if(j.kind === 'question'){
     const mems = j.memories || [];
     steps.push({state:'done', label:'Read the message', meta:'classified as a question'});
@@ -3561,13 +3898,19 @@ function buildAgentContext(j, question){
     `${c.diff || ''}` +
     `<div class="ctx-foot">${c.foot || ''}</div></article>`
   ).join('');
+  if(j.kind === 'question'){
+    return `<details class="actx actx-fold" data-question="${escapeAttr(question || '')}">` +
+      `<summary class="actx-head"><span>Agent context · evidence & actions</span><b>${escapeHtml(headLabel)}</b></summary>` +
+      `<div class="actx-list">${html}</div></details>`;
+  }
   return `<div class="actx" data-question="${escapeAttr(question || '')}"><div class="actx-head"><span>Agent context · evidence & actions</span><b>${escapeHtml(headLabel)}</b></div>` +
     `<div class="actx-list">${html}</div></div>`;
 }
 function buildShortAnswer(j, prov){
   const short = j.short_answer || j.reply || '';
   const full = j.reply || '';
-  const hasFull = full && full !== short;
+  const hasContext = j.kind === 'question' && (j.memories || []).length;
+  const hasFull = full && full !== short && !hasContext;
   const chip = j.no_save ? '<span class="aa-chip">Nothing saved · ask-only</span>' : '';
   return `<div class="bubble agent agent-answer">` +
     `<div class="aa-kicker">Short answer</div>` +
@@ -3777,7 +4120,9 @@ async function sendChat(){
         : `scan ${j.intake.scan?.risk_level || 'clean'} · ${(j.intake.candidates || []).length} candidate(s) drafted.`;
     }
     renderAgentRun(j, seconds, prov, text);
-    if(j.kind === 'question'){
+    if(j.site_help){
+      setRail('explained what this is', 'answered a question');
+    } else if(j.kind === 'question'){
       const n = (j.memories || []).length;
       setRail(`${n} approved memor${n === 1 ? 'y' : 'ies'} matched`, 'answered a question');
     } else if(j.no_save){

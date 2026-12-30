@@ -161,6 +161,13 @@ class ChatResponse(BaseModel):
     intake: IntakeResponse | None = None
     memories: list[MemoryOut] = Field(default_factory=list)
     no_save: bool = False
+    site_help: bool = Field(
+        default=False,
+        description=(
+            "True when the reply explains Memory Customs itself rather than "
+            "recalling memory."
+        ),
+    )
     feedback: dict[str, str] = Field(
         default_factory=dict,
         description=(
