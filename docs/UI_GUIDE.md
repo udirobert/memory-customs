@@ -132,12 +132,20 @@ The control room presents agent work as observable runs, not hidden magic:
   **Replace**, **Keep both**, and **Reject** inline (and remain in **Review**);
   auto-rejected drafts show their reason without an action.
 - **Review queue scope and provenance:** the owner **Review** tab defaults to
-  the `owner` namespace only. An explicit **Test queues** view shows demo and
-  visitor drafts separately so attack-drill residue never masquerades as owner
-  work. Every draft card shows its namespace, source/provenance label, and a
-  danger **ATTACK FIXTURE** badge when it came from a lab drill. Approving an
-  attack fixture uses an explicit warning label and modal, not the normal
-  stamp copy.
+  the `owner` namespace only. An explicit **Test queues** view shows demo,
+  visitor, and lab drafts separately so attack-drill residue never
+  masquerades as owner work; new attack drills are auto-rejected in `lab`
+  before they can reach any queue. Every draft card shows its namespace,
+  source/provenance label, and a danger **ATTACK FIXTURE** badge for any
+  legacy fixture draft. Approving a legacy attack fixture still uses an
+  explicit warning label and modal, not the normal stamp copy.
+- **Review assistant:** every draft card carries a deterministic assistant
+  block with the suggested recommendation (**Approve suggested** / **Needs
+  your call** / **Reject suggested**), the reason, provenance risk and its
+  reasons, a **was / now** conflict diff when applicable, and whether the
+  delegated policy would cover it. It is code/ledger-derived annotation, not a
+  model call and not a decision; the owner still stamps unless the narrow
+  opt-in policy applies.
 - **Grouped review and batch reject:** duplicate claims and repeated
   attack-fixture sources are grouped above the cards with counts and
   one-click **Reject duplicates** / **Reject fixture** / **Reject attack
@@ -182,6 +190,15 @@ The control room presents agent work as observable runs, not hidden magic:
   plus what moved, dropped, or entered. **Save tuning** writes a new version
   and one ledger event. Ranking only — scan, policy, and the owner approval
   lock are not tunable.
+- **Delegated low-risk preference policy (owner, Guardrails tab):** opt-in
+  checkbox **Auto-approve low-risk owner preferences**, off by default. It
+  covers only owner-authored, low-sensitivity preference drafts from chat or
+  voice with no conflict, duplicate, or sensitive/standing wording. Eligible
+  notes are committed immediately as `policy-engine:owner-low-risk-preference@v1`;
+  the receipt and memory seal say **approved by owner policy**, never
+  **approved by you**. The owner can disable the policy or forget any of these
+  memories. Everything else — third-party claims, conflicts, sensitive items,
+  commitments, duplicates — still waits for the owner.
 
 Keep these components in the existing dark customs visual language; do not
 introduce fabricated tool calls, fake search sources, or AI columns that imply

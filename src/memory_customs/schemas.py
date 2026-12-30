@@ -82,6 +82,10 @@ class CandidateOut(BaseModel):
     author_type: str = ""
     attack_fixture: bool = False
     provenance: str = ""
+    duplicate_count: int = 1
+    source_count: int = 1
+    review: dict[str, Any] = Field(default_factory=dict)
+    auto_approved: bool = False
 
 
 class ScanVerdictOut(BaseModel):
@@ -107,6 +111,7 @@ class MemoryOut(BaseModel):
     expires_at: str | None = None
     superseded_by: str | None = None
     namespace: str = "owner"
+    approved_by: str = "owner"
     receipt_hash: str | None = None
 
 
@@ -222,6 +227,7 @@ class AgentPreviewRequest(BaseModel):
 
 class MemoryControlsRequest(BaseModel):
     pause_agent_proposals: bool = False
+    auto_approve_owner_low_risk: bool = False
     default_retention_days: int = Field(default=0, ge=0, le=3650)
     default_agent_namespace: str = Field(
         default="owner", min_length=1, max_length=40, pattern=r"^[a-z0-9][a-z0-9_-]*$"

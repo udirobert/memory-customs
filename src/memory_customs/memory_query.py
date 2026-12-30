@@ -230,6 +230,7 @@ def profile_groups(store: Store, namespace: str | None = None) -> list[dict]:
                 "kind": m["kind"],
                 "evidence_span": m["evidence_span"],
                 "approved_at": m["approved_at"],
+                "approved_by": m.get("approved_by") or "owner",
                 "memory_id": m["memory_id"],
                 "source_hash": m["source_hash"],
                 "receipt_hash": receipts.proof_for_memory(store, m)["receipt_hash"],

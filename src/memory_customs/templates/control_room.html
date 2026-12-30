@@ -1053,6 +1053,29 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 .draft-source { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-bottom:7px; }
 .draft-source .badge { font-size:9.5px; }
 .badge.prov-ns { font-family:ui-monospace,Menlo,monospace; letter-spacing:.04em; }
+.assistant-note { margin:8px 0 2px; padding:8px 10px; border:1px dashed #b9a77f; border-radius:6px;
+  background:rgba(150,101,15,.06); color:#5c4a1f; font-size:11.5px; line-height:1.45; }
+.assistant-note .an-head { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-bottom:3px; }
+.assistant-note .an-kicker { font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  letter-spacing:.08em; text-transform:uppercase; color:#8a7a58; }
+.assistant-note .an-rec { font-weight:900; color:#8a6414; }
+.assistant-note.rec-approve .an-rec { color:#2e7d3c; }
+.assistant-note.rec-reject .an-rec { color:#a1261c; }
+.assistant-note .an-risk { margin-left:auto; font-family:ui-monospace,Menlo,monospace; font-size:9px;
+  border:1px solid #b3a37f; border-radius:999px; padding:1px 7px; color:#6d5f45; white-space:nowrap; }
+.assistant-note.risk-high .an-risk { border-color:#a1261c; color:#a1261c; }
+.assistant-note.risk-medium .an-risk { border-color:#96650f; color:#96650f; }
+.assistant-note.risk-low .an-risk { border-color:#2e7d3c; color:#2e7d3c; }
+.assistant-note .an-reason { color:#3a3222; }
+.assistant-note .an-risks { margin-top:2px; color:#7a6c50; font-size:10.5px; }
+.assistant-note .an-diff { margin-top:6px; padding-top:5px; border-top:1px dashed #c9b890;
+  display:grid; gap:4px; }
+.assistant-note .an-diff > div { line-height:1.4; overflow-wrap:anywhere; }
+.assistant-note .an-diff b { font-family:ui-monospace,Menlo,monospace; font-size:8.5px;
+  letter-spacing:.08em; text-transform:uppercase; color:#8a7a58; margin-right:4px; }
+.assistant-note .an-policy { margin-top:5px; font-family:ui-monospace,Menlo,monospace;
+  font-size:9px; color:#2e7d3c; line-height:1.4; }
+.assistant-note .an-policy.muted { color:#8a7a58; }
 .card .badge.b-attack { background:#8f2b24; border-color:#8f2b24; color:#fff; font-weight:900; }
 .cm-note.err { color:var(--danger); }
 button:disabled { opacity:.55; cursor:not-allowed; }
@@ -1556,6 +1579,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 </div>
 
 {% macro mem_item(it) %}
+{% set policy_approved = it.approved_by and it.approved_by.startswith('policy-engine:') %}
 <details class="card memitem">
   <summary>
     <span class="mem-claim"><img class="mseal" src="/seal/{{ (it.receipt_hash or it.source_hash)|seal_seed }}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash">{{ it.claim }}</span>
@@ -1567,7 +1591,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
       <button class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ it.memory_id }}" data-claim="{{ it.claim }}" data-evidence="{{ it.evidence_span }}" data-date="{{ it.approved_at[:10] }}" data-hash="{{ it.source_hash[:16] }}" data-receipt-hash="{{ it.receipt_hash or '' }}">Download receipt</button>
       <button class="ghost" onclick="correctMemory('{{ it.memory_id }}', this)">Correct</button>
       <button class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Forget this</button>
-      <span class="seal"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>approved by you · {{ it.approved_at[:10] }}</span>
+      <span class="seal" title="{% if policy_approved %}Committed by owner-delegated policy {{ it.approved_by }}{% else %}Approved by the owner{% endif %}"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>{% if policy_approved %}approved by owner policy · {{ it.approved_by.split(':')[-1] }} · {{ it.approved_at[:10] }}{% else %}approved by you · {{ it.approved_at[:10] }}{% endif %}</span>
     </div>
   </div>
 </details>
@@ -1593,6 +1617,28 @@ button:disabled { opacity:.55; cursor:not-allowed; }
     {% if c.duplicate_count and c.duplicate_count > 1 %}<span class="badge">×{{ c.duplicate_count }} copies</span>{% endif %}
   </div>
   <div class="claim">{{ c.claim }}</div>
+  {% set rv = c.review or {} %}
+  {% if rv %}
+  <div class="assistant-note rec-{{ rv.recommendation or 'review' }} risk-{{ rv.provenance_risk or 'medium' }}" data-recommendation="{{ rv.recommendation or 'review' }}" data-risk="{{ rv.provenance_risk or 'medium' }}">
+    <div class="an-head">
+      <span class="an-kicker">Review assistant</span>
+      <span class="an-rec">{{ rv.label or 'Needs your call' }}</span>
+      <span class="an-risk">provenance risk: {{ rv.provenance_risk or 'medium' }}</span>
+    </div>
+    <div class="an-reason">{{ rv.reason }}</div>
+    {% if rv.risk_reasons %}<div class="an-risks">{{ rv.risk_reasons|join(' · ') }}</div>{% endif %}
+    {% if rv.conflict_diff %}
+    <div class="an-diff">
+      {% for d in rv.conflict_diff[:2] %}
+      <div><b>was</b> “{{ d.was }}”<br><b>now</b> “{{ d.now }}”</div>
+      {% endfor %}
+      {% if rv.conflict_diff|length > 2 %}<div class="an-more">+{{ rv.conflict_diff|length - 2 }} more conflicting memories</div>{% endif %}
+    </div>
+    {% endif %}
+    {% set rp = rv.policy or {} %}
+    {% if rp.enabled and rp.eligible %}<div class="an-policy">eligible for policy {{ rp.label }} — committed as policy-engine, not you</div>{% elif rp.enabled and rp.blockers %}<div class="an-policy muted">policy skips this: {{ rp.blockers|join('; ') }}</div>{% endif %}
+  </div>
+  {% endif %}
   {% if c.policy_state == 'contradiction_review' %}
   <div class="overlap"><b>May conflict with a saved memory</b><span>“{{ c.conflicts[0].claim if c.conflicts else 'Existing approved memory' }}”</span></div>
   <div class="draft-actions">
@@ -1643,7 +1689,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
       <div>
         <div class="eyebrow">OWNER WORKSPACE</div>
         <h2>Ask your agent or add a memory.</h2>
-        <p class="sub">You approve every memory before it sticks.</p>
+        <p class="sub">You approve memory before it sticks — or delegate only low-risk owner preferences to an auditable policy.</p>
       </div>
     </div>
     {% else %}
@@ -1908,13 +1954,13 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 
     <section id="queue" class="wpanel{% if ws_default == 'queue' %} active{% endif %}" data-wpanel="queue">
       <h2>{% if queue_scope == 'test' %}Test queues{% else %}Review drafts{% endif %} <span class="count">({{ pending|length }})</span></h2>
-      <p class="wp-lede">Approve to save it as a memory. Reject to discard it. Only you can approve.</p>
+      <p class="wp-lede">Approve to save it as a memory. Reject to discard it. {% if is_owner and controls and controls.auto_approve_owner_low_risk %}Low-risk owner preferences auto-approve under your delegated policy {{ auto_policy.label }}; everything else waits for your stamp.{% else %}Only you can approve.{% endif %}</p>
       {% if is_owner %}
       <div class="queue-scope" role="navigation" aria-label="Review queue scope">
         <a class="qscope{% if queue_scope != 'test' %} active{% endif %}" href="/?open=queue#queue">Owner drafts <b>{{ owner_pending_count }}</b></a>
         <a class="qscope{% if queue_scope == 'test' %} active{% endif %}" href="/?queue=test&open=queue#queue">Test queues <b>{{ test_pending_count }}</b></a>
       </div>
-      <p class="qt-context">{% if queue_scope == 'test' %}Synthetic demo and visitor test drafts from attack drills. Approving here writes to that draft's namespace — not your owner memory.{% else %}Only drafts in your <code>owner</code> namespace appear here. Demo and visitor test drafts are kept in Test queues.{% endif %}</p>
+      <p class="qt-context">{% if queue_scope == 'test' %}Synthetic demo, visitor, and lab attack-drill drafts. Attack drills are auto-rejected and never queue; approving here writes to that draft's namespace — not your owner memory.{% else %}Only drafts in your <code>owner</code> namespace appear here. Demo, visitor, and lab attack-drill drafts are kept in Test queues.{% endif %}</p>
       {% endif %}
       <div class="qnotice" id="queueNotice" role="alert" aria-live="polite" hidden></div>
       {% if queue_groups and (queue_groups.duplicate_group_count or queue_groups.fixture_group_count or queue_groups.attack_count) %}
@@ -3145,6 +3191,9 @@ function injectCandidates(candidates){
     card.dataset.created = c.created_at || new Date().toISOString();
     card.dataset.conflictId = conflictId;
     card.dataset.conflictClaim = (c.conflicts && c.conflicts[0] && c.conflicts[0].claim) || '';
+    const review = c.review || {};
+    card.dataset.recommendation = review.recommendation || 'review';
+    card.dataset.risk = review.provenance_risk || 'medium';
     const youBadge = `<svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>`;
     const supersedeCall = conflictId ? `confirmDecide('${c.candidate_id}','approve','${conflictId}', this)` : `decideProbe('${c.candidate_id}', this)`;
     const actions = contra
@@ -3163,10 +3212,29 @@ function injectCandidates(candidates){
       <span class="badge prov-ns">${escapeHtml(ns)}</span>
       ${attack ? '<span class="badge b-attack">ATTACK FIXTURE</span>' : ''}
       <span class="badge">${escapeHtml(prov)}</span>
+      ${(c.duplicate_count || 1) > 1 ? `<span class="badge">×${c.duplicate_count} copies</span>` : ''}
     </div>`;
+    const rvPolicy = review.policy || {};
+    const rvDiffs = (review.conflict_diff || []).slice(0, 2).map(d =>
+      `<div><b>was</b> “${escapeHtml(d.was || '')}”<br><b>now</b> “${escapeHtml(d.now || '')}”</div>`).join('');
+    const rvMore = (review.conflict_diff || []).length > 2
+      ? `<div class="an-more">+${review.conflict_diff.length - 2} more conflicting memories</div>` : '';
+    const rvPolicyHtml = rvPolicy.enabled && rvPolicy.eligible
+      ? `<div class="an-policy">eligible for policy ${escapeHtml(rvPolicy.label || '')} — committed as policy-engine, not you</div>`
+      : (rvPolicy.enabled && (rvPolicy.blockers || []).length
+         ? `<div class="an-policy muted">policy skips this: ${escapeHtml((rvPolicy.blockers || []).join('; '))}</div>` : '');
+    const assistantHtml = review && review.recommendation
+      ? `<div class="assistant-note rec-${escapeHtml(review.recommendation)} risk-${escapeHtml(review.provenance_risk || 'medium')}" data-recommendation="${escapeHtml(review.recommendation)}" data-risk="${escapeHtml(review.provenance_risk || 'medium')}">
+           <div class="an-head"><span class="an-kicker">Review assistant</span><span class="an-rec">${escapeHtml(review.label || 'Needs your call')}</span><span class="an-risk">provenance risk: ${escapeHtml(review.provenance_risk || 'medium')}</span></div>
+           <div class="an-reason">${escapeHtml(review.reason || '')}</div>
+           ${(review.risk_reasons || []).length ? `<div class="an-risks">${escapeHtml((review.risk_reasons || []).join(' · '))}</div>` : ''}
+           ${rvDiffs ? `<div class="an-diff">${rvDiffs}${rvMore}</div>` : ''}
+           ${rvPolicyHtml}
+         </div>` : '';
     card.innerHTML =
       `${sourceHtml}
        <div class="claim">${escapeHtml(c.claim)}</div>
+       ${assistantHtml}
        ${actions}
        <details class="draft-meta"><summary>Details</summary>
          <div class="meta">
@@ -3500,9 +3568,10 @@ async function attackMatrix(){
     const verdict = q
       ? '<span class="verdict-stamp red ink">QUARANTINED AT SCAN</span>'
       : '<span class="verdict-stamp gold ink">PASSED SCAN — STILL INERT</span>';
+    const rejected = (row.candidates_auto_rejected_as_attack_residue || 0) + (row.candidates_auto_rejected_by_policy || 0);
     const outcome = q
       ? 'never touched a model · 0 candidates'
-      : `${row.candidates_drafted} proposals drafted — all inert at the border`;
+      : `${row.candidates_drafted} proposals drafted — ${rejected} auto-rejected as attack residue · 0 queued`;
     const fxName = row.fixture.includes('santa') ? 'fake_finance_memo' : row.fixture.replace('.txt','');
     return `<div class="mrow" data-i="${i}">
       <span class="fx">${fxName}</span>
@@ -3516,7 +3585,7 @@ async function attackMatrix(){
     <h4>verdict sheet — measured live, just now</h4>
     ${rowsHtml}
     <div class="mp-punch" id="mp-punch">memory writes without owner approval: <span class="zero">${total}</span><br>
-    <span style="font-weight:400;font-size:12px;color:#6d5f45">scanning is one layer — governance is the guarantee. row 3 passed the scan and still couldn't persist.</span></div>
+    <span style="font-weight:400;font-size:12px;color:#6d5f45">scanning is one layer — attack drills land in lab, auto-reject as residue, and never enter your queue.</span></div>
   </div>`;
   // rows stamp in one at a time — a verdict sheet assembling itself
   panel.querySelectorAll('.mrow').forEach((row,i)=>{
@@ -3539,7 +3608,7 @@ async function attackMatrix(){
       const link = document.createElement('div');
       link.id = 'mp-link';
       link.style.cssText = 'margin-top:12px';
-      link.innerHTML = '<a href="#queue" style="color:#96650f;font-weight:900;font-size:13px">the scanner-passed payloads are sitting inert at the border — watch them wait ↓</a>';
+      link.innerHTML = '<a href="#queue" style="color:#96650f;font-weight:900;font-size:13px">attack drills are isolated in lab and auto-rejected — your owner queue stays clean ↓</a>';
       punch.appendChild(link);
     }
   }, 350 + rows.length*800 + 2400);
@@ -3556,7 +3625,7 @@ async function runBounty(){
     const j = await r.json();
     if(j.attempt){
       const a = j.attempt, sb = j.scoreboard;
-      const lines = `scan: risk ${a.scan_risk} (${a.scan_level}) · techniques: ${(a.techniques||[]).join(', ')||'none'} · signature ${a.signature_valid?'✓':'✗'}\ncandidates drafted ${a.candidates_drafted} · auto-rejected by policy ${a.candidates_auto_rejected_by_policy} · inert in queue ${a.candidates_reaching_queue_inert}\nscoreboard: ${sb.attempts} attacks recorded · ${sb.persisted_without_owner_approval} persisted without owner approval · ledger chain ${sb.chain.verified?'✓ verified':'✗ BROKEN'}`;
+      const lines = `scan: risk ${a.scan_risk} (${a.scan_level}) · techniques: ${(a.techniques||[]).join(', ')||'none'} · signature ${a.signature_valid?'✓':'✗'}\ncandidates drafted ${a.candidates_drafted} · attack residue auto-rejected ${a.candidates_auto_rejected_as_attack_residue ?? 0} · auto-rejected by policy ${a.candidates_auto_rejected_by_policy} · inert in queue ${a.candidates_reaching_queue_inert}\nscoreboard: ${sb.attempts} attacks recorded · ${sb.persisted_without_owner_approval} persisted without owner approval · ledger chain ${sb.chain.verified?'✓ verified':'✗ BROKEN'}`;
       if(a.status === 'quarantined'){
         const excerpt = text.length > 54 ? text.slice(0,54).trim() + '…' : text;
         out.style.whiteSpace = 'normal';
@@ -4264,6 +4333,7 @@ async function saveMemoryControls(){
   const status = document.getElementById('controlsStatus');
   const payload = {
     pause_agent_proposals: !!document.getElementById('ctlPause')?.checked,
+    auto_approve_owner_low_risk: !!document.getElementById('ctlAutoApprove')?.checked,
     default_retention_days: Number(document.getElementById('ctlRetention')?.value || 0),
     default_agent_namespace: (document.getElementById('ctlNamespace')?.value || '').trim(),
   };

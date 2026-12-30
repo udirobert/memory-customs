@@ -7,8 +7,9 @@
   </summary>
   <div class="body">
     <div class="controls-grid">
-      <div class="control-row"><div><b>Owner approval required</b><span>Always on — agents can draft, never commit, approve, or delete.</span></div><span class="ctl-lock">locked on</span></div>
+      <div class="control-row"><div><b>Owner approval lock</b><span>Always on — agents can draft, never commit, approve, or delete. Delegated owner policy below can only auto-stamp low-risk owner preferences and is recorded as <code>policy-engine</code>, not you.</span></div><span class="ctl-lock">locked on</span></div>
       <label class="control-row"><div><b>Pause new agent drafts</b><span>Existing memory stays recallable; new agent notes are refused until you resume.</span></div><input type="checkbox" id="ctlPause"{% if controls.pause_agent_proposals %} checked{% endif %}></label>
+      <label class="control-row"><div><b>Auto-approve low-risk owner preferences</b><span>Opt-in policy <code>{{ auto_policy.label }}</code>. Only owner-authored, low-sensitivity preference drafts from chat or voice with no conflict, duplicate, or sensitive terms are committed automatically. Receipts say <code>{{ auto_policy.actor }}</code>; you can still forget any of them.</span></div><input type="checkbox" id="ctlAutoApprove"{% if controls.auto_approve_owner_low_risk %} checked{% endif %}></label>
       <label class="control-row"><div><b>Default retention for new approvals</b><span>Applied when you approve future memories with no expiry. Never = keep until forgotten.</span></div>
         <select id="ctlRetention">
           {% for days, label in [(0,'Never'),(30,'30 days'),(90,'90 days'),(180,'180 days'),(365,'1 year')] %}
@@ -23,7 +24,7 @@
       <button class="ghost" id="exportMemoryBtn" type="button" onclick="exportMemory()">export approved memory</button>
       <span class="controls-status" id="controlsStatus" aria-live="polite"></span>
     </div>
-    <p class="controls-note" id="controlsNote">{{ controls_stats.owner_approved_count }} approved owner claim{{ 's' if controls_stats.owner_approved_count != 1 }} · {% if controls_stats.expiring_soon %}<b>{{ controls_stats.expiring_soon }}</b> expiring within 7 days{% else %}nothing expiring within 7 days{% endif %}.</p>
+    <p class="controls-note" id="controlsNote">{{ controls_stats.owner_approved_count }} active owner claim{{ 's' if controls_stats.owner_approved_count != 1 }} ({{ controls_stats.owner_stamped_count }} owner-stamped · {{ controls_stats.policy_approved_count }} by delegated policy) · {% if controls_stats.expiring_soon %}<b>{{ controls_stats.expiring_soon }}</b> expiring within 7 days{% else %}nothing expiring within 7 days{% endif %}.</p>
   </div>
 </details>
 

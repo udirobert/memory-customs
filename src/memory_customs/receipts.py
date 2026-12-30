@@ -66,6 +66,7 @@ def verify(store, memory_id: str, public_url: str) -> dict:
             "evidence_span": None,
             "kind": None,
             "approved_at": None,
+            "approved_by": None,
             "source_hash": None,
             "receipt_hash": None,
             "ledger_event": None,
@@ -99,6 +100,7 @@ def verify(store, memory_id: str, public_url: str) -> dict:
         "evidence_span": memory["evidence_span"] if active and verified else None,
         "kind": memory["kind"] if active and verified else None,
         "approved_at": memory["approved_at"],
+        "approved_by": memory.get("approved_by") or "owner",
         "source_hash": memory["source_hash"],
         "receipt_hash": memory.get("archived_receipt_hash")
         or receipt_hash(memory, event["hash"] if event else ""),
@@ -129,4 +131,7 @@ def _matches_event(memory: dict, event: dict) -> bool:
     for key in ("source_hash", "approved_at"):
         if key in payload and payload[key] != memory.get(key):
             return False
-    return True
+    return not (
+        "approved_by" in payload
+        and payload["approved_by"] != memory.get("approved_by")
+    )

@@ -21,12 +21,18 @@ proposal/derived layers only.
 7. **Recall shows provenance.** Answers/candidates carry evidence, receipt
    hashes, source hashes, scan IDs, and approval time where applicable.
 8. **Owner approval lock is always on.** Agents can request; they cannot
-   approve, commit, or delete.
+   approve, commit, or delete. One narrow opt-in policy may auto-commit
+   owner-authored, low-sensitivity preferences (source `agent-chat` or
+   `voice-note`, no conflict, duplicate, or sensitive/standing wording); its
+   receipts and ledger events name `policy-engine:owner-low-risk-preference@v1`,
+   never the owner or an agent, and the owner can disable it or forget any
+   committed memory. Default is off.
 9. **Fail closed on verification.** Revoked, expired, stale, or tampered
    passports/receipts withhold claims and evidence.
 10. **Namespace isolation.** Anonymous traffic writes only to its visitor
     namespace or `demo`; owner data and other visitor namespaces require owner
-    auth.
+    auth. Attack drills are forced to `lab` and scanner-passed residue is
+    auto-rejected before any review queue.
 11. **Forget removes content.** Forgetting purges the memory claim, evidence,
     candidate text, and any raw input no other live draft/memory depends on.
     IDs, hashes, approval metadata, and a tombstone stay auditable. New memory
@@ -48,8 +54,11 @@ input (text / voice) or agent draft
   → scan (Elcaro, signed verdict + content hash)
   → extraction (Fireworks LLM; heuristic fallback) [safe/caution only]
   → deterministic policy validation (evidence span, no commands/secrets)
-  → draft candidate in SQLite
+  → attack source? force lab namespace + auto-reject residue (never queued)
+  → draft candidate in SQLite + deterministic review-assistant annotation
+    (recommendation, provenance risk, conflict diff; no model call)
   → owner approval queue (approve / reject / supersede)
+    — or opt-in low-risk owner-preference policy commits as policy-engine@v1
   → canonical ledger memory + hash-chained events (approval returns here)
   → Pinecone derived semantic index as best-effort background export
     (rebuildable, non-authoritative; never blocks the approval response)
@@ -69,6 +78,10 @@ input (text / voice) or agent draft
   heuristic fallback; proposals only.
 - **Policy** (`policy.py`): deterministic validation, contradiction subject
   keys, sensitivity and imperative checks.
+- **Review assistant / delegated policy** (`review_assistant.py`): deterministic
+  queue annotations (recommendation, provenance risk, conflict diff) and the
+  narrow opt-in `owner-low-risk-preference@v1` eligibility rules. No model
+  calls; never changes the owner approval lock.
 - **Recall** (`memory_query.py`): lexical + optional Pinecone semantic recall
   joined to active ledger memories only.
 - **Deterministic seals** (`seal.py`): hex-derived visual fingerprint rendered
@@ -81,7 +94,8 @@ input (text / voice) or agent draft
   ledger event per changed save. Preview is always a dry run. Scan, policy,
   and the approval lock remain outside this module.
 - **Receipts** (`receipts.py`): proof generation and verification for memories
-  and ledger state.
+  and ledger state; verifies the recorded approver (`owner`, `demo`, or
+  `policy-engine:…`) against the committed event and shows it on the receipt.
 - **Passports** (`passport.py`): Ed25519 issuance, verification, state checks,
   timeline, and owner-list status.
 - **Agent access** (`agent_access.py`): scopes, token hashing, MCP tool schema.

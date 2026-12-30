@@ -8,11 +8,12 @@ descriptions. When a term changes here, update the UI copy map in
 
 | Term | Meaning | UI label | API/code terms |
 | --- | --- | --- | --- |
-| **Owner** | The person whose memory is governed; allowed to approve, reject, forget, issue keys, and issue passports | Owner | `owner_namespace`, `X-Owner-Token`, WorkOS session |
+| **Owner** | The person whose memory is governed; allowed to approve, reject, forget, issue keys, issue passports, and opt into the narrow delegated low-risk preference policy | Owner | `owner_namespace`, `X-Owner-Token`, WorkOS session |
 | **Visitor** | Anonymous caller confined to their own namespace or the shared `demo` namespace | Visitor / demo | `visitor-…`, `demo_namespace` |
 | **Agent key** | Scoped, expiring, revocable bearer credential for an agent | Agent key | `agent_grants`, `grant_id`, `mc_agent_…` token |
 | **Scope** | One capability granted to an agent key | `recall`, `propose`, `verify`, `forget request` | `scopes`, `grant` |
-| **Namespace** | Isolation boundary for memories and keys | namespace | `owner`, `demo`, `visitor-…`, custom namespaces |
+| **Namespace** | Isolation boundary for memories and keys | namespace | `owner`, `demo`, `visitor-…`, `lab`, custom namespaces |
+| **Lab namespace** | `lab` is where attack drills and bounty attempts land; scanner-passed attack residue is auto-rejected and never enters a review queue | lab / Test queues | `lab_namespace`, `MC_LAB_NAMESPACE`, `lab` |
 | **Memory** | Owner-approved durable claim in the canonical ledger | Memory | `memories`, `memory_id` |
 | **Claim** | The plain-language statement that can be recalled | Claim | `claim` |
 | **Evidence span** | Exact quoted text from the scanned input that supports a claim | Evidence | `evidence_span` |
@@ -20,15 +21,18 @@ descriptions. When a term changes here, update the UI copy map in
 | **Ledger** | Hash-chained append-only event + memory store; source of truth | Ledger | `events`, `verify_chain()` |
 | **Draft** | A proposed memory that crossed scan and extraction but is not memory yet | Draft | `candidate`, `proposal`, `pending_candidates` |
 | **Review queue** | Owner workspace where drafts wait for approval or rejection; owner tab defaults to the `owner` namespace | Review / Review drafts | `/memory/pending`, `/memory/candidates/...` |
-| **Test queues** | Explicit owner view of demo and visitor-namespace drafts from drills and visitor chats; separate from owner work | Test queues | `/?queue=test`, `/memory/pending?namespace=test` |
-| **Batch rejection** | Reject multiple duplicates or attack-fixture drafts in one idempotent action | Reject duplicates / Reject fixture / Reject attack fixtures | `POST /memory/candidates/batch-reject` |
+| **Review assistant** | Deterministic annotation on each draft: suggested recommendation, provenance risk with reasons, conflict was/now diff, and policy eligibility. Not a model call and not an approval | Review assistant | `review_assistant.py`, `CandidateOut.review` |
+| **Test queues** | Explicit owner view of demo, visitor, and legacy lab-namespace drafts; new attack drills are auto-rejected before queueing | Test queues | `/?queue=test`, `/memory/pending?namespace=test` |
+| **Attack-drill residue** | Scanner-passed attack fixture candidate that is auto-rejected in the lab namespace with an audit event instead of entering review | ATTACK FIXTURE / auto-rejected | `attack_residue`, `candidate.auto_rejected`, `lab` |
+| **Batch rejection** | Reject multiple duplicate or legacy attack-fixture drafts in one idempotent action | Reject duplicates / Reject fixture / Reject attack fixtures | `POST /memory/candidates/batch-reject` |
 | **Contradiction review** | A draft that conflicts with an active memory; owner decides supersede or reject | Contradiction | `contradiction_review`, `supersedes` |
-| **Approve** | Owner action that commits a draft as memory | Approve | `/approve` |
+| **Approve** | Owner action that commits a draft as memory; the recorded approver is `owner` (or `demo` in the demo namespace) | Approve | `/approve`, `approved_by` |
+| **Delegated low-risk policy** | Opt-in owner policy (`owner-low-risk-preference@v1`, default off) that auto-commits only owner-authored, low-sensitivity preference drafts from chat/voice with no conflict, duplicate, or sensitive/standing wording. Receipts and ledger events name the policy engine, not the owner | Auto-approve low-risk owner preferences | `auto_approve_owner_low_risk`, `policy-engine:owner-low-risk-preference@v1`, `memory.controls.updated` |
 | **Reject** | Owner action that discards a draft without creating memory | Reject | `/reject` |
 | **Forget** | Owner-confirmed removal from recall and active storage; claim, evidence, draft text, and unshared raw input are purged, while IDs, hashes, metadata, and a tombstone remain auditable | Forget | `/memory/{id}/forget`, `memory.forgotten` |
 | **Supersede** | Replace an active memory with a newer approved claim; old claim is withheld | Superseded | `superseded_by`, `memory_superseded_event` |
 | **Memory passport** | Signed, point-in-time export of owner-approved claims for public verification | Memory passport | `mc-passport/1`, `passport_id`, `/passport/{id}` |
-| **Guardrails** | Global owner controls: approval lock, proposal pause, default retention, default namespace, export | Guardrails | `/memory/controls`, `/memory/export` |
+| **Guardrails** | Global owner controls: approval lock, proposal pause, opt-in low-risk preference policy, default retention, default namespace, export | Guardrails | `/memory/controls`, `/memory/export` |
 | **Reminders** | Owner-only attention items for pending drafts, expiring memories, paused controls, stale passports | Reminders & digest | `/owner/notifications` |
 | **Digest** | Human-readable summary of owner reminders; optionally recorded as a ledger event | Owner digest | `/owner/notifications/digest` |
 | **Blocked by scan** | Input quarantined at the scanner boundary; never reaches extraction | Blocked by scan | `quarantined`, `quarantine` |
@@ -76,6 +80,8 @@ For passport state badges, use the shared status macro from
 
 1. **Plain outcome first, metaphor second.** "Draft waiting for approval"
    before "crossed the border"; "Blocked by scan" before "Naughty list".
+   Keep `owner`, `demo`, and `policy-engine:…` approver labels distinct; an
+   auto-approved memory is never described as owner-stamped.
 2. **Draft, not proposal/candidate, in owner UI.** API names may stay
    `candidate`/`proposal`; the UI translates them to **draft**.
 3. **Agent key is the credential; grant is the API record.**

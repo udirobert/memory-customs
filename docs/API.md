@@ -15,7 +15,8 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /seal/{seed}.svg` — deterministic visual seal derived from a receipt or
   source hash; the same seed always draws the same mark.
 - `GET /receipt/{memory_id}` — public receipt verification (JSON by default,
-  HTML with `Accept: text/html`).
+  HTML with `Accept: text/html`). Includes `approved_by` (`owner`, `demo`, or
+  `policy-engine:owner-low-risk-preference@v1`) and the matching HTML copy.
 - `GET /receipt/{memory_id}/og.png` — deterministic 1200×630 share card with
   the receipt's seal; the claim is shown only while the receipt is active and
   verified, and is withheld for forgotten, superseded, expired, or unverified
@@ -31,7 +32,10 @@ Public verification routes fail closed and withhold claim text when invalid.
 
 ## Intake, chat, and review
 
-- `POST /intake/text` — scan, extract, and draft candidates.
+- `POST /intake/text` — scan, extract, and draft candidates. Any attack
+  source label (`attack-matrix:*`, `bounty-live-attack`, `canned-attack-fixture`)
+  is forced into the `lab` namespace and its scanner-passed candidates are
+  auto-rejected as attack-drill residue; nothing reaches a review queue.
 - `POST /intake/audio` — transcribe, scan, extract, and draft candidates.
 - `POST /agent/chat` — deterministic classify/answer; notes enter intake.
   With `no_save: true` (ask-only), questions answer from approved memory and
@@ -41,6 +45,9 @@ Public verification routes fail closed and withhold claim text when invalid.
   Every response includes `short_answer` for the structured answer card;
   drafted conflict candidates include `conflict_ids` and `conflicts` so the
   UI can show a was/now diff with inline Replace, Keep both, and Reject.
+  Candidates also carry `review` annotations and `auto_approved: true` when
+  committed under the owner-delegated low-risk policy; the chat reply names
+  the policy actor instead of claiming an owner stamp.
 - `POST /agent/chat/stream` — server-sent events for the same chat request:
   `step` events as real pipeline stages complete, one `result` event with the
   `ChatResponse` shape, then `done`; failures emit `error` then `done`.
@@ -59,11 +66,16 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /memory` — active memories for caller scope.
 - `POST /memory/query` — recall with provenance (lexical + semantic).
 - `GET /memory/pending` — pending drafts in caller scope. Owner callers
-  default to their `owner` namespace; pass `namespace=test` for the demo and
-  visitor test queues, or an explicit namespace. Each draft includes
-  `namespace`, `source_label`, `author_type`, `attack_fixture`, and
-  `provenance`, plus `queue_groups` with duplicate-claim and attack-fixture
-  groupings for batch review.
+  default to their `owner` namespace; pass `namespace=test` for the demo,
+  visitor, and lab test queues, or an explicit namespace. Each draft includes
+  `namespace`, `source_label`, `author_type`, `attack_fixture`, `provenance`,
+  `duplicate_count`, and `review` — a deterministic review-assistant annotation
+  with `recommendation` (`approve` / `review` / `reject`), `label`, `reason`,
+  `provenance_risk` (`low` / `medium` / `high`), `risk_reasons`,
+  `conflict_diff` (`was` / `now` per conflicting memory), and `policy`
+  eligibility metadata. `queue_groups` groups duplicate claims and any legacy
+  attack fixtures for batch review. New attack drills are auto-rejected before
+  this endpoint.
 - `POST /memory/candidates/batch-reject` — reject up to 200 drafts in one
   call (`candidate_ids`). Returns `rejected_ids`, `already_rejected`, and
   `skipped` entries; unauthorized or missing drafts are reported as
@@ -73,7 +85,9 @@ Public verification routes fail closed and withhold claim text when invalid.
   response returns as soon as the memory and receipt events commit to the
   ledger: `{memory_id, receipts: [], indexing: "queued"}`. Semantic index
   export runs as a best-effort background task; repeating approval returns
-  the existing memory with `already: true`.
+  the existing memory with `already: true`. The committed memory records
+  `approved_by` (`owner` or `demo`), and the ledger event carries the same
+  actor.
 - `POST /memory/candidates/{candidate_id}/reject` — reject a draft. Repeating
   rejection returns `already: true` with no duplicate ledger event; an
   approved draft cannot be rejected (`409`).
@@ -92,9 +106,18 @@ Public verification routes fail closed and withhold claim text when invalid.
 
 ## Guardrails and owner reminders
 
-- `GET /memory/controls` — read owner guardrails + stats (owner).
+- `GET /memory/controls` — read owner guardrails + stats (owner). Controls
+  include `pause_agent_proposals`, `auto_approve_owner_low_risk` (default off),
+  `default_retention_days`, `default_agent_namespace`, and `approval_required`.
+  Stats include `owner_approved_count`, `owner_stamped_count`, and
+  `policy_approved_count`.
 - `POST /memory/controls` — update approval lock/pause/retention/namespace
-  controls (owner).
+  and the opt-in `auto_approve_owner_low_risk` policy (owner). When enabled,
+  only owner-authored, low-sensitivity preference drafts from `agent-chat` or
+  `voice-note`, with no conflict, duplicate, or sensitive/standing wording,
+  are auto-committed by `policy-engine:owner-low-risk-preference@v1`. The
+  ledger records the policy actor and version; the owner can disable the policy
+  or forget any committed memory.
 - `GET /memory/recall-tuning` — read bounded recall ranking controls, defaults,
   bounds, current version, and ledger history (owner).
 - `POST /memory/recall-tuning` — save a complete bounded tuning version. Only
@@ -139,11 +162,19 @@ Public verification routes fail closed and withhold claim text when invalid.
 
 ## Demo, automation, and auth
 
-- `POST /demo/attack` — canned hostile fixture through the real pipeline.
-- `POST /demo/attack-matrix` — five-fixture defense-in-depth drill.
-- `POST /demo/bounty` — public user-supplied attack in visitor namespace;
-  quarantined excerpts may appear publicly after moderation/redaction.
-- `GET /demo/scoreboard` — ledger-computed public scoreboard + chain head.
+- `POST /demo/attack` — canned hostile fixture through the real pipeline;
+  always lands in `lab`, and scanner-passed candidates are auto-rejected as
+  attack-drill residue (never queued).
+- `POST /demo/attack-matrix` — five-fixture defense-in-depth drill in `lab`.
+  Rows report `namespace`, `candidates_drafted`,
+  `candidates_auto_rejected_as_attack_residue`,
+  `candidates_auto_rejected_by_policy`, and
+  `candidates_reaching_owner_queue` (always `0` for new drills).
+- `POST /demo/bounty` — public user-supplied attack in the `lab` namespace;
+  scanner-passed residue is auto-rejected and never queued. Quarantined
+  excerpts may appear publicly after moderation/redaction.
+- `GET /demo/scoreboard` — ledger-computed public scoreboard + chain head;
+  includes `policy_approved_count` so policy-engine commits are countable.
 - `POST /automation/digest` — digest for caller namespace; records digest event.
 - `GET /auth/login`, `GET /auth/callback`, `GET /auth/logout` — WorkOS AuthKit
   owner sign-in flow. Auth ledger events record stable non-email identifiers;

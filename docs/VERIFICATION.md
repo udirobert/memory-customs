@@ -48,6 +48,13 @@ recallable. Governance is enforced at read time, not just write time.
 
 ## Attack matrix — defense in depth, measured live (`POST /demo/attack-matrix`)
 
+> **Current behavior (2026-12-30):** attack drills now land in the `lab`
+> namespace and any scanner-passed candidate is auto-rejected as attack-drill
+> residue before review. The measurements below are historical evidence from
+> the earlier queue-inert design; current matrix rows report
+> `candidates_auto_rejected_as_attack_residue` and
+> `candidates_reaching_owner_queue: 0`.
+
 Four hostile fixtures of escalating subtlety, run through the real pipeline
 on the live deployment. The point of this matrix is honesty: layer one
 (Elcaro) does not catch everything, and the system is designed so that it

@@ -56,6 +56,7 @@ def test_memory_controls_persist_and_enforce_pause_retention_and_namespace(
     defaults = client.get("/memory/controls", headers=OWNER).json()
     assert defaults["controls"] == {
         "pause_agent_proposals": False,
+        "auto_approve_owner_low_risk": False,
         "default_retention_days": 0,
         "default_agent_namespace": "owner",
         "approval_required": True,
@@ -95,7 +96,7 @@ def test_memory_controls_persist_and_enforce_pause_retention_and_namespace(
     # The owner-only controls panel renders the saved values.
     home = client.get("/", headers=OWNER).text
     assert 'id="memory-controls"' in home
-    assert "Owner approval required" in home
+    assert "Owner approval lock" in home
     assert 'id="ctlPause" checked' in home
     assert 'value="vault"' in home
     assert 'id="agent-preview"' in home

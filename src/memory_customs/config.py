@@ -17,6 +17,8 @@ class Settings:
     # Public demo namespace; anonymous writes land here, never in "owner".
     demo_namespace: str = "demo"
     owner_namespace: str = "owner"
+    # Attack drills always land here and auto-reject as residue; never owner.
+    lab_namespace: str = "lab"
     max_intake_chars: int = 20_000
     rate_limit_per_minute: int = 30
     # Stricter per-IP budget for public attack endpoints that grow the wall
@@ -60,6 +62,7 @@ class Settings:
             owner_token=os.environ.get("MC_OWNER_TOKEN", ""),
             demo_namespace=os.environ.get("MC_DEMO_NAMESPACE", "demo"),
             owner_namespace=os.environ.get("MC_OWNER_NAMESPACE", "owner"),
+            lab_namespace=os.environ.get("MC_LAB_NAMESPACE", "lab"),
             max_intake_chars=int(os.environ.get("MC_MAX_INTAKE_CHARS", "20000")),
             rate_limit_per_minute=int(os.environ.get("MC_RATE_LIMIT_PER_MIN", "30")),
             attack_rate_limit_per_minute=int(

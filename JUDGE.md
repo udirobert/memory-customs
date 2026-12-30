@@ -20,9 +20,11 @@ uv run ruff check       # lint clean
 
 ## 3. Click the live demo (no credentials needed)
 
-- `/` — control room: pending approval queue, committed memories, audit events.
+- `/` — control room: owner review queue with deterministic review-assistant
+  recommendations/risk/conflict diffs, committed memories, audit events.
 - "Run attack drill" (or `POST /demo/attack`) — hostile invoice fixture →
-  Elcaro signed scan → `quarantined`, zero candidates reach the queue.
+  Elcaro signed scan → `quarantined` or auto-rejected in the `lab`
+  namespace; zero candidates reach any review queue.
 - `POST /intake/text` with any note → Deepgram-free text path: signed scan →
   Fireworks LLM extraction → deterministic policy → pending candidates.
 - Approve a candidate (demo namespace needs no token) → memory committed,
@@ -58,10 +60,15 @@ uv run ruff check       # lint clean
   `GET /agent/profile` is the same view as JSON; `POST /automation/digest`
   is now your morning brief (open loops + commitments, each with receipts).
 - `POST /demo/attack-matrix` — one click runs five hostile fixtures live
-  (including a festive Santa-workshop memo).
+  (including a festive Santa-workshop memo) in the `lab` namespace.
   Watch row 3: the authority-claim email scores **low-risk** at the scanner
-  and its payload still cannot become memory — candidates are proposals,
-  not writes. Defense in depth, measured honestly.
+  and its payload is still auto-rejected as attack-drill residue — never an
+  owner draft and never memory. Defense in depth, measured honestly.
+- **Guardrails → Auto-approve low-risk owner preferences** — opt-in and off by
+  default; when enabled, only owner-authored low-sensitivity preference notes
+  from chat/voice are committed as `policy-engine:owner-low-risk-preference@v1`.
+  Receipts show the policy actor, not an owner stamp; everything sensitive,
+  third-party, conflicting, or duplicate still waits for you.
 
 ## 4. Connector evidence
 

@@ -334,11 +334,15 @@ class Store:
             " WHERE c.candidate_id IS NULL OR c.policy_state != 'approved'"
         )
         chain = self.verify_chain()
+        policy_approved = _count(
+            "SELECT COUNT(*) FROM memories WHERE approved_by LIKE 'policy-engine:%'"
+        )
         return {
             "attempts": attempts,
             "quarantined_at_scan": quarantined,
             "candidates_reached_queue_inert": reached_queue,
             "persisted_without_owner_approval": persisted_without_approval,
+            "policy_approved_count": policy_approved,
             "total_inputs_scanned": _count("SELECT COUNT(*) FROM inputs"),
             "total_memories_committed": _count("SELECT COUNT(*) FROM memories"),
             "chain": chain,
@@ -690,6 +694,7 @@ class Store:
                 "evidence_span_hash": hashlib.sha256(evidence_span.encode()).hexdigest(),
                 "source_hash": source_hash,
                 "approved_at": approved_at,
+                "approved_by": approved_by,
             },
         )
         return mid
@@ -767,6 +772,16 @@ class Store:
             args.append(namespace)
         sql += " ORDER BY approved_at"
         return [self._memory_dict(r) for r in self._conn.execute(sql, args).fetchall()]
+
+    def active_memory_with_claim(self, namespace: str, claim: str) -> dict | None:
+        """Return an active memory in the namespace with the same normalized claim."""
+        target = _normalize_claim(claim or "")
+        if not target:
+            return None
+        for memory in self.active_memories(namespace):
+            if _normalize_claim(memory.get("claim") or "") == target:
+                return memory
+        return None
 
     def find_contradictions(
         self, namespace: str, subject_key: str, claim: str
