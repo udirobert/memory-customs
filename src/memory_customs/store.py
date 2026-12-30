@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -155,6 +156,7 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self.path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._event_lock = threading.Lock()
         self._conn.executescript(SCHEMA)
         self._migrate_events_chain()
         self._migrate_memory_columns()
@@ -223,21 +225,24 @@ class Store:
     # ── events ────────────────────────────────────────────────────────────
 
     def event(self, type_: str, entity_id: str, payload: dict[str, Any] | None = None) -> str:
-        eid = _id("evt")
-        ts = _now()
-        payload_json = json.dumps(payload or {}, sort_keys=True)
-        row = self._conn.execute(
-            "SELECT hash FROM events ORDER BY rowid DESC LIMIT 1"
-        ).fetchone()
-        prev_hash = row["hash"] if row and row["hash"] else "GENESIS"
-        digest = self._event_hash(prev_hash, ts, type_, entity_id, payload_json)
-        self._conn.execute(
-            "INSERT INTO events(event_id, ts, type, entity_id, payload, prev_hash, hash)"
-            " VALUES (?,?,?,?,?,?,?)",
-            (eid, ts, type_, entity_id, payload_json, prev_hash, digest),
-        )
-        self._conn.commit()
-        return eid
+        # Background exports and request threads can append concurrently; keep
+        # the prev-hash read and insert atomic so the chain cannot fork.
+        with self._event_lock:
+            eid = _id("evt")
+            ts = _now()
+            payload_json = json.dumps(payload or {}, sort_keys=True)
+            row = self._conn.execute(
+                "SELECT hash FROM events ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
+            prev_hash = row["hash"] if row and row["hash"] else "GENESIS"
+            digest = self._event_hash(prev_hash, ts, type_, entity_id, payload_json)
+            self._conn.execute(
+                "INSERT INTO events(event_id, ts, type, entity_id, payload, prev_hash, hash)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (eid, ts, type_, entity_id, payload_json, prev_hash, digest),
+            )
+            self._conn.commit()
+            return eid
 
     def recent_events(self, limit: int = 50, public_only: bool = False) -> list[dict]:
         if public_only:
@@ -691,6 +696,13 @@ class Store:
 
     def get_memory(self, memory_id: str) -> dict | None:
         r = self._conn.execute("SELECT * FROM memories WHERE memory_id=?", (memory_id,)).fetchone()
+        return self._memory_dict(r) if r else None
+
+    def memory_for_candidate(self, candidate_id: str) -> dict | None:
+        r = self._conn.execute(
+            "SELECT * FROM memories WHERE candidate_id=? ORDER BY rowid LIMIT 1",
+            (candidate_id,),
+        ).fetchone()
         return self._memory_dict(r) if r else None
 
     def forget_memory(self, memory_id: str) -> bool:

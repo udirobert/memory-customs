@@ -76,6 +76,12 @@ class CandidateOut(BaseModel):
     created_at: str
     conflict_ids: list[str] = Field(default_factory=list)
     conflicts: list[dict[str, str]] = Field(default_factory=list)
+    namespace: str = "demo"
+    input_id: str = ""
+    source_label: str = ""
+    author_type: str = ""
+    attack_fixture: bool = False
+    provenance: str = ""
 
 
 class ScanVerdictOut(BaseModel):
@@ -173,6 +179,10 @@ class FeedbackRequest(BaseModel):
             "derived terms are persisted, never the raw question text."
         ),
     )
+
+
+class BatchRejectRequest(BaseModel):
+    candidate_ids: list[str] = Field(..., min_length=1, max_length=200)
 
 
 class EventOut(BaseModel):

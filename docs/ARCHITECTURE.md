@@ -50,8 +50,9 @@ input (text / voice) or agent draft
   → deterministic policy validation (evidence span, no commands/secrets)
   → draft candidate in SQLite
   → owner approval queue (approve / reject / supersede)
-  → canonical ledger memory + hash-chained events
-  → Pinecone derived semantic index (rebuildable, non-authoritative)
+  → canonical ledger memory + hash-chained events (approval returns here)
+  → Pinecone derived semantic index as best-effort background export
+    (rebuildable, non-authoritative; never blocks the approval response)
   → recall / receipts / passports / reminders
 ```
 

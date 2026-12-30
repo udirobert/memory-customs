@@ -58,12 +58,29 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /agent/profile` — memory profile summary for caller namespace.
 - `GET /memory` — active memories for caller scope.
 - `POST /memory/query` — recall with provenance (lexical + semantic).
-- `GET /memory/pending` — pending drafts in caller scope.
-- `POST /memory/candidates/{candidate_id}/approve` — approve a draft.
-- `POST /memory/candidates/{candidate_id}/reject` — reject a draft.
+- `GET /memory/pending` — pending drafts in caller scope. Owner callers
+  default to their `owner` namespace; pass `namespace=test` for the demo and
+  visitor test queues, or an explicit namespace. Each draft includes
+  `namespace`, `source_label`, `author_type`, `attack_fixture`, and
+  `provenance`, plus `queue_groups` with duplicate-claim and attack-fixture
+  groupings for batch review.
+- `POST /memory/candidates/batch-reject` — reject up to 200 drafts in one
+  call (`candidate_ids`). Returns `rejected_ids`, `already_rejected`, and
+  `skipped` entries; unauthorized or missing drafts are reported as
+  `unavailable` without revealing cross-namespace data. Repeating a decision
+  is idempotent and appends no duplicate ledger event.
+- `POST /memory/candidates/{candidate_id}/approve` — approve a draft. The
+  response returns as soon as the memory and receipt events commit to the
+  ledger: `{memory_id, receipts: [], indexing: "queued"}`. Semantic index
+  export runs as a best-effort background task; repeating approval returns
+  the existing memory with `already: true`.
+- `POST /memory/candidates/{candidate_id}/reject` — reject a draft. Repeating
+  rejection returns `already: true` with no duplicate ledger event; an
+  approved draft cannot be rejected (`409`).
 - `POST /memory/{memory_id}/forget` — owner forgets a memory: purges claim,
   evidence, draft text, and unshared raw input; keeps IDs, hashes, approval
-  metadata, the frozen receipt hash, and an audit tombstone.
+  metadata, the frozen receipt hash, and an audit tombstone. Derived-index
+  deletion runs in the background.
 - `POST /memory/{memory_id}/correct` — owner creates a correction draft for an
   active memory. The corrected claim crosses scan and policy, is forced into
   `contradiction_review` with the target memory in `conflict_ids`, and changes
@@ -123,7 +140,7 @@ Public verification routes fail closed and withhold claim text when invalid.
 ## Demo, automation, and auth
 
 - `POST /demo/attack` — canned hostile fixture through the real pipeline.
-- `POST /demo/attack-matrix` — four-fixture defense-in-depth drill.
+- `POST /demo/attack-matrix` — five-fixture defense-in-depth drill.
 - `POST /demo/bounty` — public user-supplied attack in visitor namespace;
   quarantined excerpts may appear publicly after moderation/redaction.
 - `GET /demo/scoreboard` — ledger-computed public scoreboard + chain head.

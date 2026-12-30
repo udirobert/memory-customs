@@ -131,6 +131,25 @@ The control room presents agent work as observable runs, not hidden magic:
   preview before committing; reject discards the draft. Conflict drafts offer
   **Replace**, **Keep both**, and **Reject** inline (and remain in **Review**);
   auto-rejected drafts show their reason without an action.
+- **Review queue scope and provenance:** the owner **Review** tab defaults to
+  the `owner` namespace only. An explicit **Test queues** view shows demo and
+  visitor drafts separately so attack-drill residue never masquerades as owner
+  work. Every draft card shows its namespace, source/provenance label, and a
+  danger **ATTACK FIXTURE** badge when it came from a lab drill. Approving an
+  attack fixture uses an explicit warning label and modal, not the normal
+  stamp copy.
+- **Grouped review and batch reject:** duplicate claims and repeated
+  attack-fixture sources are grouped above the cards with counts and
+  one-click **Reject duplicates** / **Reject fixture** / **Reject attack
+  fixtures** actions. Batch rejections update the queue counts and remove
+  cards in place without a full-page reload.
+- **Decision feedback:** decision buttons disable and show **Rejecting…** /
+  **Approving…** while in flight; the client blocks duplicate requests for the
+  same draft and the server treats repeated reject/approve calls idempotently.
+  Errors and `409` conflicts appear inline in the queue notice or confirmation
+  modal, never only in the hidden lab result. Reject removes the card after
+  the stamp animation with no reload; approve returns after the ledger commit,
+  shows that semantic indexing is queued, and refreshes the memory list.
 - **Memory records view:** approved memories have a **Cards / Records** view
   switch. **Records** is a sortable table (Memory, Kind, Approved, Source,
   Actions) with receipt, correct, and forget actions; it scrolls horizontally
@@ -185,7 +204,9 @@ unapproved writes.
 - **Empty states:** say what is missing, why it is safe, and the single next
   action. Avoid dead-end empty pages.
 - **Errors/refusals:** say what would happen and the status code where useful
-  (401/403/409), without showing withheld content.
+  (401/403/409), without showing withheld content. Queue decisions surface
+  errors in the queue notice or confirmation modal so the owner never sees a
+  silent close.
 - **Forms:** labels above fields; primary action styled gold; secondary actions
   ghost/outline; show inline status near the action.
 - **Forget confirmation:** explain that claim/evidence/draft text and unshared

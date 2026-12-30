@@ -22,7 +22,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Header, HTTPException, Request, Response, UploadFile
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -57,6 +57,7 @@ from .schemas import (
     AgentPreviewRequest,
     AgentProposeRequest,
     AgentRecallRequest,
+    BatchRejectRequest,
     BountyRequest,
     CandidateOut,
     ChatRequest,
@@ -426,8 +427,138 @@ def create_app(
             human_summary=verdict.human_summary,
         )
 
+    ATTACK_SOURCES = {"bounty-live-attack", "canned-attack-fixture"}
+
+    def is_attack_source(label: str) -> bool:
+        return label in ATTACK_SOURCES or label.startswith("attack-matrix:")
+
+    def provenance_label(label: str, author_type: str, attack: bool) -> str:
+        if label.startswith("attack-matrix:"):
+            fixture = label.split(":", 1)[1].removesuffix(".txt")
+            fixture = fixture.removeprefix("attack_").replace("_", " ")
+            return f"attack fixture · {fixture}"
+        if label == "bounty-live-attack":
+            return "attack fixture · live bounty"
+        if label == "canned-attack-fixture":
+            return "attack fixture · canned drill"
+        if label == "agent-chat":
+            return "chat note"
+        if label == "voice-note":
+            return "voice note"
+        if label == "owner-correction":
+            return "correction draft"
+        if label.startswith("agent:"):
+            return f"agent · {label.split(':', 1)[1]}"
+        if label == "synthetic-demo":
+            return "synthetic demo"
+        if label:
+            return label
+        return "third-party input" if author_type == "third_party" else "owner note"
+
+    def normalize_claim(claim: str) -> str:
+        return " ".join((claim or "").split()).lower()
+
+    def attach_provenance(candidates: list[dict]) -> None:
+        for c in candidates:
+            inp = store.get_input(c.get("input_id") or "") or {}
+            label = inp.get("source_label") or c.get("source_label") or ""
+            author = inp.get("author_type") or c.get("author_type") or ""
+            attack = is_attack_source(label)
+            c["namespace"] = c.get("namespace") or settings.owner_namespace
+            c["source_label"] = label
+            c["author_type"] = author
+            c["attack_fixture"] = attack
+            c["provenance"] = provenance_label(label, author, attack)
+            c["claim_key"] = normalize_claim(c.get("claim") or "")
+            c.setdefault("duplicate_count", 1)
+            c.setdefault("source_count", 1)
+
+    def attach_queue_groups(candidates: list[dict]) -> dict:
+        """Group repeated claims and attack-fixture sources for batch review."""
+        claim_groups: dict[tuple[str, str], list[dict]] = {}
+        attack_groups: dict[tuple[str, str], list[dict]] = {}
+        for c in candidates:
+            claim_key = c.get("claim_key") or normalize_claim(c.get("claim") or "")
+            claim_groups.setdefault(
+                (c.get("namespace", ""), claim_key), []
+            ).append(c)
+            if c.get("attack_fixture"):
+                attack_groups.setdefault(
+                    (c.get("namespace", ""), c.get("source_label") or "attack fixture"),
+                    [],
+                ).append(c)
+        for items in claim_groups.values():
+            for c in items:
+                c["duplicate_count"] = len(items)
+        for items in attack_groups.values():
+            for c in items:
+                c["source_count"] = len(items)
+        duplicates = []
+        for (ns, _key), items in claim_groups.items():
+            if len(items) > 1:
+                duplicates.append(
+                    {
+                        "kind": "duplicate",
+                        "namespace": ns,
+                        "label": items[0]["claim"],
+                        "count": len(items),
+                        "ids": [c["candidate_id"] for c in items],
+                        "source_label": items[0].get("source_label", ""),
+                    }
+                )
+        fixtures = []
+        for (ns, label), items in attack_groups.items():
+            if len(items) > 1:
+                fixtures.append(
+                    {
+                        "kind": "fixture",
+                        "namespace": ns,
+                        "label": provenance_label(label, "third_party", True),
+                        "count": len(items),
+                        "ids": [c["candidate_id"] for c in items],
+                        "source_label": label,
+                    }
+                )
+        duplicates.sort(key=lambda g: (-g["count"], g["label"].lower()))
+        fixtures.sort(key=lambda g: (-g["count"], g["label"].lower()))
+        attack_ids = [
+            c["candidate_id"] for c in candidates if c.get("attack_fixture")
+        ]
+        return {
+            "duplicate_groups": duplicates[:6],
+            "duplicate_group_count": len(duplicates),
+            "fixture_groups": fixtures[:6],
+            "fixture_group_count": len(fixtures),
+            "attack_ids": attack_ids,
+            "attack_count": len(attack_ids),
+        }
+
+    def export_memory_background(memory_id: str, supersede: str | None = None) -> None:
+        """Best-effort derived index export after the ledger response is sent."""
+        try:
+            memory = store.get_memory(memory_id)
+            if not memory:
+                return
+            if supersede:
+                pinecone_index.delete_memory(supersede)
+            if pinecone_index.index_memory(memory):
+                store.event("memory.exported", memory_id, {"receipts": ["pinecone"]})
+        except Exception:
+            # SQLite remains canonical; recall joins against the ledger.
+            return
+
+    def delete_index_background(memory_id: str) -> None:
+        try:
+            pinecone_index.delete_memory(memory_id)
+        except Exception:
+            return
+
+    decision_lock = threading.Lock()
+
     def cand_out(c: dict, conflicts: list[dict] | None = None) -> CandidateOut:
-        rows = conflicts or []
+        rows = conflicts if conflicts is not None else (c.get("conflicts") or [])
+        if "provenance" not in c:
+            attach_provenance([c])
         return CandidateOut(
             candidate_id=c["candidate_id"],
             claim=c["claim"],
@@ -442,6 +573,12 @@ def create_app(
             conflicts=[
                 {"memory_id": m["memory_id"], "claim": m["claim"]} for m in rows
             ],
+            namespace=c.get("namespace") or settings.owner_namespace,
+            input_id=c.get("input_id") or "",
+            source_label=c.get("source_label") or "",
+            author_type=c.get("author_type") or "",
+            attack_fixture=bool(c.get("attack_fixture")),
+            provenance=c.get("provenance") or "",
         )
 
     def conflict_memories(cand: dict) -> list[dict]:
@@ -974,7 +1111,31 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
         effective_ns = issued_visitor or (
             visitor_namespace(request) if not authorized else None
         )
-        namespace = request.query_params.get("namespace") or effective_ns
+        requested_ns = request.query_params.get("namespace")
+        queue_scope = request.query_params.get("queue") if authorized else None
+        if authorized:
+            queue_scope = "test" if queue_scope == "test" else "owner"
+            namespace = requested_ns or settings.owner_namespace
+            all_pending = store.pending_candidates(None)
+            owner_pending = [
+                c
+                for c in all_pending
+                if c.get("namespace") == settings.owner_namespace
+            ]
+            test_pending = [
+                c
+                for c in all_pending
+                if c.get("namespace") != settings.owner_namespace
+            ]
+            owner_pending_count = len(owner_pending)
+            test_pending_count = len(test_pending)
+            pending = test_pending if queue_scope == "test" else owner_pending
+        else:
+            queue_scope = None
+            namespace = requested_ns or effective_ns
+            pending = store.pending_candidates(namespace)
+            owner_pending_count = 0
+            test_pending_count = 0
         memories = [
             MemoryOut(
                 **{
@@ -984,7 +1145,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             )
             for m in store.active_memories(namespace)
         ]
-        pending = store.pending_candidates(namespace)
+        attach_provenance(pending)
         # Contradiction candidates carry their conflicting memories so the
         # owner can adjudicate: supersede the old memory, or approve anyway.
         attach_conflicts(pending)
@@ -997,6 +1158,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 _sensitivity_rank.get(c.get("sensitivity"), 3),
             )
         )
+        queue_groups = attach_queue_groups(pending)
         events = _redact_ledger_events(
             store.recent_events(50)
             if authorized
@@ -1009,6 +1171,10 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             {
                 "memories": memories,
                 "pending": pending,
+                "queue_scope": queue_scope,
+                "owner_pending_count": owner_pending_count,
+                "test_pending_count": test_pending_count,
+                "queue_groups": queue_groups,
                 "events": events,
                 "namespace": namespace or "all",
                 "profile": memory_query.profile_groups(store, namespace),
@@ -1119,9 +1285,23 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
         x_owner_token: str | None = Header(default=None),
         namespace: str | None = None,
     ):
-        ns = namespace if owner_authorized(request, x_owner_token) else visitor_namespace(request)
-        cands = store.pending_candidates(ns)
+        authorized = owner_authorized(request, x_owner_token)
+        if authorized:
+            if namespace == "test":
+                cands = [
+                    c
+                    for c in store.pending_candidates(None)
+                    if c.get("namespace") != settings.owner_namespace
+                ]
+            else:
+                cands = store.pending_candidates(
+                    namespace or settings.owner_namespace
+                )
+        else:
+            cands = store.pending_candidates(visitor_namespace(request))
+        attach_provenance(cands)
         attach_conflicts(cands)
+        queue_groups = attach_queue_groups(cands)
         return {
             "candidates": [
                 {
@@ -1130,90 +1310,142 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                     "conflicts": c["conflicts"],
                 }
                 for c in cands
-            ]
+            ],
+            "queue_groups": queue_groups,
+        }
+
+    @app.post("/memory/candidates/batch-reject")
+    def batch_reject(
+        body: BatchRejectRequest,
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        authorized = owner_authorized(request, x_owner_token)
+        rejected: list[str] = []
+        already: list[str] = []
+        skipped: list[dict[str, str]] = []
+        with decision_lock:
+            for candidate_id in list(dict.fromkeys(body.candidate_ids)):
+                cand = store.get_candidate(candidate_id)
+                if not cand or not can_decide(request, cand, authorized):
+                    skipped.append(
+                        {"candidate_id": candidate_id, "reason": "unavailable"}
+                    )
+                    continue
+                state = cand["policy_state"]
+                if state in {"pending", "contradiction_review"}:
+                    store.set_candidate_state(
+                        candidate_id, "owner_rejected", ["owner_rejected"]
+                    )
+                    store.event(
+                        "candidate.rejected",
+                        candidate_id,
+                        {"reason": "owner_rejected", "batch": True},
+                    )
+                    rejected.append(candidate_id)
+                elif state == "owner_rejected":
+                    already.append(candidate_id)
+                else:
+                    skipped.append(
+                        {"candidate_id": candidate_id, "reason": f"candidate is {state}"}
+                    )
+        return {
+            "rejected_ids": rejected,
+            "already_rejected": already,
+            "skipped": skipped,
         }
 
     @app.post("/memory/candidates/{candidate_id}/approve")
     def approve(
         candidate_id: str,
         request: Request,
+        background_tasks: BackgroundTasks,
         supersede: str | None = None,
         x_owner_token: str | None = Header(default=None),
     ):
-        cand = candidate_or_404(candidate_id)
-        # Demo-namespace candidates may be approved by anyone (demo writes stay
-        # in the demo namespace); owner namespace requires owner auth.
-        if not can_decide(request, cand, owner_authorized(request, x_owner_token)):
-            raise HTTPException(403, "owner token required")
-        if cand["policy_state"] not in {"pending", "contradiction_review"}:
-            raise HTTPException(409, f"candidate is {cand['policy_state']}")
+        authorized = owner_authorized(request, x_owner_token)
+        with decision_lock:
+            cand = candidate_or_404(candidate_id)
+            # Demo-namespace candidates may be approved by anyone (demo writes
+            # stay in the demo namespace); owner namespace requires owner auth.
+            if not can_decide(request, cand, authorized):
+                raise HTTPException(403, "owner token required")
+            if cand["policy_state"] == "approved":
+                existing = store.memory_for_candidate(candidate_id)
+                if existing:
+                    return {
+                        "memory_id": existing["memory_id"],
+                        "receipts": [],
+                        "indexing": "already",
+                        "already": True,
+                    }
+                raise HTTPException(409, "candidate is approved")
+            if cand["policy_state"] not in {"pending", "contradiction_review"}:
+                raise HTTPException(409, f"candidate is {cand['policy_state']}")
 
-        # Re-validate against the stored scanned-safe input before committing.
-        inp = store.get_input(cand["input_id"]) or {}
-        safe_text = inp.get("content", "")
-        ok, reasons = policy.validate_candidate(
-            claim=cand["claim"],
-            evidence_span=cand["evidence_span"],
-            scanned_text=safe_text,
-            author_type=inp.get("author_type", "owner"),
-        )
-        if not ok:
-            store.set_candidate_state(candidate_id, "auto_rejected", reasons)
-            store.event("candidate.auto_rejected", candidate_id, {"reasons": reasons})
-            raise HTTPException(422, {"rejected": reasons})
-
-        conflicts = conflict_memories(cand)
-        conflict_ids = [m["memory_id"] for m in conflicts]
-        # supersede=<memory_id> replaces the conflicting memory; supersede="none"
-        # is the owner's explicit judgment that the overlap is not a real
-        # conflict — the acknowledgement is itself a ledger-visible decision.
-        if conflict_ids and supersede != "none" and supersede not in conflict_ids:
-            raise HTTPException(
-                409,
-                {
-                    "detail": "contradiction requires explicit supersede",
-                    "conflicts_with": conflict_ids,
-                },
+            # Re-validate against the stored scanned-safe input before committing.
+            inp = store.get_input(cand["input_id"]) or {}
+            safe_text = inp.get("content", "")
+            ok, reasons = policy.validate_candidate(
+                claim=cand["claim"],
+                evidence_span=cand["evidence_span"],
+                scanned_text=safe_text,
+                author_type=inp.get("author_type", "owner"),
             )
-        if supersede == "none":
-            supersede = None
+            if not ok:
+                store.set_candidate_state(candidate_id, "auto_rejected", reasons)
+                store.event(
+                    "candidate.auto_rejected", candidate_id, {"reasons": reasons}
+                )
+                raise HTTPException(422, {"rejected": reasons})
 
-        scan = store.latest_scan_for_input(cand["input_id"])
-        expires_at = cand["expires_at"]
-        if not expires_at:
-            retention_days = memory_controls()["default_retention_days"]
-            if retention_days > 0:
-                expires_at = (
-                    datetime.now(UTC) + timedelta(days=retention_days)
-                ).isoformat(timespec="seconds")
-        memory_id = store.commit_memory(
-            candidate_id=candidate_id,
-            namespace=cand["namespace"],
-            claim=cand["claim"],
-            kind=cand["kind"],
-            subject_key=policy.subject_key(cand["claim"]),
-            evidence_span=cand["evidence_span"],
-            source_hash=inp.get("content_hash", ""),
-            scan_id=scan["scan_id"] if scan else None,
-            approved_by="owner" if cand["namespace"] == settings.owner_namespace else "demo",
-            expires_at=expires_at,
-            supersedes=supersede,
-        )
-        store.set_candidate_state(candidate_id, "approved")
-        detail = {"memory_id": memory_id}
-        if conflict_ids and not supersede:
-            detail["conflicts_acknowledged"] = conflict_ids
-        store.event("candidate.approved", candidate_id, detail)
+            conflicts = conflict_memories(cand)
+            conflict_ids = [m["memory_id"] for m in conflicts]
+            # supersede=<memory_id> replaces the conflicting memory; supersede="none"
+            # is the owner's explicit judgment that the overlap is not a real
+            # conflict — the acknowledgement is itself a ledger-visible decision.
+            if conflict_ids and supersede != "none" and supersede not in conflict_ids:
+                raise HTTPException(
+                    409,
+                    {
+                        "detail": "contradiction requires explicit supersede",
+                        "conflicts_with": conflict_ids,
+                    },
+                )
+            if supersede == "none":
+                supersede = None
 
-        memory = store.get_memory(memory_id)
-        receipts = []
-        if supersede:
-            pinecone_index.delete_memory(supersede)
-        if memory and pinecone_index.index_memory(memory):
-            receipts.append("pinecone")
-        if receipts:
-            store.event("memory.exported", memory_id, {"receipts": receipts})
-        return {"memory_id": memory_id, "receipts": receipts}
+            scan = store.latest_scan_for_input(cand["input_id"])
+            expires_at = cand["expires_at"]
+            if not expires_at:
+                retention_days = memory_controls()["default_retention_days"]
+                if retention_days > 0:
+                    expires_at = (
+                        datetime.now(UTC) + timedelta(days=retention_days)
+                    ).isoformat(timespec="seconds")
+            memory_id = store.commit_memory(
+                candidate_id=candidate_id,
+                namespace=cand["namespace"],
+                claim=cand["claim"],
+                kind=cand["kind"],
+                subject_key=policy.subject_key(cand["claim"]),
+                evidence_span=cand["evidence_span"],
+                source_hash=inp.get("content_hash", ""),
+                scan_id=scan["scan_id"] if scan else None,
+                approved_by="owner"
+                if cand["namespace"] == settings.owner_namespace
+                else "demo",
+                expires_at=expires_at,
+                supersedes=supersede,
+            )
+            store.set_candidate_state(candidate_id, "approved")
+            detail = {"memory_id": memory_id}
+            if conflict_ids and not supersede:
+                detail["conflicts_acknowledged"] = conflict_ids
+            store.event("candidate.approved", candidate_id, detail)
+
+        background_tasks.add_task(export_memory_background, memory_id, supersede)
+        return {"memory_id": memory_id, "receipts": [], "indexing": "queued"}
 
     @app.post("/memory/candidates/{candidate_id}/reject")
     def reject(
@@ -1222,12 +1454,27 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
         reason: str = "owner_rejected",
         x_owner_token: str | None = Header(default=None),
     ):
-        cand = candidate_or_404(candidate_id)
-        if not can_decide(request, cand, owner_authorized(request, x_owner_token)):
-            raise HTTPException(403, "owner token required")
-        store.set_candidate_state(candidate_id, "owner_rejected", [reason])
-        store.event("candidate.rejected", candidate_id, {"reason": reason})
-        return {"candidate_id": candidate_id, "policy_state": "owner_rejected"}
+        authorized = owner_authorized(request, x_owner_token)
+        with decision_lock:
+            cand = candidate_or_404(candidate_id)
+            if not can_decide(request, cand, authorized):
+                raise HTTPException(403, "owner token required")
+            state = cand["policy_state"]
+            if state in {"pending", "contradiction_review"}:
+                store.set_candidate_state(candidate_id, "owner_rejected", [reason])
+                store.event("candidate.rejected", candidate_id, {"reason": reason})
+                return {
+                    "candidate_id": candidate_id,
+                    "policy_state": "owner_rejected",
+                    "already": False,
+                }
+            if state == "owner_rejected":
+                return {
+                    "candidate_id": candidate_id,
+                    "policy_state": state,
+                    "already": True,
+                }
+            raise HTTPException(409, f"candidate is {state}")
 
     @app.post("/memory/query", response_model=QueryResponse)
     def query(
@@ -1488,6 +1735,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
     def forget_memory(
         memory_id: str,
         request: Request,
+        background_tasks: BackgroundTasks,
         x_owner_token: str | None = Header(default=None),
     ):
         """One-tap correction from the profile view: the owner (or the
@@ -1506,7 +1754,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             raise HTTPException(403, "owner token required")
         forgotten = store.forget_memory(memory_id)
         if forgotten:
-            pinecone_index.delete_memory(memory_id)
+            background_tasks.add_task(delete_index_background, memory_id)
         return {"memory_id": memory_id, "forgotten": forgotten}
 
     @app.post("/memory/{memory_id}/correct")

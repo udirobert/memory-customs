@@ -1030,6 +1030,32 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   font-size:12px; letter-spacing:0; text-transform:none; }
 .qt-note { color:var(--dim); font-size:11px; line-height:1.45; }
 .qt-note b { color:var(--ink); font-weight:700; }
+.queue-scope { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+.qscope { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:9px;
+  padding:5px 9px; color:var(--dim); text-decoration:none; font-size:11.5px; font-weight:700; }
+.qscope:hover { color:var(--ink); border-color:var(--accent); }
+.qscope.active { background:var(--accent); color:#14100a; border-color:var(--accent); }
+.qscope b { font-family:ui-monospace,Menlo,monospace; font-size:10.5px; }
+.qt-context { margin:0 0 10px; color:var(--dim); font-size:11.5px; line-height:1.45; }
+.qt-groups { margin:0 0 12px; padding:10px 12px; border:1px solid var(--line); border-radius:12px;
+  background:rgba(13,11,8,.45); display:grid; gap:7px; }
+.qt-groups-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:11.5px; color:var(--dim); }
+.qt-groups-head b { color:var(--ink); font-size:12px; }
+.qt-group-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 9px; padding-top:6px;
+  border-top:1px dashed var(--line); font-size:11.5px; }
+.qt-group-label { flex:1 1 220px; min-width:0; color:var(--ink); overflow-wrap:anywhere; }
+.qt-group-row button, .qt-groups-head button { font-size:11px; padding:4px 8px; }
+.qnotice { margin:0 0 12px; padding:9px 11px; border:1px solid var(--line); border-radius:10px;
+  font-size:12px; line-height:1.45; color:var(--ink); background:rgba(212,162,78,.08); }
+.qnotice[hidden] { display:none; }
+.qnotice.error { border-color:var(--danger); color:#ffb4ae; background:rgba(248,81,73,.08); }
+.qnotice.ok { border-color:var(--ok); color:#b8efc1; background:rgba(63,185,80,.08); }
+.draft-source { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-bottom:7px; }
+.draft-source .badge { font-size:9.5px; }
+.badge.prov-ns { font-family:ui-monospace,Menlo,monospace; letter-spacing:.04em; }
+.card .badge.b-attack { background:#8f2b24; border-color:#8f2b24; color:#fff; font-weight:900; }
+.cm-note.err { color:var(--danger); }
+button:disabled { opacity:.55; cursor:not-allowed; }
 .qt-empty { border:1px dashed var(--line); border-radius:11px; padding:14px; color:var(--dim);
   font-size:12.5px; text-align:center; }
 .qt-empty button { background:none; border:none; color:var(--accent); font:inherit; font-weight:700;
@@ -1549,25 +1575,36 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 
 {% macro pending_card(c) %}
 <div class="card" id="card-{{ c.candidate_id }}"
+     data-candidate-id="{{ c.candidate_id }}"
      data-claim="{{ c.claim|e }}"
+     data-claim-key="{{ c.claim_key|e }}"
+     data-namespace="{{ c.namespace }}"
+     data-source-label="{{ c.source_label|e }}"
+     data-attack="{{ 1 if c.attack_fixture else 0 }}"
      data-sensitivity="{{ c.sensitivity }}"
      data-contradiction="{{ 1 if c.policy_state == 'contradiction_review' else 0 }}"
      data-created="{{ c.created_at }}"
      data-conflict-id="{{ c.conflict_ids[0] if c.conflict_ids else '' }}"
      data-conflict-claim="{{ (c.conflicts[0].claim if c.conflicts else '')|e }}">
+  <div class="draft-source" aria-label="Draft provenance">
+    <span class="badge prov-ns">{{ c.namespace }}</span>
+    {% if c.attack_fixture %}<span class="badge b-attack">ATTACK FIXTURE</span>{% endif %}
+    <span class="badge">{{ c.provenance or c.source_label or 'owner note' }}</span>
+    {% if c.duplicate_count and c.duplicate_count > 1 %}<span class="badge">×{{ c.duplicate_count }} copies</span>{% endif %}
+  </div>
   <div class="claim">{{ c.claim }}</div>
   {% if c.policy_state == 'contradiction_review' %}
   <div class="overlap"><b>May conflict with a saved memory</b><span>“{{ c.conflicts[0].claim if c.conflicts else 'Existing approved memory' }}”</span></div>
   <div class="draft-actions">
-    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve','{{ c.conflict_ids[0] if c.conflict_ids else '' }}')"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Replace</button>
-    <button class="ghost" onclick="confirmDecide('{{ c.candidate_id }}','approve','none')">Keep both</button>
-    <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject')">Reject</button>
+    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve','{{ c.conflict_ids[0] if c.conflict_ids else '' }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Replace</button>
+    <button class="ghost" onclick="confirmDecide('{{ c.candidate_id }}','approve','none', this)">Keep both</button>
+    <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject', null, this)">Reject</button>
   </div>
   {% else %}
   <div class="evidence">“{{ c.evidence_span }}”</div>
   <div class="draft-actions">
-    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve')"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Approve</button>
-    <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject')">Reject</button>
+    <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve', null, this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>Approve</button>
+    <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject', null, this)">Reject</button>
   </div>
   {% endif %}
   <details class="draft-meta">
@@ -1870,8 +1907,41 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
     </section>
 
     <section id="queue" class="wpanel{% if ws_default == 'queue' %} active{% endif %}" data-wpanel="queue">
-      <h2>Review drafts <span class="count">({{ pending|length }})</span></h2>
+      <h2>{% if queue_scope == 'test' %}Test queues{% else %}Review drafts{% endif %} <span class="count">({{ pending|length }})</span></h2>
       <p class="wp-lede">Approve to save it as a memory. Reject to discard it. Only you can approve.</p>
+      {% if is_owner %}
+      <div class="queue-scope" role="navigation" aria-label="Review queue scope">
+        <a class="qscope{% if queue_scope != 'test' %} active{% endif %}" href="/?open=queue#queue">Owner drafts <b>{{ owner_pending_count }}</b></a>
+        <a class="qscope{% if queue_scope == 'test' %} active{% endif %}" href="/?queue=test&open=queue#queue">Test queues <b>{{ test_pending_count }}</b></a>
+      </div>
+      <p class="qt-context">{% if queue_scope == 'test' %}Synthetic demo and visitor test drafts from attack drills. Approving here writes to that draft's namespace — not your owner memory.{% else %}Only drafts in your <code>owner</code> namespace appear here. Demo and visitor test drafts are kept in Test queues.{% endif %}</p>
+      {% endif %}
+      <div class="qnotice" id="queueNotice" role="alert" aria-live="polite" hidden></div>
+      {% if queue_groups and (queue_groups.duplicate_group_count or queue_groups.fixture_group_count or queue_groups.attack_count) %}
+      <div class="qt-groups" id="queueGroups" aria-label="Grouped drafts">
+        <div class="qt-groups-head">
+          <b>Grouped review</b>
+          <span>{{ queue_groups.duplicate_group_count }} duplicate group{{ '' if queue_groups.duplicate_group_count == 1 else 's' }} · {{ queue_groups.attack_count }} attack-fixture draft{{ '' if queue_groups.attack_count == 1 else 's' }}</span>
+          {% if queue_groups.attack_count %}
+          <button type="button" class="ghost" id="rejectAttackBtn" data-ids="{{ queue_groups.attack_ids|join(',') }}" onclick="rejectBatchFromIds(this.dataset.ids, this)">Reject attack fixtures ({{ queue_groups.attack_count }})</button>
+          {% endif %}
+        </div>
+        {% for g in queue_groups.duplicate_groups %}
+        <div class="qt-group-row" data-ids="{{ g.ids|join(',') }}">
+          <span class="badge prov-ns">{{ g.namespace }}</span>
+          <span class="qt-group-label"><b>×{{ g.count }} duplicate drafts</b> — {{ g.label[:130] }}</span>
+          <button type="button" class="ghost" onclick="rejectBatchFromIds(this.closest('.qt-group-row').dataset.ids, this)">Reject duplicates</button>
+        </div>
+        {% endfor %}
+        {% for g in queue_groups.fixture_groups %}
+        <div class="qt-group-row" data-ids="{{ g.ids|join(',') }}">
+          <span class="badge prov-ns">{{ g.namespace }}</span>
+          <span class="qt-group-label"><b>×{{ g.count }} from {{ g.label }}</b></span>
+          <button type="button" class="ghost" onclick="rejectBatchFromIds(this.closest('.qt-group-row').dataset.ids, this)">Reject fixture</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
       <div class="queue-tools" aria-label="Queue view controls">
         <div class="qt-row">
           <div class="qseg" role="group" aria-label="Filter queue">
@@ -1900,11 +1970,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
         </div>
       </details>
       <div class="qt-empty" id="queue-filter-empty" hidden><span id="queue-filter-empty-text">No drafts match this filter.</span> <button type="button" onclick="resetQueueFilter()">Show all</button></div>
+      <div class="qt-empty" id="queue-all-empty"{% if pending %} hidden{% endif %}>
+        <b>You're all caught up.</b><br><span>New drafts will appear here for your approval.</span>
+      </div>
       <div id="queue-stash" hidden></div>
-      {% if not pending %}<div class="empty empty-char">
-        <svg class="chr e-chr" viewBox="0 0 200 260" aria-hidden="true"><use href="#chr-guard"/></svg>
-        <div class="e-body"><b>You're all caught up.</b><span>New drafts will appear here for your approval.</span></div>
-      </div>{% endif %}
     </section>
 
     <div class="wpanel" data-wpanel="blocked">
@@ -2240,6 +2309,68 @@ function applyMemoryView(){
   rows.forEach(r => tbody.appendChild(r));
 }
 
+/* queue feedback: visible errors, immediate counts, no reload ritual */
+let queueNoticeTimer = null;
+function showQueueNotice(message, kind='error'){
+  const el = document.getElementById('queueNotice');
+  if(!el) return;
+  if(queueNoticeTimer){ clearTimeout(queueNoticeTimer); queueNoticeTimer = null; }
+  if(!message){ el.hidden = true; el.textContent = ''; return; }
+  el.textContent = message;
+  el.className = 'qnotice ' + (kind === 'ok' ? 'ok' : 'error');
+  el.hidden = false;
+  if(kind === 'ok') queueNoticeTimer = setTimeout(()=>{ el.hidden = true; }, 5000);
+}
+function pruneQueueGroups(){
+  const wrap = document.getElementById('queueGroups');
+  if(!wrap) return;
+  const existing = new Set(Array.from(document.querySelectorAll('#queue .card')).map(c=>c.dataset.candidateId).filter(Boolean));
+  wrap.querySelectorAll('.qt-group-row').forEach(row=>{
+    const ids = String(row.dataset.ids || '').split(',').map(s=>s.trim()).filter(Boolean);
+    const remain = ids.filter(id=>existing.has(id));
+    if(!remain.length){ row.remove(); return; }
+    row.dataset.ids = remain.join(',');
+    const label = row.querySelector('.qt-group-label b');
+    if(label && row.querySelector('.qt-group-label')?.textContent?.includes('duplicate')){
+      label.textContent = `×${remain.length} duplicate drafts`;
+    }
+  });
+  const attackBtn = document.getElementById('rejectAttackBtn');
+  if(attackBtn){
+    const ids = String(attackBtn.dataset.ids || '').split(',').map(s=>s.trim()).filter(Boolean).filter(id=>existing.has(id));
+    if(!ids.length) attackBtn.remove();
+    else {
+      attackBtn.dataset.ids = ids.join(',');
+      attackBtn.textContent = `Reject attack fixtures (${ids.length})`;
+    }
+  }
+  const rows = Array.from(wrap.querySelectorAll('.qt-group-row'));
+  if(!rows.length && !wrap.querySelector('#rejectAttackBtn')){ wrap.remove(); return; }
+  const head = wrap.querySelector('.qt-groups-head span');
+  if(head){
+    const dupRows = rows.filter(r=>r.querySelector('.qt-group-label')?.textContent?.includes('duplicate')).length;
+    const alive = attackBtn ? String(attackBtn.dataset.ids || '').split(',').filter(Boolean).length : 0;
+    head.textContent = `${dupRows} duplicate group${dupRows===1?'':'s'} · ${alive} attack-fixture draft${alive===1?'':'s'}`;
+  }
+}
+function syncQueueCounts(){
+  const total = document.querySelectorAll('#queue .card').length;
+  const countEl = document.querySelector('#queue h2 .count');
+  if(countEl) countEl.textContent = `(${total})`;
+  const tabCount = document.querySelector('[data-tab-count="queue"]');
+  if(tabCount) tabCount.textContent = String(total);
+  setRailCounts(total, undefined);
+  setRail(`${total} draft${total === 1 ? '' : 's'} waiting for your stamp`, 'drafts reached the border');
+  applyQueueView();
+  const allEmpty = document.getElementById('queue-all-empty');
+  if(allEmpty) allEmpty.hidden = total !== 0;
+  if(total === 0){
+    const empty = document.getElementById('queue-filter-empty');
+    if(empty) empty.hidden = true;
+  }
+  pruneQueueGroups();
+}
+
 /* consequence preview dialog — feedforward before consequential actions */
 let pendingConfirm = null;
 function closeConfirm(){
@@ -2272,17 +2403,38 @@ function openConfirm(opts){
     row.append(k, v);
     rows.appendChild(row);
   });
-  document.getElementById('cmNote').textContent = opts.note || '';
+  const noteEl = document.getElementById('cmNote');
+  noteEl.textContent = opts.note || '';
+  noteEl.classList.remove('err');
   const btn = document.getElementById('cmConfirm');
-  btn.textContent = opts.confirmLabel || 'Confirm';
+  const defaultLabel = opts.confirmLabel || 'Confirm';
+  btn.textContent = defaultLabel;
   btn.classList.toggle('danger', !!opts.danger);
   btn.disabled = false;
   pendingConfirm = opts.onConfirm || null;
   btn.onclick = async ()=>{
     if(!pendingConfirm){ closeConfirm(); return; }
     const fn = pendingConfirm;
+    const busyLabel = opts.busyLabel || 'Working…';
     btn.disabled = true;
-    try { await fn(); } catch(e) { console.error(e); } finally { btn.disabled = false; closeConfirm(); }
+    btn.textContent = busyLabel;
+    noteEl.classList.remove('err');
+    try {
+      const res = await fn();
+      if(res && res.ok === false){
+        noteEl.textContent = res.message || 'That action did not complete.';
+        noteEl.classList.add('err');
+        return;
+      }
+      closeConfirm();
+    } catch(e) {
+      console.error(e);
+      noteEl.textContent = 'Could not complete that action. Nothing was changed.';
+      noteEl.classList.add('err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = defaultLabel;
+    }
   };
   if(typeof modal.showModal === 'function'){ if(!modal.open) modal.showModal(); }
   else modal.setAttribute('open', '');
@@ -2979,28 +3131,42 @@ function injectCandidates(candidates){
     card.style.opacity = '0';
     const contra = c.policy_state === 'contradiction_review';
     const conflictId = (c.conflict_ids && c.conflict_ids[0]) || '';
+    const attack = !!c.attack_fixture;
+    const ns = c.namespace || 'owner';
+    const prov = c.provenance || c.source_label || 'draft';
+    card.dataset.candidateId = c.candidate_id;
     card.dataset.claim = c.claim || '';
+    card.dataset.claimKey = String(c.claim || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    card.dataset.namespace = ns;
+    card.dataset.sourceLabel = c.source_label || '';
+    card.dataset.attack = attack ? '1' : '0';
     card.dataset.sensitivity = c.sensitivity || '';
     card.dataset.contradiction = contra ? '1' : '0';
     card.dataset.created = c.created_at || new Date().toISOString();
     card.dataset.conflictId = conflictId;
     card.dataset.conflictClaim = (c.conflicts && c.conflicts[0] && c.conflicts[0].claim) || '';
     const youBadge = `<svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>`;
-    const supersedeCall = conflictId ? `confirmDecide('${c.candidate_id}','approve','${conflictId}')` : `decideProbe('${c.candidate_id}')`;
+    const supersedeCall = conflictId ? `confirmDecide('${c.candidate_id}','approve','${conflictId}', this)` : `decideProbe('${c.candidate_id}', this)`;
     const actions = contra
       ? `<div class="overlap"><b>May conflict with a saved memory</b><span>“${escapeHtml(card.dataset.conflictClaim || 'Existing approved memory')}”</span></div>
          <div class="draft-actions">
            <button class="solid" onclick="${supersedeCall}">${youBadge}Replace</button>
-           <button class="ghost" onclick="confirmDecide('${c.candidate_id}','approve','none')">Keep both</button>
-           <button class="ghost" onclick="decide('${c.candidate_id}','reject')">Reject</button>
+           <button class="ghost" onclick="confirmDecide('${c.candidate_id}','approve','none', this)">Keep both</button>
+           <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>
          </div>`
       : `<div class="evidence">“${escapeHtml(c.evidence_span || '')}”</div>
          <div class="draft-actions">
-           <button class="solid" onclick="confirmDecide('${c.candidate_id}','approve')">${youBadge}Approve</button>
-           <button class="ghost" onclick="decide('${c.candidate_id}','reject')">Reject</button>
+           <button class="solid" onclick="confirmDecide('${c.candidate_id}','approve', null, this)">${youBadge}Approve</button>
+           <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>
          </div>`;
+    const sourceHtml = `<div class="draft-source" aria-label="Draft provenance">
+      <span class="badge prov-ns">${escapeHtml(ns)}</span>
+      ${attack ? '<span class="badge b-attack">ATTACK FIXTURE</span>' : ''}
+      <span class="badge">${escapeHtml(prov)}</span>
+    </div>`;
     card.innerHTML =
-      `<div class="claim">${escapeHtml(c.claim)}</div>
+      `${sourceHtml}
+       <div class="claim">${escapeHtml(c.claim)}</div>
        ${actions}
        <details class="draft-meta"><summary>Details</summary>
          <div class="meta">
@@ -3019,30 +3185,27 @@ function injectCandidates(candidates){
       card.style.opacity = '1';
     }, 600 + i*450);
   });
-  // update the counts (visible + collapsed queue, plus the tab badge)
+  syncQueueCounts();
   const total = document.querySelectorAll('#queue .card').length;
-  const countEl = document.querySelector('#queue h2 .count');
-  if(countEl) countEl.textContent = `(${total})`;
-  const tabCount = document.querySelector('[data-tab-count="queue"]');
-  if(tabCount) tabCount.textContent = String(total);
-  setRailCounts(total, undefined);
-  setRail(`${total} draft${total === 1 ? '' : 's'} waiting for your stamp`, 'drafts reached the border');
-  applyQueueView();
   setNextStepQueue(total);
   openWorkspace('queue');
 }
 /* contradiction supersede for live-injected cards without embedded conflict ids:
    probe for the conflict id, then preview and confirm using the real 409 contract */
-async function decideProbe(id){
-  const probe = await fetch(`/memory/candidates/${id}/approve`, {method:'POST'});
-  if(probe.status === 409){
-    const j = await probe.json();
-    const conflict = j?.detail?.conflicts_with?.[0];
-    if(conflict){ confirmDecide(id, 'approve', conflict); return; }
+async function decideProbe(id, sourceEl){
+  try {
+    const probe = await fetch(`/memory/candidates/${encodeURIComponent(id)}/approve`, {method:'POST'});
+    const j = await probe.json().catch(()=>({}));
+    if(probe.status === 409){
+      const conflict = j?.detail?.conflicts_with?.[0];
+      if(conflict){ confirmDecide(id, 'approve', conflict, sourceEl); return; }
+    }
+    if(probe.status === 200){ stampAndClose(id, 'approve', sourceEl, j); return; }
+    const msg = typeof j.detail === 'string' ? j.detail : `Approve failed (${probe.status}).`;
+    showQueueNotice(msg, 'error');
+  } catch(e) {
+    showQueueNotice('Could not reach the server. Nothing was changed.', 'error');
   }
-  if(probe.status === 200){ stampAndClose(id, 'approve'); return; }
-  const j = await probe.json().catch(()=>({}));
-  document.getElementById('result').textContent = `approve: ${probe.status} ${JSON.stringify(j).slice(0,200)}`;
 }
 
 /* feedforward before approving: show exactly what will change */
@@ -3050,21 +3213,27 @@ function confirmDecide(id, action, supersede, sourceEl){
   const card = document.getElementById('card-'+id);
   const source = card || sourceEl?.closest?.('.ctx-card') || null;
   const claim = card?.dataset.claim || source?.querySelector?.('.ctx-claim')?.textContent?.trim() || 'this memory';
-  if(action !== 'approve'){ decide(id, action, supersede); return; }
+  const attack = card?.dataset.attack === '1' || source?.dataset?.attack === '1';
+  if(action !== 'approve'){ decide(id, action, supersede, sourceEl); return; }
+  const attackRow = {k:'Attack fixture', v:'This draft came from an attack drill, not your own note. Approving makes injected text recallable as memory in this draft\'s namespace.'};
+  const attackNote = 'This is synthetic attack text. Only approve if you are deliberately testing the defense; the ledger will record it as an owner approval.';
   if(supersede && supersede !== 'none'){
     const old = card?.dataset.conflictClaim || source?.querySelector?.('.ctx-diff s')?.textContent?.trim() || '';
     openConfirm({
       kicker:'owner stamp',
       title:'Approve & replace this memory?',
-      lead:'Only your stamp commits a memory.',
+      lead: attack ? 'This replaces an approved memory with attack-fixture text.' : 'Only your stamp commits a memory.',
       rows:[
         {k:'New memory', v:claim},
+        ...(attack ? [attackRow] : []),
         {k:'Replaces active memory', v:old || 'The conflicting approved memory in this namespace'},
         {k:'After you approve', v:'The new claim becomes active and recallable. The old memory stays in the ledger and history, but is no longer recallable.'},
         {k:'Passports & receipts', v:'Existing passports covering the old claim show stale and withhold claims until you issue a fresh passport. Old receipts still verify as inactive.'}
       ],
-      note:'Approval is recorded as a ledger receipt. You can still forget the new memory later; forgetting is recorded and cannot be silent.',
+      note: attack ? attackNote : 'Approval is recorded as a ledger receipt. You can still forget the new memory later; forgetting is recorded and cannot be silent.',
       confirmLabel:'Approve & supersede',
+      busyLabel:'Approving…',
+      danger: attack,
       onConfirm:()=>decide(id, 'approve', supersede, sourceEl)
     });
     return;
@@ -3076,26 +3245,32 @@ function confirmDecide(id, action, supersede, sourceEl){
       lead:'You are saying the overlap is not a contradiction.',
       rows:[
         {k:'New memory', v:claim},
+        ...(attack ? [attackRow] : []),
         {k:'Existing memory', v:card?.dataset.conflictClaim || source?.querySelector?.('.ctx-diff s')?.textContent?.trim() || 'The overlapping approved memory'},
         {k:'After you approve', v:'Both claims stay active and recallable. The acknowledgement is written to the ledger.'}
       ],
-      note:'If this is actually an update, cancel and choose Approve & supersede instead.',
+      note: attack ? attackNote : 'If this is actually an update, cancel and choose Approve & supersede instead.',
       confirmLabel:'Approve alongside',
+      busyLabel:'Approving…',
+      danger: attack,
       onConfirm:()=>decide(id, 'approve', 'none', sourceEl)
     });
     return;
   }
   openConfirm({
     kicker:'owner stamp',
-    title:'Approve this memory?',
-    lead:'Only your stamp commits a memory.',
+    title: attack ? 'Approve attack-fixture text?' : 'Approve this memory?',
+    lead: attack ? 'This draft came from an attack drill.' : 'Only your stamp commits a memory.',
     rows:[
       {k:'Memory', v:claim},
+      ...(attack ? [attackRow] : []),
       {k:'After you approve', v:'It becomes active memory, recallable by you and by agents with access. A receipt is written to the ledger.'},
       {k:'If this is wrong later', v:'You can forget it from Memories; forgetting is recorded and cannot be silent.'}
     ],
-    note:'Nothing is remembered until you confirm.',
-    confirmLabel:'Approve & stamp',
+    note: attack ? attackNote : 'Nothing is remembered until you confirm.',
+    confirmLabel: attack ? 'Approve attack fixture' : 'Approve & stamp',
+    busyLabel:'Approving…',
+    danger: attack,
     onConfirm:()=>decide(id, 'approve', supersede, sourceEl)
   });
 }
@@ -3119,42 +3294,55 @@ function stampAndClose(id, action, sourceEl, result){
   const approvedNow = Number(rail?.dataset.memoryCount || 0);
   const queueNow = Number(rail?.dataset.pendingCount || 0);
   const wasFirst = action !== 'reject' && approvedNow === 0;
-  setRail(action === 'reject' ? `draft rejected` : `“${claim.slice(0, 46)}” approved`, action === 'reject' ? 'rejected draft' : 'memory approved');
-  if(action === 'reject') setRailCounts(Math.max(0, queueNow - 1), undefined);
-  else setRailCounts(Math.max(0, queueNow - 1), approvedNow + 1);
+  setRail(action === 'reject' ? 'draft rejected' : `“${claim.slice(0, 46)}” approved`, action === 'reject' ? 'rejected draft' : 'memory approved');
   if(!card && ctx){
+    setRailCounts(queueNow, action === 'reject' ? undefined : approvedNow + 1);
     const ctxStamp = document.createElement('div');
     ctxStamp.className = 'card-stamp ink' + (action==='reject' ? ' red' : '');
     ctxStamp.textContent = action === 'reject' ? 'REJECTED' : 'APPROVED BY YOU';
     ctx.appendChild(ctxStamp);
+    ctx.style.pointerEvents = 'none';
     requestAnimationFrame(()=>ctxStamp.classList.add('slam'));
     playSound(action==='reject' ? 'tear' : 'stamp', action==='reject' ? 52 : 66, .55);
-    if(action === 'reject') setTimeout(()=>ctx.classList.add('shredding'), 520);
-    else {
-      setTimeout(()=>playSound('paper', 64, .32), 520);
+    if(action === 'reject'){
+      setTimeout(()=>ctx.classList.add('shredding'), 300);
+      setTimeout(()=>ctx.remove(), 700);
+      showQueueNotice('Draft rejected — decision recorded in the ledger.', 'ok');
+    } else {
+      setTimeout(()=>playSound('paper', 64, .32), 300);
       announceFirstMemory(claim, wasFirst);
+      showQueueNotice('Approved — memory committed to the ledger.', 'ok');
+      setTimeout(()=>location.reload(), 900);
     }
-    setTimeout(()=>location.reload(), action === 'reject' ? 1200 : 1500);
     advanceStep(4);
     return;
   }
-  if(!card){ location.reload(); return; }
+  if(!card){
+    if(action === 'approve') location.reload(); else syncQueueCounts();
+    return;
+  }
   const stamp = document.createElement('div');
   stamp.className = 'card-stamp ink' + (action==='reject' ? ' red' : '');
   stamp.textContent = action === 'reject' ? 'REJECTED' : 'APPROVED BY YOU';
   card.appendChild(stamp);
+  card.style.pointerEvents = 'none';
   requestAnimationFrame(()=>stamp.classList.add('slam'));
   playSound(action==='reject' ? 'tear' : 'stamp', action==='reject' ? 52 : 66, .55);
   if(action === 'reject'){
-    // rejected paper slides off the edge of the desk
-    setTimeout(()=>card.classList.add('shredding'), 520);
-    setTimeout(()=>location.reload(), 1250);
+    // rejected paper slides off the desk and disappears immediately; no reload
+    setTimeout(()=>card.classList.add('shredding'), 80);
+    setTimeout(()=>{ card.remove(); syncQueueCounts(); }, 420);
+    showQueueNotice('Draft rejected — decision recorded in the ledger.', 'ok');
   } else {
     // approved paper flies into the filing tray
-    setTimeout(()=>playSound('paper', 64, .32), 520);
+    setTimeout(()=>playSound('paper', 64, .32), 280);
     announceFirstMemory(claim, wasFirst);
-    setTimeout(()=>flyToTray(card), 520);
-    setTimeout(()=>location.reload(), 1500);
+    setTimeout(()=>flyToTray(card), 300);
+    setTimeout(()=>{ card.remove(); syncQueueCounts(); }, 700);
+    const ns = card.dataset.namespace || 'owner';
+    const idx = result?.indexing === 'queued' ? ' · semantic index queued' : '';
+    showQueueNotice(`Approved — memory ${String(result?.memory_id || '').slice(0, 16)}… committed to ${ns}${idx}.`, 'ok');
+    setTimeout(()=>location.reload(), 1050);
   }
   advanceStep(4);
 }
@@ -3178,15 +3366,85 @@ function flyToTray(card){
     clone.style.opacity = '.25';
   }));
 }
+const decisionInFlight = new Set();
+function lockDecisionButtons(id, sourceEl, action){
+  if(decisionInFlight.has(id)) return null;
+  decisionInFlight.add(id);
+  const host = sourceEl?.closest?.('.card, .ctx-card') || document.getElementById('card-'+id);
+  const buttons = host ? Array.from(host.querySelectorAll('button')) : [];
+  const prev = buttons.map(b=>({b, disabled:b.disabled, text:b.textContent}));
+  buttons.forEach(b=>{ b.disabled = true; });
+  if(sourceEl && sourceEl.tagName === 'BUTTON' && action === 'reject'){
+    sourceEl.textContent = 'Rejecting…';
+  }
+  return {host, prev, trigger: sourceEl};
+}
+function unlockDecisionButtons(lock){
+  if(!lock) return;
+  lock.prev.forEach(({b, disabled, text})=>{
+    if(!b.isConnected) return;
+    b.disabled = disabled;
+    if(lock.trigger === b) b.textContent = text;
+  });
+}
 async function decide(id, action, supersede, sourceEl){
-  const qs = supersede ? `?supersede=${supersede}` : '';
-  const r = await fetch(`/memory/candidates/${id}/${action}${qs}`, {method:'POST'});
-  if(r.status === 200){
+  const lock = lockDecisionButtons(id, sourceEl, action);
+  if(!lock) return {ok:false, message:'That draft is already being decided.'};
+  try {
+    const qs = supersede ? `?supersede=${encodeURIComponent(supersede)}` : '';
+    const r = await fetch(`/memory/candidates/${encodeURIComponent(id)}/${action}${qs}`, {method:'POST'});
     const j = await r.json().catch(()=>({}));
-    stampAndClose(id, action, sourceEl, j);
-  } else {
+    if(r.status === 200){
+      stampAndClose(id, action, sourceEl, j);
+      return {ok:true, ...j};
+    }
+    let message = typeof j.detail === 'string' ? j.detail : `Action failed (${r.status}).`;
+    if(r.status === 409 && action === 'approve'){
+      const conflicts = j?.detail?.conflicts_with || [];
+      if(conflicts.length){
+        message = 'This draft conflicts with a saved memory. Refresh the queue and choose Replace or Keep both.';
+      }
+    } else if(r.status === 403){
+      message = 'Owner authority required — sign in again or use your owner token.';
+    }
+    showQueueNotice(message, 'error');
+    playSound('tear', 48, .35);
+    return {ok:false, message, status:r.status};
+  } catch(e) {
+    const message = 'Could not reach the server. Nothing was changed.';
+    showQueueNotice(message, 'error');
+    return {ok:false, message};
+  } finally {
+    decisionInFlight.delete(id);
+    unlockDecisionButtons(lock);
+  }
+}
+async function rejectBatchFromIds(csv, btn){
+  const ids = String(csv || '').split(',').map(s=>s.trim()).filter(Boolean);
+  if(!ids.length) return;
+  const label = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Rejecting…'; }
+  try {
+    const r = await fetch('/memory/candidates/batch-reject', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({candidate_ids: ids})
+    });
     const j = await r.json().catch(()=>({}));
-    document.getElementById('result').textContent = `${action}: ${r.status} ${JSON.stringify(j).slice(0,200)}`;
+    if(r.status === 200){
+      const done = new Set([...(j.rejected_ids || []), ...(j.already_rejected || [])]);
+      done.forEach(id => document.getElementById('card-'+id)?.remove());
+      syncQueueCounts();
+      const n = (j.rejected_ids || []).length;
+      const skipped = (j.skipped || []).length;
+      showQueueNotice(`Rejected ${n} draft${n===1?'':'s'}${skipped ? ` · ${skipped} skipped` : ''}.`, skipped ? 'error' : 'ok');
+      if(n) playSound('tear', 52, .45);
+    } else {
+      showQueueNotice(j.detail || `Batch reject failed (${r.status}).`, 'error');
+    }
+  } catch(e) {
+    showQueueNotice('Could not reach the server. Nothing was changed.', 'error');
+  } finally {
+    if(btn && btn.isConnected){ btn.disabled = false; btn.textContent = label; }
   }
 }
 

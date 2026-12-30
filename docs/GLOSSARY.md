@@ -19,7 +19,9 @@ descriptions. When a term changes here, update the UI copy map in
 | **Receipt** | Ledger-backed proof of a memory and its read/verification history | Receipt | `/receipt/{memory_id}`, `receipt_hash` |
 | **Ledger** | Hash-chained append-only event + memory store; source of truth | Ledger | `events`, `verify_chain()` |
 | **Draft** | A proposed memory that crossed scan and extraction but is not memory yet | Draft | `candidate`, `proposal`, `pending_candidates` |
-| **Review queue** | Owner workspace where drafts wait for approval or rejection | Review / Review drafts | `/memory/pending`, `/memory/candidates/...` |
+| **Review queue** | Owner workspace where drafts wait for approval or rejection; owner tab defaults to the `owner` namespace | Review / Review drafts | `/memory/pending`, `/memory/candidates/...` |
+| **Test queues** | Explicit owner view of demo and visitor-namespace drafts from drills and visitor chats; separate from owner work | Test queues | `/?queue=test`, `/memory/pending?namespace=test` |
+| **Batch rejection** | Reject multiple duplicates or attack-fixture drafts in one idempotent action | Reject duplicates / Reject fixture / Reject attack fixtures | `POST /memory/candidates/batch-reject` |
 | **Contradiction review** | A draft that conflicts with an active memory; owner decides supersede or reject | Contradiction | `contradiction_review`, `supersedes` |
 | **Approve** | Owner action that commits a draft as memory | Approve | `/approve` |
 | **Reject** | Owner action that discards a draft without creating memory | Reject | `/reject` |
