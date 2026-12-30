@@ -74,6 +74,53 @@ def test_owner_home_is_a_compact_workspace_with_review_and_lab_disclosed(client)
     assert "Blocked by scan" in home
     assert 'class="lab-fold"' in home
     assert "Security lab" in home
+    assert 'class="landing-hero"' not in home
+    assert 'id="how-it-works"' not in home
+    assert 'id="for-evaluators"' not in home
+
+
+def test_public_home_is_a_landing_page_before_the_demo_workspace(client):
+    home = client.get("/").text
+    assert "Approval-first memory for AI agents" in home
+    assert "Memory your AI agent keeps" in home
+    assert "only with your approval." in home
+    assert (
+        "For developers and teams building assistants that remember users "
+        "across chats and sessions."
+    ) in home
+    assert 'class="hero-btn primary" href="#try-it"' in home
+    assert 'class="nav-cta" href="#try-it"' in home
+    assert "What happens to a note" in home
+    assert "Who it's for" in home
+    assert "Built for agents that remember people" in home
+    assert 'class="compare-table"' in home
+    assert "Live evidence" in home
+    assert "Your demo agent's desk" in home
+    assert 'class="public-nav"' in home
+    assert '<details class="lab-fold" id="lab-fold">' in home
+    assert "Try to break the scanner" in home
+    assert "a border post for agent memory" not in home
+    assert "▸ your personal agent on a Fly.io Sprite" not in home
+    assert "Your agent, on your side." not in home
+    assert "stamp it yourself" not in home
+    assert "watch it cross the border" not in home
+
+    order = [
+        'class="landing-hero"',
+        'id="try-it"',
+        'id="how-it-works"',
+        'id="who-its-for"',
+        'id="why"',
+        'id="proof"',
+        'id="demo-workspace"',
+        'id="workspace"',
+        'id="lab-fold"',
+        'id="for-evaluators"',
+        'id="statusRail"',
+        'id="ledger"',
+    ]
+    positions = [home.index(marker) for marker in order]
+    assert positions == sorted(positions)
 
 
 def test_owner_ledger_shows_latest_events_with_older_disclosed(client, store):

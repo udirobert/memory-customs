@@ -49,7 +49,8 @@ uv run ruff check       # lint clean
   something, then ask about it. Classification is deterministic, not a model
   call: notes go through the governed pipeline, questions answer only from
   approved memory with provenance.
-- **The live bounty** (hero box on `/`, or `POST /demo/bounty`) — paste *your
+- **The live bounty** (inside the folded **Security lab** on `/`, or
+  `POST /demo/bounty`) — paste *your
   own* attack. It is scanned before any model sees it and filed on the public
   scoreboard (`GET /demo/scoreboard`), next to a hash-chained, re-verifiable
   ledger head. Persisted without owner approval so far: **0**.

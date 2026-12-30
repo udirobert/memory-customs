@@ -28,8 +28,26 @@ and solid gold is reserved for primary actions such as **Approve** and **Send**.
 
 Signed-in owners get a compact app view: no marketing hero, onboarding
 stepper, or prompt chips. The security lab is folded behind **Security lab** so
-normal memory work comes first. Visitors keep the public story, guided steps,
-and open lab.
+normal memory work comes first.
+
+Public visitors get a cold-visitor landing page before the workspace:
+
+1. **Hero** — "Memory your AI agent keeps only with your approval." with the
+   audience line "For developers and teams building assistants that remember
+   users across chats and sessions," one primary **Try the live demo** CTA, and
+   a secondary **See how it works** link.
+2. **Live demo** — one guided input with two example chips (Remember a
+   preference / Try to trick it), the three-step guide, and the plain-language
+   pipeline theater.
+3. **What happens to a note**, **Who it's for**, **Why not ordinary memory?**,
+   and **Live evidence** sections, in that order.
+4. **The working demo** control room, with the security lab folded and live
+   status, ledger, and direct tools under **For evaluators**.
+
+The homepage leads with the category (memory for AI agents), audience, and
+outcome. Border and customs language stays as brand flavor and in the security
+lab, never as the first explanation. Keep one primary CTA above the fold and
+leave the full control room intact for owners and judges.
 
 Within **Agent access**, tasks are grouped in this order:
 
@@ -73,6 +91,8 @@ sizing. Do not add one-off font sizes; use the nearest role in this table.
 | Agent grant / scoped key | Agent key |
 | Proposal / candidate / pending | Draft (owner UI); "pending draft" when queued |
 | Waiting for your stamp | Review tab; action label "Review drafts"; drafts are "drafts" |
+| Stamp it yourself (public onboarding) | Approve it yourself |
+| Watch it cross the border (public onboarding) | Watch it get checked |
 | Signed passports / Memory Passports | Memory passports |
 | Export a signed passport | Issue a memory passport |
 | Issue fresh ↗ / fresh copy | Issue fresh passport |
