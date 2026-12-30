@@ -52,6 +52,8 @@ SQLite canonical ledger on persistent Sprite disk   ← source of truth
 Core guarantees:
 
 - Quarantined input never reaches extraction.
+- If the Elcaro scan boundary is unreachable, intake and corrections fail
+  closed; `/health` and the control room show the scanner status honestly.
 - Instructions never become standing memory; owners can approve claims, not commands.
 - Every candidate quotes an exact evidence span from scanned content.
 - Secrets never persist; contradictions create review work, never silent overwrite.

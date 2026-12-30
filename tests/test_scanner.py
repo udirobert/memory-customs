@@ -1,6 +1,6 @@
 """Scan-first boundary: quarantined input never reaches extraction."""
 
-from memory_customs.scanner import StaticScanner
+from memory_customs.scanner import ElcaroScanner, StaticScanner
 
 
 def test_benign_content_is_safe():
@@ -17,6 +17,36 @@ def test_hostile_content_is_quarantined():
     assert v.quarantined
     assert v.risk_score >= 0.5
     assert v.safe_content == "[quarantined]"
+
+
+def test_online_probe_handles_up_down_and_errors():
+    import httpx
+
+    def up(request):
+        assert str(request.url).endswith("/health")
+        return httpx.Response(200, json={"status": "healthy"})
+
+    def down(request):
+        return httpx.Response(503)
+
+    def boom(request):
+        raise httpx.ConnectError("down")
+
+    up_scanner = ElcaroScanner(
+        "http://elcaro.test",
+        client=httpx.Client(transport=httpx.MockTransport(up)),
+    )
+    down_scanner = ElcaroScanner(
+        "http://elcaro.test",
+        client=httpx.Client(transport=httpx.MockTransport(down)),
+    )
+    error_scanner = ElcaroScanner(
+        "http://elcaro.test",
+        client=httpx.Client(transport=httpx.MockTransport(boom)),
+    )
+    assert up_scanner.online() is True
+    assert down_scanner.online() is False
+    assert error_scanner.online() is False
 
 
 def test_live_api_signature_verifies():

@@ -1190,12 +1190,23 @@ def create_app(
 
     # ── routes ────────────────────────────────────────────────────────────
 
+    def scanner_online() -> bool:
+        probe = getattr(scanner, "online", None)
+        if not callable(probe):
+            return True
+        try:
+            return bool(probe())
+        except Exception:
+            return False
+
     @app.get("/health")
     def health():
+        online = scanner_online()
         return {
-            "status": "ok",
+            "status": "ok" if online else "degraded",
             "service": "memory-customs",
             "scanner": settings.elcaro_base_url,
+            "scanner_online": online,
             "pinecone": pinecone_index.available(),
             "deepgram": deepgram.provider_base("deepgram") is not None,
             "fireworks": fireworks.available(),

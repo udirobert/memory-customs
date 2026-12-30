@@ -168,20 +168,21 @@ The control room presents agent work as observable runs, not hidden magic:
   an explicit warning label and modal, not the normal stamp copy.
 - **Inbox layout and progressive disclosure:** the review queue is a
   single-column inbox. Low-risk owner drafts collapse to compact rows with the
-  claim, provenance, inline review-assistant recommendation/risk, and
-  Approve/Reject actions. Conflicts, attack fixtures, elevated-risk drafts, and
-  reject-suggested drafts stay expanded by default with overlap warnings,
-  was/now diffs, and evidence. On compact rows, the evidence span, full
-  assistant reason, policy eligibility, and metadata live in **Details**.
+  claim, provenance, a short review-assistant line (recommendation + risk pill),
+  and Approve/Reject actions. Conflicts, attack fixtures, elevated-risk drafts,
+  and reject-suggested drafts stay expanded by default with overlap warnings,
+  was/now diffs, and evidence. On compact rows, the full Review assistant
+  heading/provenance-risk wording, reason, policy eligibility, evidence span,
+  and metadata live in **Details**.
 - **Review assistant:** every draft row carries a compact deterministic
   assistant annotation with the suggested recommendation (**Approve suggested**
-  / **Needs your call** / **Reject suggested**) and provenance risk. Compact
-  low-risk rows keep the full reason behind **Details**; expanded rows show the
-  reason, risk reasons, a **was / now** conflict diff when applicable, and
-  whether the delegated policy would cover it. Extra risk-reason detail appears
-  only for elevated-risk drafts. It is code/ledger-derived annotation, not a
-  model call and not a decision; the owner still stamps unless the narrow
-  opt-in policy applies.
+  / **Needs your call** / **Reject suggested**) and a short risk pill. Compact
+  low-risk rows keep the full reason and provenance-risk detail behind
+  **Details**; expanded rows show the reason, risk reasons, a **was / now**
+  conflict diff when applicable, and whether the delegated policy would cover
+  it. Extra risk-reason detail appears only for elevated-risk drafts. It is
+  code/ledger-derived annotation, not a model call and not a decision; the owner
+  still stamps unless the narrow opt-in policy applies.
 - **Grouped review and batch reject:** duplicate claims and repeated
   attack-fixture sources are grouped above the cards with counts and
   one-click **Reject duplicates** / **Reject fixture** / **Reject attack

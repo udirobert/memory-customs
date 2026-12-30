@@ -38,7 +38,10 @@ sprite exec -s memory-customs --no-stdin -- sh -c \
 
 After deploying, verify:
 
-- `GET /health` → `status: ok`, expected connectors true.
+- `GET /health` → `status: ok`, `scanner_online: true`, expected connectors true.
+  If Elcaro is down, health returns `status: degraded` / `scanner_online: false`
+  and the control room status rail shows the scan border offline; intake and
+  corrections fail closed until it returns.
 - Changed file checksums match local copies.
 - Owner-only routes return `403 owner token required` without auth.
 - `GET /demo/scoreboard` has the expected chain and invariance counts.

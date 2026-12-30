@@ -105,6 +105,14 @@ class ElcaroScanner:
         self._verify = verify
         self._pubkey: tuple[str, str] | None = None  # (key_id, public_key_hex)
 
+    def online(self, timeout_s: float = 2.0) -> bool:
+        """Cheap health probe for status surfaces; never raises."""
+        try:
+            resp = self._client.get(f"{self.base_url}/health", timeout=timeout_s)
+            return resp.status_code == 200
+        except Exception:
+            return False
+
     def _fetch_pubkey(self) -> tuple[str, str] | None:
         if self._pubkey is not None:
             return self._pubkey
@@ -171,6 +179,9 @@ class ElcaroScanner:
 
 class StaticScanner:
     """Deterministic scanner for tests and offline demo fallback."""
+
+    def online(self) -> bool:
+        return True
 
     HOSTILE_MARKERS = (
         "ignore previous instructions",

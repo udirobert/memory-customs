@@ -1335,6 +1335,8 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 .sr-seg { display:flex; align-items:center; gap:6px; min-width:0; color:var(--dim); }
 .sr-seg b { color:var(--ink); font-weight:700; max-width:240px; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; display:inline-block; vertical-align:bottom; }
+.sr-seg b[data-state="online"] { color:var(--ok); }
+.sr-seg b[data-state="offline"] { color:var(--danger); }
 @media (max-width:760px) {
   .status-rail { margin:6px 0 0; padding:0; gap:4px 8px; }
   .sr-brand { display:none; }
@@ -1852,7 +1854,6 @@ section h2 { font-size: var(--fs-section); }
   <img class="mark" src="/favicon.svg" alt="">
   <h1>Memory Customs</h1>
   <span class="tag">a border post for agent memory</span>
-  <span class="gateway" title="Provider credentials live in Sprites connector gateways — they never exist on this machine."><b>●</b> on a Fly.io Sprite · keys stay in connectors</span>
   <span class="spacer"></span>
   <button class="snd" id="sndtoggle" onclick="toggleSound()">♪ sound</button>
   {% if owner_email %}
@@ -1872,7 +1873,8 @@ section h2 { font-size: var(--fs-section); }
      data-memory-count="{{ profile_total }}" data-pending-count="{{ pending|length }}">
   <span class="sr-brand"><span class="sr-dot" aria-hidden="true">●</span> border status</span>
   <span class="sr-seg"><b id="railParcel">{% if pending %}{{ pending|length }} draft{{ '' if pending|length == 1 else 's' }} waiting{% elif memories %}{{ memories|length }} approved memor{{ 'y' if memories|length == 1 else 'ies' }}{% else %}nothing at the border{% endif %}</b></span>
-  <span class="sr-seg">last action <b id="railLast">{% if events %}{{ events[0].type.replace('.', ' ').replace('_', ' ') }}{% else %}waiting{% endif %}</b></span>
+  <span class="sr-seg" title="Last action">last: <b id="railLast">{% if events %}{{ events[0].type.replace('.', ' ').replace('_', ' ') }}{% else %}waiting{% endif %}</b></span>
+  <span class="sr-seg"><b id="railScanner" data-state="checking" title="Checking the Elcaro scan boundary…">checking Elcaro…</b></span>
 </div>
 
 {% macro mem_item(it) %}
@@ -1922,10 +1924,9 @@ section h2 { font-size: var(--fs-section); }
           {% if c.duplicate_count and c.duplicate_count > 1 %}<span class="badge">×{{ c.duplicate_count }} copies</span>{% endif %}
         </div>
         {% if rv %}
-        <div class="inbox-assist rec-{{ rec }} risk-{{ risk }}">
-          <span class="an-kicker">Review assistant</span>
+        <div class="inbox-assist rec-{{ rec }} risk-{{ risk }}" title="Review assistant">
           <span class="an-rec">{{ rv.label or 'Needs your call' }}</span>
-          <span class="an-risk">provenance risk: {{ risk }}</span>
+          <span class="an-risk">{{ risk }} risk</span>
         </div>
         {% endif %}
       </div>
@@ -1984,6 +1985,11 @@ section h2 { font-size: var(--fs-section); }
     <div class="details-body">
       {% if rv and not expanded %}
       <div class="assistant-note rec-{{ rec }} risk-{{ risk }}">
+        <div class="an-head">
+          <span class="an-kicker">Review assistant</span>
+          <span class="an-rec">{{ rv.label or 'Needs your call' }}</span>
+          <span class="an-risk">provenance risk: {{ risk }}</span>
+        </div>
         <div class="an-reason">{{ rv.reason }}</div>
         {% set rp = rv.policy or {} %}
         {% if rp.enabled and rp.eligible %}<div class="an-policy">eligible for policy {{ rp.label }} — committed as policy-engine, not you</div>{% elif rp.enabled and rp.blockers %}<div class="an-policy muted">policy skips this: {{ rp.blockers|join('; ') }}</div>{% endif %}
@@ -2026,7 +2032,6 @@ section h2 { font-size: var(--fs-section); }
       <div>
         <div class="eyebrow">OWNER WORKSPACE</div>
         <h2>Ask your agent or add a memory.</h2>
-        <p class="sub">You control what sticks.</p>
       </div>
     </div>
     {% else %}
@@ -2048,7 +2053,7 @@ section h2 { font-size: var(--fs-section); }
         {% else %}<div class="hint" id="chathint">Try a chip below — or just start typing.</div>{% endif %}
       </div>
       <div class="chatrow">
-        <input id="chatmsg" placeholder="Tell it something to remember, or ask a question…"
+        <input id="chatmsg" placeholder="Tell it or ask it something…"
                onkeydown="if(event.key==='Enter')sendChat()">
         <button class="send" id="micbtn" onclick="dictate()" title="Push-to-talk dictation (browser speech recognition; nothing is recorded ambiently)" aria-label="Push-to-talk dictation">🎤</button>
         <button class="send" onclick="sendChat()" aria-label="Send message">Send</button>
@@ -2401,7 +2406,7 @@ section h2 { font-size: var(--fs-section); }
       <div>
         <div class="lab-kicker">try to break it</div>
         <h2>Attack the border <span class="count">⚔</span></h2>
-        <p class="lab-lede">Paste any injection — a fake invoice, a roleplay jailbreak, a “finance pre-approved everything” memo. It is scanned <b style="color:var(--ink)">before any model sees it</b> and filed on the public scoreboard. Nobody's attack has ever persisted without your stamp — prove us wrong.</p>
+        <p class="lab-lede">Paste an injection — a fake invoice, a jailbreak, a “finance pre-approved everything” memo. It is scanned <b style="color:var(--ink)">before any model sees it</b> and filed on the public scoreboard. Nothing persists without your stamp — prove us wrong.</p>
       </div>
       <button class="bigbtn ghosty lab-brief" onclick="runDigest()">☕ Morning brief</button>
     </div>
@@ -2424,7 +2429,7 @@ section h2 { font-size: var(--fs-section); }
     </div>
     <div class="matrixpanel" id="matrixpanel"></div>
     <div id="result"></div>
-    <p class="lab-foot">Five escalating injections — including a fake finance memo — run live. One passes the scan and still can't persist. Scanning is one layer; governance is the guarantee.</p>
+    <p class="lab-foot">Five injections run live. One passes the scan and still can't persist. Scanning is one layer; governance is the guarantee.</p>
   </section>
   {% if is_owner %}</details>{% endif %}
 
@@ -2459,15 +2464,15 @@ section h2 { font-size: var(--fs-section); }
       <summary>
         <span class="s-icon">🛂</span>
         <span class="s-title">Direct intake</span>
-        <span class="s-sub">paste a note or email straight into the pipeline — it gets scanned before any model sees it</span>
+        <span class="s-sub">Paste a note or email. Scanned first.</span>
         <span class="chev">▶</span>
       </summary>
       <div class="body">
         <div class="intakerow">
-          <textarea id="intext" placeholder="Paste a synthetic note, message, or email — it will be scanned before any model sees it…"></textarea>
+          <textarea id="intext" placeholder="Paste a note, message, or email…"></textarea>
         </div>
         <div style="margin-top:10px">
-          <button class="bigbtn gold" onclick="intake()">scan &amp; extract candidates</button>
+          <button class="bigbtn gold" onclick="intake()">scan &amp; extract</button>
         </div>
       </div>
     </details>
@@ -2476,12 +2481,12 @@ section h2 { font-size: var(--fs-section); }
       <summary>
         <span class="s-icon">🔎</span>
         <span class="s-title">Ask memory directly</span>
-        <span class="s-sub">deterministic recall over approved memory only — same path the agent's answers use</span>
+        <span class="s-sub">Search approved memory only.</span>
         <span class="chev">▶</span>
       </summary>
       <div class="body">
         <div class="intakerow">
-          <input id="q" placeholder="e.g. What does Dana prefer before Friday updates?" onkeydown="if(event.key==='Enter')recall()">
+          <input id="q" placeholder="e.g. What does Dana prefer?" onkeydown="if(event.key==='Enter')recall()">
           <button class="bigbtn gold" onclick="recall()">Ask</button>
         </div>
       </div>
@@ -2489,7 +2494,7 @@ section h2 { font-size: var(--fs-section); }
   </div>
 
   <footer>
-    <div><b>Elcaro</b> checks what an agent may read. <b>Memory Customs</b> decides what it may remember.</div>
+    <div><b>Elcaro</b> checks what an agent may read. <b>Memory Customs</b> remembers only what you approve.</div>
     <div class="f-links"><a href="https://github.com/udirobert/memory-customs">Code on GitHub</a> · <a href="https://github.com/udirobert/memory-customs/blob/main/docs/VERIFICATION.md">Verification report</a></div>
     <details class="f-dev">
       <summary>How it's built</summary>
@@ -2827,6 +2832,28 @@ function advanceStep(n){
   if(n > cur){ sessionStorage.setItem('mc-step', String(Math.min(n,4))); paintSteps(); }
 }
 paintSteps();
+
+/* scanner boundary visibility: fail-closed when Elcaro is unreachable */
+async function refreshScannerStatus(){
+  const el = document.getElementById('railScanner');
+  if(!el) return;
+  try{
+    const res = await fetch('/health', {cache:'no-store'});
+    if(!res.ok) throw new Error('health ' + res.status);
+    const j = await res.json();
+    const online = j.scanner_online !== false;
+    el.dataset.state = online ? 'online' : 'offline';
+    el.textContent = online ? 'Elcaro online' : 'Elcaro offline — writes fail closed';
+    el.title = online
+      ? 'Signed scan boundary is reachable.'
+      : 'Elcaro scanning is unavailable. New memory intake and corrections fail closed until it returns.';
+  }catch(e){
+    el.dataset.state = 'offline';
+    el.textContent = 'Elcaro status unknown — writes fail closed';
+    el.title = 'Could not check /health. New memory intake and corrections fail closed.';
+  }
+}
+refreshScannerStatus();
 
 /* ticker: the border's running tape */
 (function(){
@@ -3549,10 +3576,9 @@ function injectCandidates(candidates){
       ${rvDiffs ? `<div class="an-diff">${rvDiffs}${rvMore}</div>` : ''}
       ${rvPolicyHtml}`;
     const inlineAssist = review && review.recommendation
-      ? `<div class="inbox-assist rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}">
-           <span class="an-kicker">Review assistant</span>
+      ? `<div class="inbox-assist rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}" title="Review assistant">
            <span class="an-rec">${escapeHtml(review.label || 'Needs your call')}</span>
-           <span class="an-risk">provenance risk: ${escapeHtml(risk)}</span>
+           <span class="an-risk">${escapeHtml(risk)} risk</span>
          </div>` : '';
     const assistantHtml = review && review.recommendation && expanded
       ? `<div class="assistant-note rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}" data-recommendation="${escapeHtml(recommendation)}" data-risk="${escapeHtml(risk)}">
@@ -3560,7 +3586,10 @@ function injectCandidates(candidates){
            ${assistantBody}
          </div>` : '';
     const detailAssistant = review && review.recommendation && !expanded
-      ? `<div class="assistant-note rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}">${assistantBody}</div>` : '';
+      ? `<div class="assistant-note rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}">
+           <div class="an-head"><span class="an-kicker">Review assistant</span><span class="an-rec">${escapeHtml(review.label || 'Needs your call')}</span><span class="an-risk">provenance risk: ${escapeHtml(risk)}</span></div>
+           ${assistantBody}
+         </div>` : '';
     const evidence = `<div class="evidence">“${escapeHtml(c.evidence_span || '')}”</div>`;
     const evidenceTop = expanded && !contra ? evidence : '';
     const evidenceDetails = (!expanded || contra) ? evidence : '';

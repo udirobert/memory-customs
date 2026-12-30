@@ -21,6 +21,32 @@ def _intake(client, content, **kw):
     return r.json()
 
 
+def test_health_reports_scanner_online_and_control_room_checks_it(client):
+    out = client.get("/health").json()
+    assert out["status"] == "ok"
+    assert out["scanner_online"] is True
+    home = client.get("/")
+    assert 'id="railScanner"' in home.text
+    assert "refreshScannerStatus()" in home.text
+
+
+def test_health_degrades_when_scanner_is_offline(settings, store):
+    from fastapi.testclient import TestClient
+
+    from memory_customs.app import create_app
+    from memory_customs.scanner import StaticScanner
+
+    class OfflineScanner(StaticScanner):
+        def online(self):
+            return False
+
+    app = create_app(settings=settings, scanner=OfflineScanner(), store=store)
+    with TestClient(app) as c:
+        out = c.get("/health").json()
+    assert out["status"] == "degraded"
+    assert out["scanner_online"] is False
+
+
 def test_benign_intake_produces_pending_candidates(client):
     out = _intake(client, BENIGN)
     assert out["status"] == "processed"

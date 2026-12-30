@@ -170,7 +170,9 @@ chain `verified: true`, `count: 704`, `broken_at: null`, head
 **Live browser QA (owner view):**
 
 - Both owner review cards show the deterministic **Review assistant** strip
-  (`Approve suggested`, `provenance risk: low`) with source provenance.
+  (`Approve suggested`, `low risk` pill) with source provenance; full
+  `provenance risk: low` and reason live behind **Details** after the
+  2026-12-30 copy pass.
 - Guardrails shows **Auto-approve low-risk owner preferences** unchecked; the
   copy names `policy-engine:owner-low-risk-preference@v1`.
 - Desktop (1440px) and mobile (390px) views have no horizontal overflow.
@@ -180,3 +182,19 @@ chain `verified: true`, `count: 704`, `broken_at: null`, head
 
 Existing test-queue attack fixtures were rejected through the owner batch API
 (28 drafts); pending attack fixtures and queued lab attack residue remain 0.
+
+## Deployment verification (2026-12-30, scanner status + copy pass)
+
+- `GET /health` live: `status: ok`, `scanner_online: true`, `pinecone: true`,
+  `deepgram: true`, `fireworks: true`, `workos: true`, `sprite: true`.
+- Live owner control room verified after deploy: the header gateway badge moved
+  into **How it's built**; the status rail shows `border status`, `last: …`,
+  and `Elcaro online` (and switches to a fail-closed warning if Elcaro is
+  unreachable); compact low-risk drafts show `Approve suggested` plus a
+  `low risk` pill with the full Review assistant detail behind **Details**;
+  Direct intake and Ask memory subtitles are shortened.
+- Verification after the final template edit: focused UI/regression suite
+  55 passed; inline script syntax check `node --check` passed;
+  `.venv/bin/ruff check src tests` passed; `git diff --check` clean. The full
+  suite (`144 passed`) passed after the scanner-status code changes and before
+  the copy-only template edit.

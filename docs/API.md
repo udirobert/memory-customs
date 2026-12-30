@@ -7,7 +7,9 @@ Public verification routes fail closed and withhold claim text when invalid.
 
 ## Health and pages
 
-- `GET /health` — service and connector availability.
+- `GET /health` — service and connector availability, including a live
+  `scanner_online` probe of Elcaro (`status` is `degraded` when it is down;
+  intake and corrections fail closed rather than skipping the scan).
 - `GET /` — control room (HTML; visitor/owner data scoped by auth).
 - `GET /favicon.svg`, `GET /og.png`, `GET /static/{name}` — static assets.
 - `GET /llms.txt` — plain-text handoff for a coding agent (base URL, auth,

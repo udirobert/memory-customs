@@ -73,11 +73,13 @@ uv run ruff check       # lint clean
 ## 4. Connector evidence
 
 `GET /health` reports live connector status: `pinecone`, `deepgram`,
-`fireworks`, `workos`, `sprite`. `deploy/sprites/connector-smoke.json` records
-the verified active-connector round-trips (Pinecone upsert/query/delete,
-Deepgram transcription, Fireworks chat, WorkOS configuration) with tokens
-redacted. The smoke script deliberately probes only the connectors this app
-uses.
+`fireworks`, `workos`, `sprite`, plus `scanner_online` for the Elcaro scan
+boundary. When Elcaro is unreachable, health reports `status: degraded`, the
+control room's status rail says so, and intake/corrections fail closed rather
+than skipping the scan. `deploy/sprites/connector-smoke.json` records the
+verified active-connector round-trips (Pinecone upsert/query/delete, Deepgram
+transcription, Fireworks chat, WorkOS configuration) with tokens redacted. The
+smoke script deliberately probes only the connectors this app uses.
 
 ## 5. What to look for
 
