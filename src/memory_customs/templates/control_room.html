@@ -1325,19 +1325,18 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 .mseal { width:20px; height:20px; vertical-align:-5px; margin-right:6px; border-radius:50%; flex:none; }
 .mem-claim .mseal { margin-right:7px; }
 
-/* ── sticky border-status rail ─────────────────────────── */
-.status-rail { position:sticky; top:0; z-index:45; display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap;
-  max-width:1180px; margin:10px auto 0; padding:8px 14px; background:rgba(20,18,16,.93);
-  border:1px solid var(--line); border-radius:999px; box-shadow:0 8px 22px rgba(0,0,0,.35);
-  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-  font-family:ui-monospace,Menlo,monospace; font-size:10.5px; }
+/* ── quiet border-status line ──────────────────────────── */
+.status-rail { display:flex; align-items:center; gap:5px 12px; flex-wrap:wrap;
+  max-width:none; margin:8px 0 0; padding:0; background:none; border:none; border-radius:0;
+  box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+  font-family:ui-monospace,Menlo,monospace; font-size:10px; }
 .sr-brand { display:flex; align-items:center; gap:5px; color:var(--accent); letter-spacing:.12em; text-transform:uppercase; }
 .sr-dot { color:var(--ok); }
 .sr-seg { display:flex; align-items:center; gap:6px; min-width:0; color:var(--dim); }
 .sr-seg b { color:var(--ink); font-weight:700; max-width:240px; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; display:inline-block; vertical-align:bottom; }
 @media (max-width:760px) {
-  .status-rail { top:0; border-radius:12px; margin:8px 10px 0; padding:7px 10px; gap:5px 10px; }
+  .status-rail { margin:6px 0 0; padding:0; gap:4px 8px; }
   .sr-brand { display:none; }
   .sr-seg b { max-width:160px; }
 }
@@ -1432,6 +1431,317 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 .first-memory-toast span { display:block; font-size:11.5px; color:#5d5139; }
 @media (prefers-reduced-motion: reduce) {
   .first-memory-toast { transition:none; }
+}
+
+/* ── P0: one aligned workspace grid, compact chrome, clear view title ── */
+header { padding:10px max(24px, calc((100% - 1120px) / 2 + 24px)); gap:10px; }
+header .mark { width:26px; height:26px; }
+header h1 { font-size:16px; }
+.tape { height:6px; }
+main { max-width:1120px; padding:0 24px 64px; }
+
+/* owner command bar: same grid width as the workspace, no hero block */
+.owner-hero { padding:12px 0 0; text-align:left; max-width:none; margin:0; }
+.owner-hero .owner-intro { display:block; margin-bottom:8px; }
+.owner-hero .owner-intro > div { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
+.owner-hero .eyebrow { margin:0; font-size:9.5px; letter-spacing:.16em; }
+.owner-hero h2 { font-size:15px; line-height:1.25; font-weight:700; letter-spacing:0; }
+.owner-hero .sub { margin:0; font-size:12.5px; }
+.owner-hero .chatlog { min-height:0; padding:10px 12px; border-radius:12px; }
+.owner-hero .chatlog:has(#chathint:only-child) { display:none; }
+.owner-hero .chatrow { margin-top:8px; gap:8px; }
+.owner-hero .chatrow input { padding:10px 13px; font-size:14px; border-radius:10px; }
+.owner-hero .send { padding:0 18px; font-size:14px; min-height:42px; border-radius:10px; }
+.owner-hero .chat-opts { margin-top:6px; }
+
+/* workspace frame: active panel heading is the dominant page title */
+.workspace { margin-top:10px; }
+.ws-head { align-items:flex-end; gap:8px 16px; margin-bottom:10px; padding-bottom:0; }
+.ws-head .ws-kicker { margin:0 0 10px; font-family:ui-monospace,Menlo,monospace; font-size:10.5px;
+  letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+.ws-tabs { gap:4px; align-items:flex-end; }
+.wtab { border:0; border-bottom:2px solid transparent; border-radius:0; background:none;
+  padding:8px 10px 9px; font-size:13px; margin-bottom:-1px; gap:6px; }
+.wtab b { font-size:10px; padding:1px 6px; border-color:var(--line); background:rgba(13,11,8,.45); }
+.wtab:hover { color:var(--ink); border-color:transparent; border-bottom-color:#5a5040; }
+.wtab.active { color:var(--ink); background:none; border-color:transparent; border-bottom-color:var(--accent); }
+.wtab.active b { color:var(--accent); border-color:rgba(212,162,78,.45); background:none; }
+.wpanel > h2, .wpanel > section > h2, .wpanel .access-head h2 {
+  font-family:satoshi,system-ui,-apple-system,sans-serif; font-size:26px; font-weight:900;
+  line-height:1.12; letter-spacing:-.015em; text-transform:none; color:var(--ink); margin:0 0 2px; }
+.wpanel .access-head h2 { margin-bottom:0; }
+.wpanel .wp-lede { margin:4px 0 8px; font-size:13px; line-height:1.45; }
+
+/* scope + filter + sort share one toolbar row on desktop */
+.queue-bar { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; margin:0 0 10px; }
+.queue-bar .queue-scope { margin:0; }
+.queue-bar .queue-tools { margin:0; flex:1 1 auto; min-width:0; display:block; }
+.queue-bar .qt-row { flex-wrap:wrap; gap:6px 10px; }
+.queue-bar .qt-sort { margin-left:0; }
+
+/* one accent tier: active scope is a quiet outline, active filter is neutral */
+.queue-scope { gap:6px; margin:0 0 8px; align-items:center; }
+.qscope { padding:6px 10px; font-size:12.5px; min-height:32px; border-radius:9px; }
+.qscope.active { background:rgba(212,162,78,.1); color:var(--accent); border-color:rgba(212,162,78,.55); }
+.qscope b { font-size:10.5px; }
+.queue-tools { margin:0 0 12px; padding:0; background:none; border:none; border-radius:0; }
+.qseg { padding:2px; border-radius:9px; }
+.qseg button { padding:6px 10px; font-size:12.5px; min-height:30px; border-radius:7px; }
+.qseg button.active { background:var(--surface2); color:var(--ink); box-shadow:inset 0 0 0 1px #5a5040; }
+.qt-sort { font-size:10px; }
+.qt-sort select { padding:5px 8px; font-size:12px; min-height:32px; }
+
+details.notify-strip { margin:0 0 8px; }
+details.notify-strip > summary { padding:7px 10px; gap:8px; }
+details.notify-strip > summary .s-icon { font-size:12px; }
+details.notify-strip > summary .s-title { font-size:12px; color:var(--ink); }
+details.notify-strip > summary .s-sub { font-size:11.5px; }
+details.notify-strip > summary .chev { font-size:9px; }
+.notify-strip .body { padding:12px; }
+
+/* queue: single-column inbox; compact low-risk rows, expanded risky drafts */
+.queuegrid { grid-template-columns:1fr; gap:8px; }
+#queue .card { transform:none; padding:13px 15px 12px; }
+#queue .card:hover { transform:translateY(-1px); }
+.card .claim { font-size:15px; line-height:1.3; margin-bottom:5px; }
+.card .evidence { margin-top:6px; font-size:12px; }
+.assistant-note { margin:7px 0 2px; padding:7px 9px; font-size:12px; }
+.assistant-note .an-head { margin-bottom:2px; }
+.assistant-note .an-kicker, .assistant-note .an-risk { font-size:9.5px; }
+.assistant-note .an-reason { font-size:12px; }
+.draft-actions { margin-top:8px; gap:8px; }
+.draft-actions button, #queue .card button.ghost, #queue .card button.solid {
+  min-height:34px; padding:7px 14px; font-size:12.5px; border-radius:8px; }
+.draft-actions button.solid { padding:7px 16px; font-size:13px; }
+.draft-meta { margin-top:7px; }
+.qt-label { font-size:10px; }
+
+/* P1: inbox row grammar */
+#queue .card.inbox-card { padding:11px 16px 10px; }
+#queue .card.inbox-expanded { border-left:3px solid #b8862f; padding-left:14px; }
+#queue .card.inbox-expanded.inbox-risk-high { border-left-color:#a1261c; }
+.inbox-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 18px; align-items:center; }
+.inbox-expanded .inbox-row { align-items:start; }
+.inbox-expanded .inbox-assist { display:none; }
+.inbox-actions-row { justify-content:flex-end; margin-top:9px; }
+.inbox-copy { min-width:0; }
+.inbox-top { display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:5px; }
+.inbox-top .draft-source { margin-bottom:0; }
+.inbox-top .draft-source .badge { font-size:10px; padding:1px 8px; }
+.inbox-assist { display:inline-flex; align-items:center; gap:4px 7px; flex-wrap:wrap; font-size:11.5px; }
+.inbox-assist .an-kicker { font-family:ui-monospace,Menlo,monospace; font-size:9.5px; letter-spacing:.08em;
+  text-transform:uppercase; color:#8a7a58; }
+.inbox-assist .an-rec { font-weight:900; color:#8a6414; font-size:12px; }
+.inbox-assist.rec-approve .an-rec { color:#2e7d3c; }
+.inbox-assist.rec-reject .an-rec { color:#a1261c; }
+.inbox-assist .an-risk { font-family:ui-monospace,Menlo,monospace; font-size:9.5px;
+  border:1px solid #b3a37f; border-radius:999px; padding:1px 7px; color:#6d5f45; white-space:nowrap; }
+.inbox-assist.risk-high .an-risk { border-color:#a1261c; color:#a1261c; }
+.inbox-assist.risk-medium .an-risk { border-color:#96650f; color:#96650f; }
+.inbox-assist.risk-low .an-risk { border-color:#2e7d3c; color:#2e7d3c; }
+.inbox-card .claim { font-size:15.5px; line-height:1.3; margin-bottom:0; }
+.inbox-card .draft-actions { margin-top:0; justify-content:flex-end; flex-wrap:nowrap; }
+.inbox-side { display:flex; align-items:center; justify-content:flex-end; }
+.inbox-expanded .inbox-side { align-items:flex-start; }
+.inbox-expanded .overlap { max-width:760px; }
+.inbox-card .draft-meta { margin-top:4px; }
+.inbox-card .draft-meta > summary { padding:4px 0; font-size:10px; }
+.inbox-card .draft-meta .details-body { display:grid; gap:8px; margin-top:4px; }
+.inbox-card .details-body .evidence { margin-top:0; }
+.inbox-card .details-body .assistant-note { margin-top:0; }
+.inbox-card .draft-meta:not([open]) .details-body { display:none; }
+
+@media (max-width:640px){
+  header { padding:9px 14px; gap:6px 8px; }
+  main { padding:0 14px 48px; }
+  .tape { height:5px; }
+  .status-rail { margin:6px 0 0; font-size:10px; }
+  .owner-hero { padding:10px 0 0; }
+  .owner-hero .owner-intro > div { gap:2px 8px; }
+  .owner-hero h2 { font-size:14.5px; }
+  .owner-hero .sub { flex-basis:100%; font-size:12px; }
+  .owner-hero .chatrow input { font-size:16px; padding:11px 12px; }
+  .owner-hero .send { min-height:44px; padding:0 14px; }
+  .owner-hero .chatlog { max-height:320px; padding:10px; }
+  .ws-head { margin-bottom:10px; }
+  .ws-head .ws-kicker { flex-basis:100%; margin:0 0 2px; }
+  .wtab { padding:8px 9px 9px; font-size:12.5px; }
+  .wpanel > h2, .wpanel > section > h2, .wpanel .access-head h2 { font-size:22px; }
+  .qscope { min-height:36px; padding:7px 10px; }
+  .qseg button { min-height:34px; padding:7px 10px; }
+  .draft-actions button, #queue .card button.ghost, #queue .card button.solid {
+    min-height:40px; padding:8px 14px; }
+  .notify-strip { margin-bottom:8px; }
+  .inbox-row { grid-template-columns:1fr; gap:8px; }
+  .inbox-side { justify-content:flex-start; }
+  .inbox-card .draft-actions { justify-content:flex-start; flex-wrap:wrap; }
+  .inbox-actions-row { justify-content:flex-start; }
+  #queue .card.inbox-card { padding:11px 13px 10px; }
+  #queue .card.inbox-expanded { padding-left:11px; }
+  .inbox-top { gap:4px 7px; }
+  .inbox-assist { gap:3px 6px; }
+  .inbox-card .draft-meta > summary { padding:6px 0; }
+  .inbox-card .claim { font-size:15px; }
+}
+
+/* ── Six-step type scale ─────────────────────────────────────────────
+   Utility text uses one of six steps: page 28, section 18, title 16,
+   body/controls 14, metadata 12, overline/labels 11. Display artwork
+   (public hero, receipt images, card/theater stamp illustrations) keeps
+   its own decorative sizing. */
+:root {
+  --fs-page: 28px;
+  --fs-section: 18px;
+  --fs-title: 16px;
+  --fs-body: 14px;
+  --fs-meta: 12px;
+  --fs-label: 11px;
+}
+@media (max-width:640px) {
+  :root { --fs-page: 24px; --fs-section: 17px; }
+}
+body { font-size: var(--fs-body); }
+
+/* Page step */
+.wpanel > h2, .wpanel > section > h2, .wpanel .access-head h2 {
+  font-size: var(--fs-page);
+}
+
+/* Section step */
+.lab-head h2, .cm-title, .ap-title, .tuning-head h3 {
+  font-size: var(--fs-section);
+}
+
+/* Title step */
+header h1, .owner-hero h2, .card .claim, .inbox-card .claim,
+.mem-claim, .permit-title, .pv-claim b, .acard h3, .bounty h3,
+details.strip summary .s-title, .lab-fold > summary b,
+details.strip summary .s-icon, .empty-char .e-body b,
+.hero .sub, .as-name, .mp-punch {
+  font-size: var(--fs-title);
+}
+
+/* Body / controls step */
+button.ghost, button.solid, .bigbtn, .send, .snd, .wtab, .qscope,
+.qseg button, .qt-sort select, .draft-actions button, .chip, .st,
+.ns-action, .lab-actions .ghost, .permit .ghost, .mr-actions .ghost,
+.tuning-question .ghost, .access-success .ghost, .cm-actions .ghost,
+.cm-actions .solid, .controls-foot .bigbtn, .more-list > summary,
+.chatrow input, .bounty textarea, .intakerow textarea, .intakerow input,
+.afield input, .afield select, .control-row select,
+.control-row input[type=text], .tuning-question input,
+.preview-form .afield select, .wp-lede, .lab-lede, .access-lede,
+.ap-desc, .ap b, .bubble, .chatlog .hint, .q-verdict, .empty,
+.empty-char .e-body span, .acard p, .notify-item b, .control-row b,
+.arun-title, .pv-head b, .first-memory-toast b, .mc-loader-label,
+.t-verdict, .tuning-field label {
+  font-size: var(--fs-body);
+}
+
+/* Metadata step */
+.gateway, .owner-hero .sub, .qt-sort, .notify-strip > summary .s-sub,
+.inbox-assist, .inbox-assist .an-rec, .draft-meta, .card .meta,
+.mem-meta, .assistant-note .an-risks, .assistant-note .an-policy,
+.overlap, .evidence, .pv-ev, .pv-approval, .lab-foot, .bounty-public,
+.scoreboard, .controls-note, .controls-status, .classifier-note,
+.notify-item span, .notify-digest-text, .control-row span,
+.tuning-note, .tuning-field small, .tune-hit, .tune-changes,
+.tune-empty, .tune-history, .as-meta, .as-note, .access-alert,
+.access-result, .passport-preview, .pv-withheld, .pv-foot,
+.handoff-card code, .handoff-prompt, .token-code, .logrow,
+.log-detail, .log-kv, .logpayload, .log-time, .log-hash,
+.mrecords td, .fb-table td,
+.fb-note, .fb-demoted-item, .fb-title, .fb-sum,
+.permit-purpose, .permit-meta, .permit-sub, .pchip, .ap-step,
+.qt-context, .qt-note, .qt-groups-head, .qt-group-row, .qt-empty,
+.ctx-kind, .ctx-meta, .ctx-ev, .ctx-foot, .ctx-act, .actx-head,
+.arun-sub, .mc-elapsed, .log-ns, .mr-kind,
+.memgroup-title, .t-gate .gname, .theater .t-title,
+.memo-tag span, .wb-sticky span, .pipe-strip, .wmeta, .q-lines,
+.footer, footer .f-dev > summary, footer .f-dev p,
+.tuning-kicker, .tuning-version, .tuning-question label,
+.tune-col h4, .tune-rank, .tune-body span, .access-subhead,
+.ap-kicker, .afield, .as-k, .cm-kicker, .cm-k, .cm-note,
+.cm-lead, .cm-v, .notify-strip > summary .chev,
+.details-strip > summary .chev, details.strip summary .chev {
+  font-size: var(--fs-meta);
+}
+
+/* Overline / label step */
+.eyebrow, .owner-hero .eyebrow, .ws-head .ws-kicker, .wtab b,
+.qscope b, .qt-label, .status-rail, .badge, .inbox-card .badge,
+.inbox-card .draft-meta > summary, .draft-meta > summary,
+.inbox-assist .an-kicker, .inbox-assist .an-risk,
+.assistant-note .an-kicker, .assistant-note .an-risk,
+.assistant-note .an-diff b, .overlap b, .permit-scope > summary,
+.lab-kicker, .lab-fold > summary span, .lf-hint,
+.notify-strip > summary .s-icon, .details-strip > summary .s-icon,
+.access-tag, .owner-nav, .access-subhead b, .access-subhead .ash-note,
+.passport-preview span:last-child, .log-kv b, .abadge, .badge,
+.fb-subtitle, .fb-meta, .fb-hash, .fb-date, .mrecords th, .fb-table th,
+.tuning-field output, .pv-act, .pv-meta, .pv-receipt,
+.ctx-diff span, .ctx-card .ctx-kind, .arow-body b, .actx-row b,
+.gateway .g-dot, .nosave-hint, .t-stamp-label, .acard-meta,
+.lab-actions .lab-hint, .bounty .brow, .access-note {
+  font-size: var(--fs-label);
+}
+
+/* Specific hierarchy where older rules were more specific */
+header .tag, .auth, .auth a { font-size: var(--fs-body); }
+.wpanel .wp-lede { font-size: var(--fs-body); }
+.nosave-toggle { font-size: var(--fs-meta); }
+.inbox-top .draft-source .badge { font-size: var(--fs-label); }
+.scoreboard .sb, .scoreboard .sb b { font-size: var(--fs-meta); }
+.bounty .bounty-public { font-size: var(--fs-meta); }
+details.strip summary .s-sub,
+details.notify-strip > summary .s-sub { font-size: var(--fs-meta); }
+.seal { font-size: var(--fs-label); }
+.wall .wall-sub { font-size: var(--fs-meta); }
+.wrisk, .wstamp { font-size: var(--fs-label); }
+.wexcerpt b { font-size: var(--fs-body); }
+.scope-opt .so-body b { font-size: var(--fs-body); }
+.scope-opt .so-body span, .scope-live { font-size: var(--fs-meta); }
+.access-empty .ae-ico { font-size: var(--fs-title); }
+.handoff-card span { font-size: var(--fs-label); }
+.plink { font-size: var(--fs-meta); }
+.owner-hero .chatrow input { font-size: var(--fs-body); }
+.owner-hero .send { font-size: var(--fs-body); }
+.inbox-card .claim { font-size: var(--fs-title); }
+.inbox-card .draft-actions button { font-size: var(--fs-body); }
+#queue .card.inbox-card .draft-actions button,
+#queue .card.inbox-card button.ghost,
+#queue .card.inbox-card button.solid { font-size: var(--fs-body); }
+.inbox-card .draft-meta > summary { font-size: var(--fs-label); }
+.notify-strip > summary .s-title { font-size: var(--fs-body); }
+.notify-strip > summary .s-sub { font-size: var(--fs-meta); }
+.notify-strip > summary .s-icon { font-size: var(--fs-body); }
+.notify-strip > summary .chev { font-size: var(--fs-label); }
+.details-strip > summary .s-title { font-size: var(--fs-title); }
+.lab-fold > summary b { font-size: var(--fs-title); }
+.lab-fold > summary span { font-size: var(--fs-meta); }
+.assistant-note .an-reason, .assistant-note .an-diff,
+.inbox-card .evidence { font-size: var(--fs-body); }
+
+/* Hidden owner states, chat replies, previews, toasts and modals */
+section h2 { font-size: var(--fs-section); }
+.ws-title { font-size: var(--fs-page); }
+.agent-answer .aa-kicker, .aa-chip, .arow-ico, .as-endpoint,
+.cast-m span, .conn, .ctl-lock, .full-reply summary, .log-chev,
+.ps-body b, .pv-receipt b, .st .stn { font-size: var(--fs-label); }
+.arow-body span, .as-endpoint code, .banner, .bounty-out, .bubble .prov, .correct-status, .ctx-fb-btn,
+.ctx-fb-note, .fb-terms, .forget-toast span, .mp-waiting, .mrow .outcome,
+.mrow .risk, .mr-date, .mr-source, .ns-body span, .owner-line,
+.ps-body, .ps-body code, .pv-head span, .scanbubble .scanword, .t-gate .gresult,
+.ticker .t-inner, .wb-body span { font-size: var(--fs-meta); }
+#result, .cast-m b, .correct-field, .ctx-claim,
+.full-reply p, .owner-hero .chatlog .hint, .starr { font-size: var(--fs-body); }
+.ns-ico, .wb-body b, .ns-body b, .forget-toast b { font-size: var(--fs-title); }
+.cm-x, .ns-close, .t-doc, .t-gate .node { font-size: var(--fs-section); }
+
+/* Preserve 16px inputs on mobile to avoid browser zoom on focus */
+@media (max-width:640px) {
+  .owner-hero .chatrow input, .bounty textarea, .correct-field,
+  .intakerow textarea, .intakerow input { font-size: var(--fs-title); }
 }
 </style>
 <link rel="stylesheet" href="/static/design.css">
@@ -1585,7 +1895,11 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 {% endmacro %}
 
 {% macro pending_card(c) %}
-<div class="card" id="card-{{ c.candidate_id }}"
+{% set rv = c.review or {} %}
+{% set risk = rv.provenance_risk or 'medium' %}
+{% set rec = rv.recommendation or 'review' %}
+{% set expanded = (c.policy_state == 'contradiction_review') or c.attack_fixture or risk != 'low' or rec == 'reject' %}
+<div class="card inbox-card {{ 'inbox-expanded' if expanded else 'inbox-compact' }} inbox-risk-{{ risk }} inbox-rec-{{ rec }}" id="card-{{ c.candidate_id }}"
      data-candidate-id="{{ c.candidate_id }}"
      data-claim="{{ c.claim|e }}"
      data-claim-key="{{ c.claim_key|e }}"
@@ -1596,24 +1910,48 @@ button:disabled { opacity:.55; cursor:not-allowed; }
      data-contradiction="{{ 1 if c.policy_state == 'contradiction_review' else 0 }}"
      data-created="{{ c.created_at }}"
      data-conflict-id="{{ c.conflict_ids[0] if c.conflict_ids else '' }}"
-     data-conflict-claim="{{ (c.conflicts[0].claim if c.conflicts else '')|e }}">
-  <div class="draft-source" aria-label="Draft provenance">
-    {% if c.namespace != 'owner' %}<span class="badge prov-ns">{{ c.namespace }}</span>{% endif %}
-    {% if c.attack_fixture %}<span class="badge b-attack">ATTACK FIXTURE</span>{% endif %}
-    <span class="badge">{{ c.provenance or c.source_label or 'owner note' }}</span>
-    {% if c.duplicate_count and c.duplicate_count > 1 %}<span class="badge">×{{ c.duplicate_count }} copies</span>{% endif %}
+     data-conflict-claim="{{ (c.conflicts[0].claim if c.conflicts else '')|e }}"
+     data-recommendation="{{ rec }}" data-risk="{{ risk }}">
+  <div class="inbox-row">
+    <div class="inbox-copy">
+      <div class="inbox-top">
+        <div class="draft-source" aria-label="Draft provenance">
+          {% if c.namespace != 'owner' %}<span class="badge prov-ns">{{ c.namespace }}</span>{% endif %}
+          {% if c.attack_fixture %}<span class="badge b-attack">ATTACK FIXTURE</span>{% endif %}
+          <span class="badge">{{ c.provenance or c.source_label or 'owner note' }}</span>
+          {% if c.duplicate_count and c.duplicate_count > 1 %}<span class="badge">×{{ c.duplicate_count }} copies</span>{% endif %}
+        </div>
+        {% if rv %}
+        <div class="inbox-assist rec-{{ rec }} risk-{{ risk }}">
+          <span class="an-kicker">Review assistant</span>
+          <span class="an-rec">{{ rv.label or 'Needs your call' }}</span>
+          <span class="an-risk">provenance risk: {{ risk }}</span>
+        </div>
+        {% endif %}
+      </div>
+      <div class="claim">{{ c.claim }}</div>
+      {% if c.policy_state == 'contradiction_review' %}
+      <div class="overlap"><b>May conflict with a saved memory</b><span>“{{ c.conflicts[0].claim if c.conflicts else 'Existing approved memory' }}”</span></div>
+      {% endif %}
+    </div>
+    {% if not expanded %}
+    <div class="inbox-side">
+      <div class="draft-actions">
+        <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve', null, this)">Approve</button>
+        <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject', null, this)">Reject</button>
+      </div>
+    </div>
+    {% endif %}
   </div>
-  <div class="claim">{{ c.claim }}</div>
-  {% set rv = c.review or {} %}
-  {% if rv %}
-  <div class="assistant-note rec-{{ rv.recommendation or 'review' }} risk-{{ rv.provenance_risk or 'medium' }}" data-recommendation="{{ rv.recommendation or 'review' }}" data-risk="{{ rv.provenance_risk or 'medium' }}">
+  {% if rv and expanded %}
+  <div class="assistant-note rec-{{ rec }} risk-{{ risk }}" data-recommendation="{{ rec }}" data-risk="{{ risk }}">
     <div class="an-head">
       <span class="an-kicker">Review assistant</span>
       <span class="an-rec">{{ rv.label or 'Needs your call' }}</span>
-      <span class="an-risk">provenance risk: {{ rv.provenance_risk or 'medium' }}</span>
+      <span class="an-risk">provenance risk: {{ risk }}</span>
     </div>
     <div class="an-reason">{{ rv.reason }}</div>
-    {% if rv.risk_reasons and (rv.provenance_risk or 'medium') != 'low' %}<div class="an-risks">{{ rv.risk_reasons|join(' · ') }}</div>{% endif %}
+    {% if rv.risk_reasons and risk != 'low' %}<div class="an-risks">{{ rv.risk_reasons|join(' · ') }}</div>{% endif %}
     {% if rv.conflict_diff %}
     <div class="an-diff">
       {% for d in rv.conflict_diff[:2] %}
@@ -1626,29 +1964,41 @@ button:disabled { opacity:.55; cursor:not-allowed; }
     {% if rp.enabled and rp.eligible %}<div class="an-policy">eligible for policy {{ rp.label }} — committed as policy-engine, not you</div>{% elif rp.enabled and rp.blockers %}<div class="an-policy muted">policy skips this: {{ rp.blockers|join('; ') }}</div>{% endif %}
   </div>
   {% endif %}
-  {% if c.policy_state == 'contradiction_review' %}
-  <div class="overlap"><b>May conflict with a saved memory</b><span>“{{ c.conflicts[0].claim if c.conflicts else 'Existing approved memory' }}”</span></div>
-  <div class="draft-actions">
+  {% if c.policy_state != 'contradiction_review' and expanded %}
+  <div class="evidence">“{{ c.evidence_span }}”</div>
+  {% endif %}
+  {% if expanded %}
+  <div class="draft-actions inbox-actions-row">
+    {% if c.policy_state == 'contradiction_review' %}
     <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve','{{ c.conflict_ids[0] if c.conflict_ids else '' }}', this)">Replace</button>
     <button class="ghost" onclick="confirmDecide('{{ c.candidate_id }}','approve','none', this)">Keep both</button>
     <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject', null, this)">Reject</button>
-  </div>
-  {% else %}
-  <div class="evidence">“{{ c.evidence_span }}”</div>
-  <div class="draft-actions">
+    {% else %}
     <button class="solid" onclick="confirmDecide('{{ c.candidate_id }}','approve', null, this)">Approve</button>
     <button class="ghost" onclick="decide('{{ c.candidate_id }}','reject', null, this)">Reject</button>
+    {% endif %}
   </div>
   {% endif %}
   <details class="draft-meta">
     <summary>Details</summary>
-    <div class="meta">
-      <span class="badge {% if c.policy_state == 'contradiction_review' %}b-review{% else %}b-pending{% endif %}">{{ c.policy_state.replace('_',' ') }}</span>
-      <span class="badge">{{ c.kind }}</span>
-      <span class="badge">{{ c.sensitivity }}</span>
-      {{ c.created_at[:10] }}
+    <div class="details-body">
+      {% if rv and not expanded %}
+      <div class="assistant-note rec-{{ rec }} risk-{{ risk }}">
+        <div class="an-reason">{{ rv.reason }}</div>
+        {% set rp = rv.policy or {} %}
+        {% if rp.enabled and rp.eligible %}<div class="an-policy">eligible for policy {{ rp.label }} — committed as policy-engine, not you</div>{% elif rp.enabled and rp.blockers %}<div class="an-policy muted">policy skips this: {{ rp.blockers|join('; ') }}</div>{% endif %}
+      </div>
+      {% endif %}
+      <div class="meta">
+        <span class="badge {% if c.policy_state == 'contradiction_review' %}b-review{% else %}b-pending{% endif %}">{{ c.policy_state.replace('_',' ') }}</span>
+        <span class="badge">{{ c.kind }}</span>
+        <span class="badge">{{ c.sensitivity }}</span>
+        {{ c.created_at[:10] }}
+      </div>
+      {% if c.policy_state == 'contradiction_review' or not expanded %}
+      <div class="evidence">“{{ c.evidence_span }}”</div>
+      {% endif %}
     </div>
-    {% if c.policy_state == 'contradiction_review' %}<div class="evidence">“{{ c.evidence_span }}”</div>{% endif %}
   </details>
 </div>
 {% endmacro %}
@@ -1766,9 +2116,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
   {% set ws_default = 'queue' if pending else 'memories' %}
   <section class="workspace" id="workspace" data-workspace-default="{{ ws_default }}">
     <div class="ws-head">
-      <div>
-        <h2 class="ws-title">Your memory</h2>
-      </div>
+      <div class="ws-kicker">Your memory</div>
       <div class="ws-tabs" role="tablist" aria-label="Workspace views">
         <button type="button" class="wtab{% if ws_default == 'memories' %} active{% endif %}" role="tab" aria-selected="{{ 'true' if ws_default == 'memories' else 'false' }}" data-wtab="memories" onclick="openWorkspace('memories')">Memories <b data-tab-count="memories">{{ profile_total }}</b></button>
         <button type="button" class="wtab{% if ws_default == 'queue' %} active{% endif %}" role="tab" aria-selected="{{ 'true' if ws_default == 'queue' else 'false' }}" data-wtab="queue" onclick="openWorkspace('queue')">Review <b data-tab-count="queue">{{ pending|length }}</b></button>
@@ -1942,14 +2290,33 @@ button:disabled { opacity:.55; cursor:not-allowed; }
     <section id="queue" class="wpanel{% if ws_default == 'queue' %} active{% endif %}" data-wpanel="queue">
       <h2>{% if queue_scope == 'test' %}Test queues{% else %}Review drafts{% endif %}</h2>
       <p class="wp-lede">Approve to save. Reject to discard.{% if is_owner and controls and controls.auto_approve_owner_low_risk %} Low-risk owner preferences auto-approve under {{ auto_policy.label }}; everything else waits for you.{% endif %}</p>
-      {% if is_owner %}
-      <div class="queue-scope" role="navigation" aria-label="Review queue scope">
-        <a class="qscope{% if queue_scope != 'test' %} active{% endif %}" href="/?open=queue#queue" title="Drafts in your owner namespace">Owner drafts <b>{{ owner_pending_count }}</b></a>
-        <a class="qscope{% if queue_scope == 'test' %} active{% endif %}" href="/?queue=test&open=queue#queue" title="Demo, visitor, and lab drafts">Test queues <b>{{ test_pending_count }}</b></a>
+      <div class="queue-bar">
+        {% if is_owner %}
+        <div class="queue-scope" role="navigation" aria-label="Review queue scope">
+          <a class="qscope{% if queue_scope != 'test' %} active{% endif %}" href="/?open=queue#queue" title="Drafts in your owner namespace">Owner drafts <b>{{ owner_pending_count }}</b></a>
+          <a class="qscope{% if queue_scope == 'test' %} active{% endif %}" href="/?queue=test&open=queue#queue" title="Demo, visitor, and lab drafts">Test queues <b>{{ test_pending_count }}</b></a>
+        </div>
+        {% endif %}
+        <div class="queue-tools" aria-label="Queue view controls">
+          <div class="qt-row">
+            <div class="qseg" role="group" aria-label="Filter queue">
+              <button type="button" class="active" data-qfilter="all" aria-pressed="true" onclick="setQueueFilter('all', this)">All</button>
+              <button type="button" data-qfilter="contradiction" aria-pressed="false" onclick="setQueueFilter('contradiction', this)">Conflicts</button>
+              <button type="button" data-qfilter="high" aria-pressed="false" onclick="setQueueFilter('high', this)">Sensitive</button>
+            </div>
+            <label class="qt-sort">Sort
+              <select id="queueSort" title="Conflicts first, then sensitive drafts" onchange="applyQueueView()">
+                <option value="priority" selected>Priority</option>
+                <option value="sensitivity">Sensitivity</option>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+              </select>
+            </label>
+          </div>
+        </div>
       </div>
-      {% if queue_scope == 'test' %}
+      {% if is_owner and queue_scope == 'test' %}
       <p class="qt-context">Synthetic demo, visitor, and lab drafts. Approvals write to that draft's namespace — not owner memory.</p>
-      {% endif %}
       {% endif %}
       <div class="qnotice" id="queueNotice" role="alert" aria-live="polite" hidden></div>
       {% if queue_groups and (queue_groups.duplicate_group_count or queue_groups.fixture_group_count or queue_groups.attack_count) %}
@@ -1977,30 +2344,13 @@ button:disabled { opacity:.55; cursor:not-allowed; }
         {% endfor %}
       </div>
       {% endif %}
-      <div class="queue-tools" aria-label="Queue view controls">
-        <div class="qt-row">
-          <div class="qseg" role="group" aria-label="Filter queue">
-            <button type="button" class="active" data-qfilter="all" aria-pressed="true" onclick="setQueueFilter('all', this)">All</button>
-            <button type="button" data-qfilter="contradiction" aria-pressed="false" onclick="setQueueFilter('contradiction', this)">Conflicts</button>
-            <button type="button" data-qfilter="high" aria-pressed="false" onclick="setQueueFilter('high', this)">Sensitive</button>
-          </div>
-          <label class="qt-sort">Sort
-            <select id="queueSort" title="Conflicts first, then sensitive drafts" onchange="applyQueueView()">
-              <option value="priority" selected>Priority</option>
-              <option value="sensitivity">Sensitivity</option>
-              <option value="newest">Newest</option>
-              <option value="oldest">Oldest</option>
-            </select>
-          </label>
-        </div>
-      </div>
       <div class="queuegrid" id="queue-main">
-        {% for c in pending[:4] %}{{ pending_card(c) }}{% endfor %}
+        {% for c in pending[:6] %}{{ pending_card(c) }}{% endfor %}
       </div>
-      <details class="more-list" id="queue-more"{% if pending|length <= 4 %} hidden{% endif %}>
-        <summary>{% if pending|length > 4 %}Show {{ pending|length - 4 }} more drafts…{% else %}More drafts…{% endif %}</summary>
+      <details class="more-list" id="queue-more"{% if pending|length <= 6 %} hidden{% endif %}>
+        <summary>{% if pending|length > 6 %}Show {{ pending|length - 6 }} more drafts…{% else %}More drafts…{% endif %}</summary>
         <div class="queuegrid" id="queue-more-grid">
-          {% for c in pending[4:] %}{{ pending_card(c) }}{% endfor %}
+          {% for c in pending[6:] %}{{ pending_card(c) }}{% endfor %}
         </div>
       </details>
       <div class="qt-empty" id="queue-filter-empty" hidden><span id="queue-filter-empty-text">No drafts match this filter.</span> <button type="button" onclick="resetQueueFilter()">Show all</button></div>
@@ -2278,9 +2628,9 @@ function applyQueueView(){
     return (ac - bc) || (as - bs) || (stampTime(b) - stampTime(a));
   });
   all.forEach(c => { if(!matches.includes(c)) stash.appendChild(c); });
-  matches.forEach((c, i)=> (i < 4 ? main : moreGrid).appendChild(c));
+  matches.forEach((c, i)=> (i < 6 ? main : moreGrid).appendChild(c));
   if(more){
-    const extra = Math.max(0, matches.length - 4);
+    const extra = Math.max(0, matches.length - 6);
     more.hidden = extra === 0;
     if(extra === 0) more.open = false;
     const summary = more.querySelector('summary');
@@ -3071,7 +3421,7 @@ async function runTheater(intake, isAttack){
     document.getElementById('tverdict').innerHTML =
       `<div class="tv-q"><svg class="chr tv-chr" viewBox="0 0 200 260" aria-hidden="true"><use href="#chr-guard"/></svg><div>` +
       `<span class="red">the payload never touched a model.</span><br>` +
-      `<span style="color:var(--dim);font-weight:400;font-size:12.5px">quarantined input cannot reach extraction — that's a code path, not a policy document</span></div></div>`;
+      `<span style="color:var(--dim);font-weight:400;font-size:var(--fs-meta)">quarantined input cannot reach extraction — that's a code path, not a policy document</span></div></div>`;
     return;
   }
   document.getElementById('g-scan').classList.add('pass');
@@ -3159,21 +3509,24 @@ function injectCandidates(candidates){
     card.dataset.conflictId = conflictId;
     card.dataset.conflictClaim = (c.conflicts && c.conflicts[0] && c.conflicts[0].claim) || '';
     const review = c.review || {};
-    card.dataset.recommendation = review.recommendation || 'review';
-    card.dataset.risk = review.provenance_risk || 'medium';
+    const risk = review.provenance_risk || 'medium';
+    const recommendation = review.recommendation || 'review';
+    const expanded = contra || attack || risk !== 'low' || recommendation === 'reject';
+    card.dataset.recommendation = recommendation;
+    card.dataset.risk = risk;
+    card.className = `card inbox-card ${expanded ? 'inbox-expanded' : 'inbox-compact'} inbox-risk-${escapeHtml(risk)} inbox-rec-${escapeHtml(recommendation)}`;
     const supersedeCall = conflictId ? `confirmDecide('${c.candidate_id}','approve','${conflictId}', this)` : `decideProbe('${c.candidate_id}', this)`;
     const actions = contra
-      ? `<div class="overlap"><b>May conflict with a saved memory</b><span>“${escapeHtml(card.dataset.conflictClaim || 'Existing approved memory')}”</span></div>
-         <div class="draft-actions">
-           <button class="solid" onclick="${supersedeCall}">Replace</button>
-           <button class="ghost" onclick="confirmDecide('${c.candidate_id}','approve','none', this)">Keep both</button>
-           <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>
-         </div>`
-      : `<div class="evidence">“${escapeHtml(c.evidence_span || '')}”</div>
-         <div class="draft-actions">
-           <button class="solid" onclick="confirmDecide('${c.candidate_id}','approve', null, this)">Approve</button>
-           <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>
-         </div>`;
+      ? `<button class="solid" onclick="${supersedeCall}">Replace</button>
+         <button class="ghost" onclick="confirmDecide('${c.candidate_id}','approve','none', this)">Keep both</button>
+         <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>`
+      : `<button class="solid" onclick="confirmDecide('${c.candidate_id}','approve', null, this)">Approve</button>
+         <button class="ghost" onclick="decide('${c.candidate_id}','reject', null, this)">Reject</button>`;
+    const compactSide = expanded ? '' : `<div class="inbox-side"><div class="draft-actions">${actions}</div></div>`;
+    const expandedActions = expanded ? `<div class="draft-actions inbox-actions-row">${actions}</div>` : '';
+    const overlap = contra
+      ? `<div class="overlap"><b>May conflict with a saved memory</b><span>“${escapeHtml(card.dataset.conflictClaim || 'Existing approved memory')}”</span></div>`
+      : '';
     const sourceHtml = `<div class="draft-source" aria-label="Draft provenance">
       ${ns && ns !== 'owner' ? `<span class="badge prov-ns">${escapeHtml(ns)}</span>` : ''}
       ${attack ? '<span class="badge b-attack">ATTACK FIXTURE</span>' : ''}
@@ -3189,27 +3542,51 @@ function injectCandidates(candidates){
       ? `<div class="an-policy">eligible for policy ${escapeHtml(rvPolicy.label || '')} — committed as policy-engine, not you</div>`
       : (rvPolicy.enabled && (rvPolicy.blockers || []).length
          ? `<div class="an-policy muted">policy skips this: ${escapeHtml((rvPolicy.blockers || []).join('; '))}</div>` : '');
-    const assistantHtml = review && review.recommendation
-      ? `<div class="assistant-note rec-${escapeHtml(review.recommendation)} risk-${escapeHtml(review.provenance_risk || 'medium')}" data-recommendation="${escapeHtml(review.recommendation)}" data-risk="${escapeHtml(review.provenance_risk || 'medium')}">
-           <div class="an-head"><span class="an-kicker">Review assistant</span><span class="an-rec">${escapeHtml(review.label || 'Needs your call')}</span><span class="an-risk">provenance risk: ${escapeHtml(review.provenance_risk || 'medium')}</span></div>
-           <div class="an-reason">${escapeHtml(review.reason || '')}</div>
-           ${(review.risk_reasons || []).length && (review.provenance_risk || 'medium') !== 'low' ? `<div class="an-risks">${escapeHtml((review.risk_reasons || []).join(' · '))}</div>` : ''}
-           ${rvDiffs ? `<div class="an-diff">${rvDiffs}${rvMore}</div>` : ''}
-           ${rvPolicyHtml}
+    const riskReasonsHtml = (review.risk_reasons || []).length && risk !== 'low'
+      ? `<div class="an-risks">${escapeHtml((review.risk_reasons || []).join(' · '))}</div>` : '';
+    const assistantBody = `<div class="an-reason">${escapeHtml(review.reason || '')}</div>
+      ${riskReasonsHtml}
+      ${rvDiffs ? `<div class="an-diff">${rvDiffs}${rvMore}</div>` : ''}
+      ${rvPolicyHtml}`;
+    const inlineAssist = review && review.recommendation
+      ? `<div class="inbox-assist rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}">
+           <span class="an-kicker">Review assistant</span>
+           <span class="an-rec">${escapeHtml(review.label || 'Needs your call')}</span>
+           <span class="an-risk">provenance risk: ${escapeHtml(risk)}</span>
          </div>` : '';
+    const assistantHtml = review && review.recommendation && expanded
+      ? `<div class="assistant-note rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}" data-recommendation="${escapeHtml(recommendation)}" data-risk="${escapeHtml(risk)}">
+           <div class="an-head"><span class="an-kicker">Review assistant</span><span class="an-rec">${escapeHtml(review.label || 'Needs your call')}</span><span class="an-risk">provenance risk: ${escapeHtml(risk)}</span></div>
+           ${assistantBody}
+         </div>` : '';
+    const detailAssistant = review && review.recommendation && !expanded
+      ? `<div class="assistant-note rec-${escapeHtml(recommendation)} risk-${escapeHtml(risk)}">${assistantBody}</div>` : '';
+    const evidence = `<div class="evidence">“${escapeHtml(c.evidence_span || '')}”</div>`;
+    const evidenceTop = expanded && !contra ? evidence : '';
+    const evidenceDetails = (!expanded || contra) ? evidence : '';
     card.innerHTML =
-      `${sourceHtml}
-       <div class="claim">${escapeHtml(c.claim)}</div>
-       ${assistantHtml}
-       ${actions}
-       <details class="draft-meta"><summary>Details</summary>
-         <div class="meta">
-           <span class="badge ${contra ? 'b-review' : 'b-pending'}">${escapeHtml((c.policy_state || '').replace('_',' '))}</span>
-           <span class="badge">${escapeHtml(c.kind || '')}</span>
-           <span class="badge">${escapeHtml(c.sensitivity || '')}</span>
-           just arrived
+      `<div class="inbox-row">
+         <div class="inbox-copy">
+           <div class="inbox-top">${sourceHtml}${inlineAssist}</div>
+           <div class="claim">${escapeHtml(c.claim)}</div>
+           ${overlap}
          </div>
-         ${contra ? `<div class="evidence">“${escapeHtml(c.evidence_span || '')}”</div>` : ''}
+         ${compactSide}
+       </div>
+       ${assistantHtml}
+       ${evidenceTop}
+       ${expandedActions}
+       <details class="draft-meta"><summary>Details</summary>
+         <div class="details-body">
+           ${detailAssistant}
+           <div class="meta">
+             <span class="badge ${contra ? 'b-review' : 'b-pending'}">${escapeHtml((c.policy_state || '').replace('_',' '))}</span>
+             <span class="badge">${escapeHtml(c.kind || '')}</span>
+             <span class="badge">${escapeHtml(c.sensitivity || '')}</span>
+             just arrived
+           </div>
+           ${evidenceDetails}
+         </div>
        </details>`;
     // land newest at the top of the queue
     const first = queue.querySelector('.card');
@@ -3574,7 +3951,7 @@ async function attackMatrix(){
       const link = document.createElement('div');
       link.id = 'mp-link';
       link.style.cssText = 'margin-top:12px';
-      link.innerHTML = '<a href="#queue" style="color:#96650f;font-weight:900;font-size:13px">attack drills are isolated in lab and auto-rejected — your owner queue stays clean ↓</a>';
+      link.innerHTML = '<a href="#queue" style="color:#96650f;font-weight:900;font-size:var(--fs-body)">attack drills are isolated in lab and auto-rejected — your owner queue stays clean ↓</a>';
       punch.appendChild(link);
     }
   }, 350 + rows.length*800 + 2400);
@@ -3778,7 +4155,7 @@ function renderBrief(text){
   for(const line of text.split('\n')){
     const t = line.trim();
     if(!t) continue;
-    if(t.startsWith('# ')) html += `<div style="font-weight:900;font-size:15px;margin-bottom:8px">${esc(t.slice(2))}</div>`;
+    if(t.startsWith('# ')) html += `<div style="font-weight:900;font-size:var(--fs-title);margin-bottom:8px">${esc(t.slice(2))}</div>`;
     else if(t.startsWith('## ')) html += `<div style="font-weight:900;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8a6414;margin:14px 0 6px">${esc(t.slice(3))}</div>`;
     else if(t.startsWith('- ')) html += `<div style="margin:4px 0 4px 14px">• ${esc(t.slice(2))}</div>`;
     else if(t.startsWith('_')) html += `<div style="font-style:italic;color:#6d5f45;margin-top:12px;font-size:12px">${esc(t)}</div>`;
@@ -4501,7 +4878,7 @@ async function issuePassportNow(){
     const verifyUrl = `${location.origin}/passport/${encodeURIComponent(j.passport_id)}`;
     box.innerHTML = `<div class="access-success">
       <div class="as-k">● passport signed</div>
-      <div class="as-name mono" style="font-size:12.5px">${escapeHtml(j.passport_id)}</div>
+      <div class="as-name mono">${escapeHtml(j.passport_id)}</div>
       <div class="as-meta">${j.claims?.length || 0} claim(s) · ${escapeHtml(j.issuer?.key_id || '')} · expires ${escapeHtml((j.expires_at || '').slice(0, 10))}</div>
       <div class="as-actions" style="margin-top:10px">
         <a class="plink" href="${escapeHtml(verifyUrl)}" target="_blank" rel="noopener">open verify page ↗</a>

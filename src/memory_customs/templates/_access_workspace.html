@@ -126,7 +126,7 @@
         {% for pp in passports %}
         <div class="card permit">
           <div class="permit-top">
-            <div><div class="permit-title mono" style="font-size:13px">{{ pp.passport_id }}</div><div class="permit-sub">{{ pp.namespace }} · {{ pp.claims_count }} claim{{ 's' if pp.claims_count != 1 }}{% if pp.status != 'active' %} · {{ pp.active_claims }} active / {{ pp.withheld_claims }} withheld{% endif %}</div></div>
+            <div><div class="permit-title mono">{{ pp.passport_id }}</div><div class="permit-sub">{{ pp.namespace }} · {{ pp.claims_count }} claim{{ 's' if pp.claims_count != 1 }}{% if pp.status != 'active' %} · {{ pp.active_claims }} active / {{ pp.withheld_claims }} withheld{% endif %}</div></div>
             {{ state_badge(pp.status) }}
           </div>
           <div class="permit-purpose">{{ pp.purpose }}</div>

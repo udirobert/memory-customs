@@ -132,6 +132,7 @@ def test_review_assistant_recommendations_risk_and_conflict_diff(client):
     home = client.get("/", headers=OWNER).text
     assert "Review assistant" in home
     assert "provenance risk:" in home
+    assert "inbox-expanded" in home
     assert "<b>was</b>" in home
     assert "<b>now</b>" in home
     assert "was</b> “The user prefers aisle seats on flights”" in home
@@ -301,6 +302,9 @@ def test_review_assistant_policy_ui_markers(client):
     assert 'id="ctlAutoApprove"' in home
     assert "auto_approve_owner_low_risk" in home
     assert review_assistant.POLICY_LABEL in home
-    # Keep the low-risk card compact: one reason line, no owner namespace badge.
+    assert 'class="card inbox-card inbox-compact' in home
+    assert "inbox-assist rec-approve risk-low" in home
+    assert "inbox-side" in home
+    # Keep the low-risk row compact: no redundant policy-risk copy or owner badge.
     assert "owner-authored from a trusted source with low sensitivity" not in home
     assert '<span class="badge prov-ns">owner</span>' not in home

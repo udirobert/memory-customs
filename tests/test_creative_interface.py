@@ -288,7 +288,7 @@ def test_owner_recall_tuning_preview_and_versioned_save(client, store):
     assert "memory.recall_tuning.updated" in home  # saved version is in the ledger
 
 
-def test_sticky_status_rail_renders_and_updates(client):
+def test_status_rail_renders_and_updates(client):
     _seed_owner_memory(client, "Dana prefers concise Friday updates.")
     home = client.get("/", headers=OWNER).text
     assert 'id="statusRail"' in home
@@ -299,7 +299,7 @@ def test_sticky_status_rail_renders_and_updates(client):
     assert "Review drafts</button>" not in home  # rail is status-only
     assert "function setRail" in home
     assert "function setRailCounts" in home
-    assert "position:sticky" in home
+    assert "position:sticky" not in home  # quiet status line, not an overlay
     assert (
         "setRail(`“${text.slice(0, 42)}${text.length > 42 ? '…' : ''}” at the border`, "
         "'asked the agent');"

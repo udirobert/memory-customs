@@ -69,7 +69,8 @@ def test_owner_home_is_a_compact_workspace_with_review_and_lab_disclosed(client)
     assert "Your agent, on your side." not in home
     assert 'id="stepper"' not in home
     assert 'data-workspace-default="memories"' in home
-    assert "Your memory" in home
+    assert '<div class="ws-kicker">Your memory</div>' in home
+    assert '<h2 class="ws-title">' not in home
     assert "Blocked by scan" in home
     assert 'class="lab-fold"' in home
     assert "Security lab" in home

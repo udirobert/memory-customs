@@ -20,6 +20,12 @@ workspace. The next-step card handles onboarding and primary setup only; when
 drafts are waiting, **Review** is the default tab and no duplicate queue banner
 is rendered. Do not duplicate the same counts in competing alert strips.
 
+The owner workspace uses one aligned content grid: the chat command bar and the
+workspace below share the same left and right edges. The active panel heading
+is the dominant page title, while the workspace tabs are quiet underline tabs,
+scope controls are a secondary outline, filters are neutral segmented controls,
+and solid gold is reserved for primary actions such as **Approve** and **Send**.
+
 Signed-in owners get a compact app view: no marketing hero, onboarding
 stepper, or prompt chips. The security lab is folded behind **Security lab** so
 normal memory work comes first. Visitors keep the public story, guided steps,
@@ -40,6 +46,25 @@ Within **Agent access**, tasks are grouped in this order:
 Deep links: use `/?open=access#access` for Agent access,
 `/?open=guardrails#guardrails` for Guardrails, and `/?open=queue#queue` for
 the review queue where supported.
+
+## Type scale
+
+Utility text uses one six-step scale, defined as CSS custom properties in the
+control-room template and `static/design.css`:
+
+| Token | Desktop | Mobile | Role |
+| --- | --- | --- | --- |
+| `--fs-page` | 28px | 24px | Active panel page title |
+| `--fs-section` | 18px | 17px | Section heading / large icon |
+| `--fs-title` | 16px | 16px | Row / claim / card title, inputs on mobile |
+| `--fs-body` | 14px | 14px | Body copy, controls, tabs, buttons |
+| `--fs-meta` | 12px | 12px | Metadata, supporting copy, inputs |
+| `--fs-label` | 11px | 11px | Overlines, kickers, badges, mono labels |
+
+Mobile text inputs stay at 16px (`--fs-title`) to prevent browser zoom on
+focus. Display artwork (the public hero, receipt-seal images, and card/theater
+stamp illustrations) is exempt from the utility scale and keeps its decorative
+sizing. Do not add one-off font sizes; use the nearest role in this table.
 
 ## Copy map
 
@@ -141,14 +166,22 @@ The control room presents agent work as observable runs, not hidden magic:
   legacy fixture draft; the namespace badge appears in Test queues (the owner
   tab is already owner-scoped). Approving a legacy attack fixture still uses
   an explicit warning label and modal, not the normal stamp copy.
-- **Review assistant:** every draft card carries a compact deterministic
-  assistant block with the suggested recommendation (**Approve suggested** /
-  **Needs your call** / **Reject suggested**), one reason line, provenance
-  risk, a **was / now** conflict diff when applicable, and whether the
-  delegated policy would cover it. Extra risk-reason detail appears only for
-  elevated-risk drafts. It is code/ledger-derived annotation, not a model call
-  and not a decision; the owner still stamps unless the narrow opt-in policy
-  applies.
+- **Inbox layout and progressive disclosure:** the review queue is a
+  single-column inbox. Low-risk owner drafts collapse to compact rows with the
+  claim, provenance, inline review-assistant recommendation/risk, and
+  Approve/Reject actions. Conflicts, attack fixtures, elevated-risk drafts, and
+  reject-suggested drafts stay expanded by default with overlap warnings,
+  was/now diffs, and evidence. On compact rows, the evidence span, full
+  assistant reason, policy eligibility, and metadata live in **Details**.
+- **Review assistant:** every draft row carries a compact deterministic
+  assistant annotation with the suggested recommendation (**Approve suggested**
+  / **Needs your call** / **Reject suggested**) and provenance risk. Compact
+  low-risk rows keep the full reason behind **Details**; expanded rows show the
+  reason, risk reasons, a **was / now** conflict diff when applicable, and
+  whether the delegated policy would cover it. Extra risk-reason detail appears
+  only for elevated-risk drafts. It is code/ledger-derived annotation, not a
+  model call and not a decision; the owner still stamps unless the narrow
+  opt-in policy applies.
 - **Grouped review and batch reject:** duplicate claims and repeated
   attack-fixture sources are grouped above the cards with counts and
   one-click **Reject duplicates** / **Reject fixture** / **Reject attack
@@ -183,10 +216,10 @@ The control room presents agent work as observable runs, not hidden magic:
   mutable in the header and respects the session preference. Approving the
   first memory shows a short **First memory filed** toast while the stamped
   paper flies to the shelf; reduced-motion users get no transition.
-- **Sticky border-status rail:** a status-only sticky rail keeps the current
-  parcel and last action visible through the long page; queue and memory
-  counts live on the workspace tabs. It updates during chat and queue
-  hydration without adding another alert strip or covering the workspace.
+- **Quiet border-status line:** a compact, non-sticky status line above the
+  workspace shows the current parcel and last action; queue and memory counts
+  live on the workspace tabs. It updates during chat and queue hydration without
+  adding another alert strip or covering the workspace.
 - **Recall tuning console (owner, Guardrails tab):** bounded sliders for
   feedback influence, recency boost, expiring-soon penalty, and semantic
   weight; a sample-question live preview shows current vs proposed ranking
