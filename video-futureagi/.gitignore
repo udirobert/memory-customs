@@ -1,0 +1,4 @@
+renders/
+*.mp4
+.hyperframes/
+assets/captures/cap-*.png

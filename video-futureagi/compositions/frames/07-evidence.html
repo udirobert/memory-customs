@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#101417;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.grid{position:absolute;top:0;bottom:0;width:1px;background:rgba(230,237,243,.045)}
+.kicker{position:absolute;top:52px;left:80px;font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(230,237,243,.58)}
+.kicker b{color:#D4A24E;font-weight:600}
+.ftag{position:absolute;top:52px;right:80px;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.18em;color:rgba(230,237,243,.58);text-transform:uppercase}
+.rule{position:absolute;top:94px;left:80px;right:80px;height:1px;background:rgba(230,237,243,.1)}
+#notdemo{position:absolute;left:80px;top:150px;font-size:44px;font-weight:900;letter-spacing:-.02em;color:#E6EDF3}
+#notdemo em{font-style:normal;color:#D4A24E}
+.stat{position:absolute;left:80px;width:1120px;display:flex;align-items:baseline;gap:34px;opacity:0}
+.stat .num{font-family:"JetBrains Mono",monospace;font-size:76px;font-weight:600;color:#D4A24E;width:300px;letter-spacing:-.02em}
+.stat .body .lab{font-size:29px;font-weight:700;color:#E6EDF3;letter-spacing:-.01em}
+.stat .body .art{font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(230,237,243,.58);margin-top:5px}
+#s1{top:270px}#s2{top:390px}#s3{top:510px}
+.stat .tag{font-family:"JetBrains Mono",monospace;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:rgba(212,162,78,.85);border:1px solid rgba(212,162,78,.4);border-radius:999px;padding:4px 12px;margin-left:6px}
+#pkgs{position:absolute;left:80px;top:660px;opacity:0}
+#pkgs .prow{display:flex;gap:14px}
+.pkg{font-family:"JetBrains Mono",monospace;font-size:17px;color:rgba(230,237,243,.8);border:1px solid rgba(230,237,243,.2);border-radius:8px;padding:9px 15px;background:rgba(22,28,34,.6)}
+.pkg b{color:#D4A24E;font-weight:600}
+#pkgs .pnote{font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(230,237,243,.45);margin-top:12px}
+#canon{position:absolute;left:80px;top:780px;font-family:"JetBrains Mono",monospace;font-size:18px;color:rgba(230,237,243,.65);opacity:0}
+#canon b{color:#E6EDF3;font-weight:600}
+#final{position:absolute;left:80px;top:872px;opacity:0}
+#final .f1{font-size:52px;font-weight:900;letter-spacing:-.02em;color:#E6EDF3;line-height:1.15}
+#final .f1 em{font-style:normal;color:#D4A24E}
+#blackout{position:absolute;inset:0;background:#000;opacity:0;z-index:9}
+#repo{position:absolute;right:80px;top:150px;text-align:right;font-family:"JetBrains Mono",monospace;font-size:16px;color:rgba(230,237,243,.58);line-height:1.8}
+#repo b{color:rgba(230,237,243,.7);font-weight:600}
+</style>
+<div id="root" data-composition-id="07-evidence" data-start="0" data-duration="26" data-width="1920" data-height="1080">
+  <div class="grid" style="left:480px"></div><div class="grid" style="left:960px"></div><div class="grid" style="left:1440px"></div>
+  <div class="kicker">MEMORY CUSTOMS — <b>THE EVIDENCE</b></div>
+  <div class="ftag">07 / PROOF</div>
+  <div class="rule"></div>
+
+  <div id="notdemo">this is not a <em>demo script</em></div>
+  <div id="repo"><b>github.com/udirobert/memory-customs</b><br/>deploy/sprites/ — committed artifacts<br/>docs/VERIFICATION.md</div>
+
+  <div class="stat" id="s1"><div class="num" id="n1">0/10</div><div class="body"><div class="lab">judge-flow steps — remember · update · recall · forget, live</div><div class="art">live-judge-rehearsal-v2-futureagi-2026-12-31.json</div></div><span class="tag">live</span></div>
+  <div class="stat" id="s2"><div class="num" id="n2">0/7</div><div class="body"><div class="lab">hidden-judge probes — facts, corrections, forgets, controls</div><div class="art">live-probe-matrix-v2-2026-12-31.json</div></div><span class="tag">live</span></div>
+  <div class="stat" id="s3"><div class="num" id="n3">0/11</div><div class="body"><div class="lab">omega mirror checks — deletion verified, 2/2 chain records</div><div class="art">live-omega-verification-2026-12-31.json</div></div><span class="tag">verified</span></div>
+
+  <div id="pkgs">
+    <div class="prow">
+      <span class="pkg">@future-agi/<b>agent-learning-kit</b> 0.4.1 — local evals</span>
+      <span class="pkg">@future-agi/<b>omega-memory</b> 1.9.3 — open source, local</span>
+    </div>
+    <div class="pnote">local and open source — no hosted platform access claimed · synthetic demo data only</div>
+  </div>
+
+  <div id="canon">canonical memory in <b>SQLite</b> — omega is a derived encrypted mirror · <b>every write, a receipt</b></div>
+
+  <div id="final"><div class="f1">Memory Customs — it remembers you <em>correctly</em>,<br/>and proves it <em>forgot</em>.</div></div>
+
+  <div id="blackout"></div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+var OFF=0.2;
+function countup(id,total,t){
+  for(var i=0;i<=total;i++){
+    tl.set(id,{textContent:i+"/"+total},t+i*(0.5/total));
+  }
+}
+tl.fromTo("#notdemo",{opacity:0,y:14},{opacity:1,y:0,duration:.5,ease:"power3.out"},0.1+OFF)
+  .fromTo("#repo",{opacity:0},{opacity:1,duration:.5},0.5+OFF);
+/* 10/10 at 2.3 · 7/7 at 5.4 · 11/11 at 7.7 */
+tl.fromTo("#s1",{opacity:0,x:-18},{opacity:1,x:0,duration:.45,ease:"power3.out"},2.3+OFF);
+countup("#n1",10,2.35+OFF);
+tl.fromTo("#s2",{opacity:0,x:-18},{opacity:1,x:0,duration:.45,ease:"power3.out"},5.4+OFF);
+countup("#n2",7,5.45+OFF);
+tl.fromTo("#s3",{opacity:0,x:-18},{opacity:1,x:0,duration:.45,ease:"power3.out"},7.7+OFF);
+countup("#n3",11,7.75+OFF);
+/* future agi tooling 11.8-15.3 */
+tl.fromTo("#pkgs",{opacity:0,y:14},{opacity:1,y:0,duration:.5,ease:"power3.out"},11.8+OFF);
+/* canonical sqlite 15.8 */
+tl.fromTo("#canon",{opacity:0},{opacity:1,duration:.45},15.8+OFF)
+  .to("#canon",{color:"rgba(230,237,243,.85)",duration:.3},18.5+OFF);
+/* final line 20.5-25.0 */
+tl.fromTo("#final",{opacity:0,y:18},{opacity:1,y:0,duration:.7,ease:"power3.out"},20.5+OFF);
+/* hard cut to black — mid-stillness, no resolve */
+tl.to("#blackout",{opacity:1,duration:.06},25.3);
+window.__timelines=window.__timelines||{};window.__timelines["07-evidence"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>

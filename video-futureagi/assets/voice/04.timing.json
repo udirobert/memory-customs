@@ -1,0 +1,104 @@
+{
+ "words": [
+  {
+   "text": "A",
+   "start": 0,
+   "end": 0.08
+  },
+  {
+   "text": "brand",
+   "start": 0.08,
+   "end": 0.56
+  },
+  {
+   "text": "new",
+   "start": 0.56,
+   "end": 0.72
+  },
+  {
+   "text": "chat",
+   "start": 0.72,
+   "end": 1.2
+  },
+  {
+   "text": "No",
+   "start": 1.6,
+   "end": 1.84
+  },
+  {
+   "text": "history",
+   "start": 1.84,
+   "end": 2.4
+  },
+  {
+   "text": "The",
+   "start": 2.72,
+   "end": 2.8
+  },
+  {
+   "text": "same",
+   "start": 2.8,
+   "end": 3.2
+  },
+  {
+   "text": "stranger",
+   "start": 3.2,
+   "end": 3.84
+  },
+  {
+   "text": "Ask",
+   "start": 4.32,
+   "end": 4.8
+  },
+  {
+   "text": "and",
+   "start": 5.04,
+   "end": 5.2
+  },
+  {
+   "text": "it",
+   "start": 5.2,
+   "end": 5.36
+  },
+  {
+   "text": "answers",
+   "start": 5.36,
+   "end": 5.76
+  },
+  {
+   "text": "Milo",
+   "start": 5.76,
+   "end": 6.4
+  },
+  {
+   "text": "with",
+   "start": 6.48,
+   "end": 6.72
+  },
+  {
+   "text": "a",
+   "start": 6.72,
+   "end": 6.72
+  },
+  {
+   "text": "receipt",
+   "start": 6.72,
+   "end": 7.28
+  },
+  {
+   "text": "The",
+   "start": 7.76,
+   "end": 7.84
+  },
+  {
+   "text": "correction",
+   "start": 7.84,
+   "end": 8.4
+  },
+  {
+   "text": "survived",
+   "start": 8.4,
+   "end": 9.04
+  }
+ ]
+}

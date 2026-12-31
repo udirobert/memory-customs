@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#101417;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.grid{position:absolute;top:0;bottom:0;width:1px;background:rgba(230,237,243,.045)}
+.kicker{position:absolute;top:52px;left:80px;font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(230,237,243,.58)}
+.kicker b{color:#D4A24E;font-weight:600}
+.ftag{position:absolute;top:52px;right:80px;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.18em;color:rgba(230,237,243,.58);text-transform:uppercase}
+.rule{position:absolute;top:94px;left:80px;right:80px;height:1px;background:rgba(230,237,243,.1)}
+#ask{position:absolute;left:210px;top:170px;font-family:"JetBrains Mono",monospace;font-size:21px;color:rgba(230,237,243,.85);opacity:0}
+#ask .tag{color:rgba(230,237,243,.4);font-size:16px;letter-spacing:.12em;text-transform:uppercase;margin-right:16px}
+/* the memory object — two tear halves, same position as before */
+.halfwrap{position:absolute;left:210px;top:290px;width:700px;height:160px}
+.half{position:absolute;left:0;top:0;width:700px}
+.mcard{width:700px;background:#161C22;border:1px solid rgba(212,162,78,.65);border-radius:12px;padding:18px 26px 16px}
+.mcard .state{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:rgba(230,237,243,.45)}
+.mcard .state b{font-weight:600;color:#D4A24E}
+.mcard .claim{font-size:30px;font-weight:700;margin-top:10px;letter-spacing:-.01em}
+.mcard .claim em{font-style:normal;color:#D4A24E}
+#halfL{clip-path:inset(0 46% 0 0)}
+#halfR{clip-path:inset(0 0 0 54%)}
+/* ghost absence */
+#ghost{position:absolute;left:210px;top:290px;width:700px;height:160px;border:1px dashed rgba(230,237,243,.18);border-radius:12px;opacity:0;display:flex;align-items:center;justify-content:center}
+#ghost span{font-family:"JetBrains Mono",monospace;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:rgba(230,237,243,.3)}
+/* deletion readouts */
+.delrow{position:absolute;left:150px;display:flex;align-items:center;gap:14px;font-family:"JetBrains Mono",monospace;font-size:18px;color:rgba(230,237,243,.7);opacity:0}
+.delrow .check{width:22px;height:22px;border:1px solid rgba(212,162,78,.7);border-radius:5px;color:#D4A24E;font-size:15px;display:flex;align-items:center;justify-content:center}
+.delrow b{color:#D4A24E;font-weight:600}
+#del1{top:560px;left:210px}#del2{top:614px;left:210px}
+#askq{position:absolute;left:210px;top:700px;font-family:"JetBrains Mono",monospace;font-size:19px;color:rgba(230,237,243,.75);opacity:0}
+#answ{position:absolute;left:210px;top:752px;font-family:"JetBrains Mono",monospace;font-size:19px;color:rgba(230,237,243,.45);opacity:0}
+#answ b{color:#E6EDF3;font-weight:600}
+/* evidence panels */
+.evid{position:absolute;left:1150px;top:270px;width:700px;opacity:0;z-index:2}
+.evid .frame{border:1px solid rgba(230,237,243,.16);border-radius:10px;overflow:hidden;background:#0B0E11}
+.evid img{width:100%;display:block}
+.evid .cap{font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(230,237,243,.5);margin-top:10px;letter-spacing:.03em}
+.evid .cap b{color:#D4A24E;font-weight:600}
+</style>
+<div id="root" data-composition-id="05-forget" data-start="0" data-duration="10.6" data-width="1920" data-height="1080">
+  <div class="grid" style="left:480px"></div><div class="grid" style="left:960px"></div><div class="grid" style="left:1440px"></div>
+  <div class="kicker">MEMORY CUSTOMS — <b>THE JUDGE'S TEST, LIVE</b></div>
+  <div class="ftag">05 / FORGET</div>
+  <div class="rule"></div>
+
+  <div id="ask"><span class="tag">same visitor</span>“Please forget my dog's name.”</div>
+
+  <div class="halfwrap" id="halfL"><div class="half"><div class="mcard">
+    <div class="state"><span>memory object</span><b>ACTIVE</b></div>
+    <div class="claim">My dog is named <em>Milo.</em></div>
+  </div></div></div>
+  <div class="halfwrap" id="halfR"><div class="half"><div class="mcard">
+    <div class="state"><span>memory object</span><b>ACTIVE</b></div>
+    <div class="claim">My dog is named <em>Milo.</em></div>
+  </div></div></div>
+
+  <div id="ghost"><span>nothing stored here</span></div>
+
+  <div class="delrow" id="del1"><span class="check">✓</span><span>canonical SQLite — <b>removed</b></span></div>
+  <div class="delrow" id="del2"><span class="check">✓</span><span>omega mirror — <b>deleted · verified</b> (2/2 chain records)</span></div>
+
+  <div id="askq">ask again — “What is my dog's name?”</div>
+  <div id="answ"><b>“I don't have an approved memory for that yet.”</b> — recalled 0</div>
+
+  <div class="evid" id="evid1">
+    <div class="frame"><img src="../../assets/captures/panels/panel-forget.png" alt="live capture — forgot 1 approved memory" /></div>
+    <div class="cap" data-layout-ignore><b>real capture</b> — “Forgot 1 approved memory.” · conservative targeted forgetting</div>
+  </div>
+  <div class="evid" id="evid2">
+    <div class="frame"><img src="../../assets/captures/panels/panel-empty.png" alt="live capture — nothing left to recall" /></div>
+    <div class="cap" data-layout-ignore><b>real capture</b> — “I don't have an approved memory for that yet.” · recalled 0 approved memories</div>
+  </div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+var OFF=0.2;
+tl.fromTo(["#halfL","#halfR"],{opacity:0},{opacity:1,duration:.4},0.05)
+  .fromTo("#ask",{opacity:0,y:8},{opacity:1,y:0,duration:.4},0.1+OFF)
+  .fromTo("#evid1",{opacity:0,y:20},{opacity:1,y:0,duration:.55,ease:"power3.out"},0.5+OFF);
+/* GONE 1.8 — the tear */
+tl.to("#halfL",{x:-46,y:240,rotation:-7,opacity:0,duration:.85,ease:"power2.in"},1.8+OFF)
+  .to("#halfR",{x:52,y:270,rotation:6,opacity:0,duration:.85,ease:"power2.in"},1.82+OFF)
+  .to("#ghost",{opacity:1,duration:.5},2.5+OFF);
+/* canonical storage 2.6 · omega mirror 4.4-5.3 · deletion verified 5.5-6.7 */
+tl.fromTo("#del1",{opacity:0,x:-12},{opacity:1,x:0,duration:.4,ease:"power3.out"},2.6+OFF)
+  .fromTo("#del2",{opacity:0,x:-12},{opacity:1,x:0,duration:.4,ease:"power3.out"},4.6+OFF)
+  .to("#del2 .check",{borderColor:"#D4A24E",duration:.25},6.1+OFF);
+/* ask again 7.3 · nothing left 8.6-9.8 */
+tl.fromTo("#askq",{opacity:0},{opacity:1,duration:.4},7.3+OFF)
+  .fromTo("#answ",{opacity:0},{opacity:1,duration:.45},8.6+OFF)
+  .to("#evid1",{opacity:0,duration:.4},8.5+OFF)
+  .fromTo("#evid2",{opacity:0,y:16},{opacity:1,y:0,duration:.5,ease:"power3.out"},8.7+OFF);
+window.__timelines=window.__timelines||{};window.__timelines["05-forget"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>

@@ -1,0 +1,254 @@
+{
+ "words": [
+  {
+   "text": "This",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "text": "is",
+   "start": 0.24,
+   "end": 0.32
+  },
+  {
+   "text": "not",
+   "start": 0.32,
+   "end": 0.72
+  },
+  {
+   "text": "a",
+   "start": 0.72,
+   "end": 0.8
+  },
+  {
+   "text": "demo",
+   "start": 0.8,
+   "end": 1.12
+  },
+  {
+   "text": "script",
+   "start": 1.12,
+   "end": 1.68
+  },
+  {
+   "text": "Ten",
+   "start": 2.32,
+   "end": 2.56
+  },
+  {
+   "text": "of",
+   "start": 2.56,
+   "end": 2.72
+  },
+  {
+   "text": "ten",
+   "start": 2.72,
+   "end": 3.12
+  },
+  {
+   "text": "judge",
+   "start": 3.12,
+   "end": 3.44
+  },
+  {
+   "text": "flow",
+   "start": 3.44,
+   "end": 3.68
+  },
+  {
+   "text": "steps",
+   "start": 3.68,
+   "end": 4.24
+  },
+  {
+   "text": "live",
+   "start": 4.32,
+   "end": 4.96
+  },
+  {
+   "text": "Seven",
+   "start": 5.44,
+   "end": 5.92
+  },
+  {
+   "text": "of",
+   "start": 5.92,
+   "end": 6
+  },
+  {
+   "text": "seven",
+   "start": 6,
+   "end": 6.4
+  },
+  {
+   "text": "hidden",
+   "start": 6.4,
+   "end": 6.72
+  },
+  {
+   "text": "probes",
+   "start": 6.72,
+   "end": 7.28
+  },
+  {
+   "text": "Eleven",
+   "start": 7.68,
+   "end": 8.16
+  },
+  {
+   "text": "of",
+   "start": 8.16,
+   "end": 8.32
+  },
+  {
+   "text": "eleven",
+   "start": 8.32,
+   "end": 8.72
+  },
+  {
+   "text": "Omega",
+   "start": 8.8,
+   "end": 9.2
+  },
+  {
+   "text": "checks",
+   "start": 9.2,
+   "end": 9.68
+  },
+  {
+   "text": "deletion",
+   "start": 10,
+   "end": 10.64
+  },
+  {
+   "text": "verified",
+   "start": 10.64,
+   "end": 11.36
+  },
+  {
+   "text": "Future",
+   "start": 11.84,
+   "end": 12.32
+  },
+  {
+   "text": "AGI",
+   "start": 12.32,
+   "end": 12.96
+  },
+  {
+   "text": "tooling",
+   "start": 12.96,
+   "end": 13.44
+  },
+  {
+   "text": "local",
+   "start": 13.76,
+   "end": 14.24
+  },
+  {
+   "text": "and",
+   "start": 14.24,
+   "end": 14.4
+  },
+  {
+   "text": "open",
+   "start": 14.48,
+   "end": 14.72
+  },
+  {
+   "text": "source",
+   "start": 14.72,
+   "end": 15.28
+  },
+  {
+   "text": "Canonical",
+   "start": 15.76,
+   "end": 16.32
+  },
+  {
+   "text": "memory",
+   "start": 16.32,
+   "end": 16.8
+  },
+  {
+   "text": "in",
+   "start": 16.8,
+   "end": 16.96
+  },
+  {
+   "text": "SQLite",
+   "start": 17.04,
+   "end": 17.6
+  },
+  {
+   "text": "Every",
+   "start": 18.48,
+   "end": 18.8
+  },
+  {
+   "text": "write",
+   "start": 18.8,
+   "end": 19.2
+  },
+  {
+   "text": "a",
+   "start": 19.36,
+   "end": 19.44
+  },
+  {
+   "text": "receipt",
+   "start": 19.44,
+   "end": 20
+  },
+  {
+   "text": "Memory",
+   "start": 20.48,
+   "end": 20.96
+  },
+  {
+   "text": "Customs",
+   "start": 20.96,
+   "end": 21.6
+  },
+  {
+   "text": "it",
+   "start": 21.92,
+   "end": 22
+  },
+  {
+   "text": "remembers",
+   "start": 22.08,
+   "end": 22.56
+  },
+  {
+   "text": "you",
+   "start": 22.56,
+   "end": 22.72
+  },
+  {
+   "text": "correctly",
+   "start": 22.72,
+   "end": 23.44
+  },
+  {
+   "text": "and",
+   "start": 23.68,
+   "end": 23.84
+  },
+  {
+   "text": "proves",
+   "start": 23.84,
+   "end": 24.32
+  },
+  {
+   "text": "it",
+   "start": 24.32,
+   "end": 24.48
+  },
+  {
+   "text": "forgot",
+   "start": 24.48,
+   "end": 25.04
+  }
+ ]
+}

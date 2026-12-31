@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#101417;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.grid{position:absolute;top:0;bottom:0;width:1px;background:rgba(230,237,243,.045)}
+.kicker{position:absolute;top:52px;left:80px;font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(230,237,243,.58)}
+.kicker b{color:#D4A24E;font-weight:600}
+.ftag{position:absolute;top:52px;right:80px;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.18em;color:rgba(230,237,243,.58);text-transform:uppercase}
+.rule{position:absolute;top:94px;left:80px;right:80px;height:1px;background:rgba(230,237,243,.1)}
+/* the memory object, carried — same position, smaller docked state */
+#memcard{position:absolute;left:210px;top:270px;width:700px;background:#161C22;border:1px solid rgba(212,162,78,.65);border-radius:12px;padding:18px 26px 16px;z-index:2}
+#memcard .state{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:rgba(230,237,243,.45)}
+#memcard .state b{font-weight:600;color:#D4A24E}
+#memcard .claim{font-size:30px;font-weight:700;margin-top:10px;letter-spacing:-.01em}
+#memcard .claim em{font-style:normal;color:#D4A24E}
+/* new chat panel */
+#chat{position:absolute;left:210px;top:490px;width:700px;border:1px solid rgba(230,237,243,.16);border-radius:12px;background:rgba(22,28,34,.55);padding:16px 22px 18px;opacity:0}
+#chat .chd{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:rgba(230,237,243,.45);padding-bottom:12px;border-bottom:1px solid rgba(230,237,243,.1)}
+#chat .chd b{color:#D4A24E;font-weight:600}
+#chat .empty{font-family:"JetBrains Mono",monospace;font-size:16px;color:rgba(230,237,243,.35);padding:16px 0 6px}
+.bub{max-width:86%;border-radius:10px;padding:11px 16px;font-size:21px;line-height:1.4;margin-top:12px;opacity:0}
+.bub.q{background:rgba(230,237,243,.08);margin-left:auto;text-align:right;color:rgba(230,237,243,.9)}
+.bub.a{background:rgba(212,162,78,.1);border:1px solid rgba(212,162,78,.35);color:#E6EDF3}
+.bub.a b{color:#D4A24E}
+.bub .src{display:block;font-family:"JetBrains Mono",monospace;font-size:13px;color:rgba(230,237,243,.5);margin-top:6px}
+#receiptchip{font-family:"JetBrains Mono",monospace;font-size:14px;color:#D4A24E;margin-top:8px;opacity:0}
+#surv{position:absolute;left:210px;top:940px;font-family:"JetBrains Mono",monospace;font-size:19px;color:rgba(230,237,243,.6);opacity:0}
+#surv b{color:#D4A24E;font-weight:600}
+/* evidence panels — two stacked, crossfade */
+.evid{position:absolute;left:1150px;top:270px;width:700px;opacity:0;z-index:2}
+.evid .frame{border:1px solid rgba(230,237,243,.16);border-radius:10px;overflow:hidden;background:#0B0E11}
+.evid img{width:100%;display:block}
+.evid .cap{font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(230,237,243,.5);margin-top:10px;letter-spacing:.03em}
+.evid .cap b{color:#D4A24E;font-weight:600}
+</style>
+<div id="root" data-composition-id="04-recall" data-start="0" data-duration="9.8" data-width="1920" data-height="1080">
+  <div class="grid" style="left:480px"></div><div class="grid" style="left:960px"></div><div class="grid" style="left:1440px"></div>
+  <div class="kicker">MEMORY CUSTOMS — <b>THE JUDGE'S TEST, LIVE</b></div>
+  <div class="ftag">04 / NEW CHAT</div>
+  <div class="rule"></div>
+
+  <div id="memcard">
+    <div class="state"><span>memory object · carried across chats</span><b>ACTIVE</b></div>
+    <div class="claim">My dog is named <em>Milo.</em></div>
+  </div>
+
+  <div id="chat">
+    <div class="chd"><span>chat transcript — <b>brand new</b></span><span>history: none</span></div>
+    <div class="empty" id="emptyline">no messages · no history carried over</div>
+    <div class="bub q" id="bq">What is my dog's name?</div>
+    <div class="bub a" id="ba">My dog is named <b>Milo.</b><span class="src">1 approved memory cited</span></div>
+    <div id="receiptchip">receipt ↗ — every recall carries its source</div>
+  </div>
+
+  <div id="surv">the correction <b>survived</b> — Milo, not Rex</div>
+
+  <div class="evid" id="evid1">
+    <div class="frame"><img src="../../assets/captures/panels/panel-newchat.png" alt="live capture — fresh chat welcome-back hint" /></div>
+    <div class="cap" data-layout-ignore><b>real capture</b> — a fresh chat, same stranger: “welcome back — I still remember 1 thing about you”</div>
+  </div>
+  <div class="evid" id="evid2">
+    <div class="frame"><img src="../../assets/captures/panels/panel-recall.png" alt="live capture — recall with cited memory" /></div>
+    <div class="cap" data-layout-ignore><b>real capture</b> — “My dog is named Milo.” · 1 approved memory cited</div>
+  </div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+var OFF=0.2;
+tl.fromTo("#memcard",{opacity:0,y:16},{opacity:1,y:0,duration:.45,ease:"power3.out"},0.05)
+  .fromTo("#evid1",{opacity:0,y:20},{opacity:1,y:0,duration:.55,ease:"power3.out"},0.3+OFF)
+  .to("#chat",{opacity:1,duration:.5},0.6+OFF);
+/* no history 1.6-2.4 — empty line emphasis */
+tl.to("#emptyline",{color:"rgba(230,237,243,.6)",duration:.4},1.6+OFF);
+/* ask 4.3 — question bubble */
+tl.fromTo("#bq",{opacity:0,y:10},{opacity:1,y:0,duration:.35,ease:"power3.out"},4.3+OFF);
+/* answers Milo 5.4-6.4 */
+tl.fromTo("#ba",{opacity:0,y:10},{opacity:1,y:0,duration:.4,ease:"power3.out"},5.4+OFF);
+/* receipt 6.5-7.3 */
+tl.to("#receiptchip",{opacity:1,duration:.35},6.5+OFF)
+  .to("#evid1",{opacity:0,duration:.45},6.5+OFF)
+  .fromTo("#evid2",{opacity:0,y:16},{opacity:1,y:0,duration:.5,ease:"power3.out"},6.7+OFF);
+/* the correction survived 7.8-9.0 */
+tl.to("#surv",{opacity:1,duration:.5},7.9+OFF);
+window.__timelines=window.__timelines||{};window.__timelines["04-recall"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{
+ "words": [
+  {
+   "text": "Ask",
+   "start": 0,
+   "end": 0.32
+  },
+  {
+   "text": "it",
+   "start": 0.32,
+   "end": 0.48
+  },
+  {
+   "text": "to",
+   "start": 0.48,
+   "end": 0.48
+  },
+  {
+   "text": "forget",
+   "start": 0.48,
+   "end": 1.04
+  },
+  {
+   "text": "Gone",
+   "start": 1.76,
+   "end": 2.16
+  },
+  {
+   "text": "in",
+   "start": 2.48,
+   "end": 2.56
+  },
+  {
+   "text": "canonical",
+   "start": 2.56,
+   "end": 3.12
+  },
+  {
+   "text": "storage",
+   "start": 3.12,
+   "end": 3.76
+  },
+  {
+   "text": "and",
+   "start": 4,
+   "end": 4.16
+  },
+  {
+   "text": "in",
+   "start": 4.16,
+   "end": 4.32
+  },
+  {
+   "text": "the",
+   "start": 4.32,
+   "end": 4.4
+  },
+  {
+   "text": "Omega",
+   "start": 4.4,
+   "end": 4.8
+  },
+  {
+   "text": "mirror",
+   "start": 4.8,
+   "end": 5.28
+  },
+  {
+   "text": "deletion",
+   "start": 5.52,
+   "end": 6.08
+  },
+  {
+   "text": "verified",
+   "start": 6.08,
+   "end": 6.72
+  },
+  {
+   "text": "Ask",
+   "start": 7.28,
+   "end": 7.6
+  },
+  {
+   "text": "again",
+   "start": 7.6,
+   "end": 8.08
+  },
+  {
+   "text": "Nothing",
+   "start": 8.56,
+   "end": 8.96
+  },
+  {
+   "text": "left",
+   "start": 8.96,
+   "end": 9.28
+  },
+  {
+   "text": "to",
+   "start": 9.28,
+   "end": 9.28
+  },
+  {
+   "text": "recall",
+   "start": 9.28,
+   "end": 9.84
+  }
+ ]
+}

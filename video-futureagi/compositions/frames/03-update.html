@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-400.ttf") format("truetype");font-weight:400}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-700.ttf") format("truetype");font-weight:700}
+@font-face{font-family:satoshi;src:url("../../assets/fonts/satoshi-900.ttf") format("truetype");font-weight:900}
+#root{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:#101417;color:#E6EDF3;font-family:satoshi,system-ui,sans-serif}
+.grid{position:absolute;top:0;bottom:0;width:1px;background:rgba(230,237,243,.045)}
+.kicker{position:absolute;top:52px;left:80px;font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(230,237,243,.58)}
+.kicker b{color:#D4A24E;font-weight:600}
+.ftag{position:absolute;top:52px;right:80px;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.18em;color:rgba(230,237,243,.58);text-transform:uppercase}
+.rule{position:absolute;top:94px;left:80px;right:80px;height:1px;background:rgba(230,237,243,.1)}
+/* incoming correction note */
+#note{position:absolute;left:210px;top:170px;font-family:"JetBrains Mono",monospace;font-size:21px;color:rgba(230,237,243,.85);letter-spacing:.02em;opacity:0}
+#note .w{opacity:0}
+#note .tag{color:rgba(230,237,243,.4);font-size:16px;letter-spacing:.12em;text-transform:uppercase;margin-right:16px}
+/* ——— the memory object — same position as frame 2 ——— */
+#memcard{position:absolute;left:210px;top:290px;width:700px;background:#161C22;border:1px solid rgba(212,162,78,.65);border-radius:12px;padding:22px 28px 20px;z-index:2}
+#memcard .state{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:rgba(230,237,243,.45)}
+#memcard .state b{font-weight:600;color:#D4A24E}
+#memcard .claim{font-size:36px;font-weight:700;line-height:1.42;margin-top:14px;letter-spacing:-.01em}
+#oldline{position:relative;display:block;color:#E6EDF3}
+#oldline .strike{position:absolute;left:-6px;right:-6px;top:50%;height:3px;background:#D4A24E;transform:scaleX(0);transform-origin:left center}
+#newline{display:block;color:#D4A24E;opacity:0;margin-top:2px}
+#newline .w{opacity:0}
+#memcard .foot{font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(230,237,243,.4);margin-top:16px}
+#notboth{position:absolute;left:210px;top:600px;font-family:"JetBrains Mono",monospace;font-size:19px;color:rgba(230,237,243,.6);letter-spacing:.03em;opacity:0}
+#notboth b{color:#E6EDF3;font-weight:600}
+/* supersession chain */
+#chain{position:absolute;left:210px;top:716px;width:820px;opacity:0}
+#chain .crow{display:flex;align-items:center;gap:18px}
+.cnode{border:1px solid rgba(230,237,243,.2);border-radius:8px;padding:9px 15px;font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(230,237,243,.65);background:rgba(22,28,34,.7)}
+.cnode.dead{color:rgba(230,237,243,.38);text-decoration:line-through;border-color:rgba(230,237,243,.12)}
+.cnode.live{border-color:rgba(212,162,78,.65);color:#D4A24E}
+#chain .carrow{font-family:"JetBrains Mono",monospace;font-size:17px;color:rgba(230,237,243,.4)}
+#chain .verdict{font-family:"JetBrains Mono",monospace;font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:#D4A24E;margin-top:12px}
+#stag{position:absolute;left:932px;top:352px;font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;letter-spacing:.12em;color:#101417;background:#D4A24E;border-radius:5px;padding:4px 10px;opacity:0;transform:rotate(-3deg)}
+/* evidence panel */
+#evid{position:absolute;left:1150px;top:270px;width:700px;opacity:0;z-index:2}
+#evid .frame{border:1px solid rgba(230,237,243,.16);border-radius:10px;overflow:hidden;background:#0B0E11}
+#evid img{width:100%;display:block}
+#evid .cap{font-family:"JetBrains Mono",monospace;font-size:15px;color:rgba(230,237,243,.5);margin-top:10px;letter-spacing:.03em}
+#evid .cap b{color:#D4A24E;font-weight:600}
+</style>
+<div id="root" data-composition-id="03-update" data-start="0" data-duration="12.7" data-width="1920" data-height="1080">
+  <div class="grid" style="left:480px"></div><div class="grid" style="left:960px"></div><div class="grid" style="left:1440px"></div>
+  <div class="kicker">MEMORY CUSTOMS — <b>THE JUDGE'S TEST, LIVE</b></div>
+  <div class="ftag">03 / UPDATE</div>
+  <div class="rule"></div>
+
+  <div id="note"><span class="tag">incoming — same visitor</span><span class="w" id="n1">“Actually</span> <span class="w" id="n2">—</span> <span class="w" id="n3">my</span> <span class="w" id="n4">dog</span> <span class="w" id="n5">is</span> <span class="w" id="n6">named</span> <span class="w" id="n7">Milo.”</span></div>
+
+  <div id="memcard">
+    <div class="state"><span>memory object · visitor namespace</span><b id="mstate">ACTIVE — SAVED</b></div>
+    <div class="claim">
+      <span id="oldline">My dog is named Rex.<span class="strike"></span></span>
+      <span id="newline"><span class="w" id="m1">My</span> <span class="w" id="m2">dog</span> <span class="w" id="m3">is</span> <span class="w" id="m4">named</span> <span class="w" id="m5">Milo.</span></span>
+    </div>
+    <div class="foot" id="foot">kind: fact · low sensitivity · explicit correction — one conflict, resolved</div>
+  </div>
+  <div id="stag">SUPERSEDED</div>
+
+  <div id="notboth">not both · not silently overwritten — <b>the old version stays visible, struck</b></div>
+
+  <div id="chain">
+    <div class="crow">
+      <span class="cnode dead" id="cn1">mem_a · Rex · superseded</span>
+      <span class="carrow">──▶</span>
+      <span class="cnode live" id="cn2">mem_b · Milo · active</span>
+    </div>
+    <div class="verdict">one memory corrected · the chain intact</div>
+  </div>
+
+  <div id="evid">
+    <div class="frame"><img src="../../assets/captures/panels/panel-update.png" alt="live capture — correction saved by delegated policy" /></div>
+    <div class="cap" data-layout-ignore><b>real capture</b> — the correction saved under the same disclosed policy · supersedes exactly one memory</div>
+  </div>
+</div>
+<script>
+(function(){
+var tl=gsap.timeline({paused:true});
+var OFF=0.2;
+tl.fromTo("#memcard",{opacity:0,y:20},{opacity:1,y:0,duration:.5,ease:"power3.out"},0.1);
+/* correction input types as spoken: Actually 1.9 my 2.9 dog 3.0 is 3.4 named 3.5 Milo 3.8 */
+tl.to("#note",{opacity:1,duration:.2},1.7+OFF);
+[["#n1",1.9],["#n2",2.7],["#n3",2.9],["#n4",3.0],["#n5",3.4],["#n6",3.5],["#n7",3.8]].forEach(function(p){
+  tl.to(p[0],{opacity:1,duration:.06},p[1]+OFF);
+});
+/* "Not both" 4.8 — the strike runs through Rex */
+tl.to("#oldline .strike",{transform:"scaleX(1)",duration:.5,ease:"power2.inOut"},4.8+OFF)
+  .to("#oldline",{color:"rgba(230,237,243,.38)",duration:.5},4.8+OFF);
+/* "Not silently overwritten" 5.8 — annotation */
+tl.to("#notboth",{opacity:1,duration:.5},5.8+OFF);
+/* the rewrite types in: 6.8-7.4 while "overwritten" lands */
+tl.to("#newline",{opacity:1,duration:.1},6.6+OFF);
+[["#m1",6.6],["#m2",6.75],["#m3",6.9],["#m4",7.0],["#m5",7.1]].forEach(function(p){
+  tl.to(p[0],{opacity:1,duration:.06},p[1]+OFF);
+});
+/* "Superseded" 7.7 — verdict tag slams on */
+tl.fromTo("#stag",{opacity:0,scale:1.7},{opacity:1,scale:1,duration:.32,ease:"power3.out"},7.7+OFF)
+  .set("#mstate",{textContent:"CORRECTED — CHAIN INTACT"},7.7+OFF)
+  .fromTo("#evid",{opacity:0,y:24},{opacity:1,y:0,duration:.55,ease:"power3.out"},8.0+OFF);
+/* "one memory, corrected, the chain intact" 8.9-12 */
+tl.fromTo("#chain",{opacity:0,y:14},{opacity:1,y:0,duration:.5,ease:"power3.out"},8.9+OFF)
+  .to("#cn2",{borderColor:"rgba(212,162,78,.9)",duration:.3},10.8+OFF);
+window.__timelines=window.__timelines||{};window.__timelines["03-update"]=tl;tl.seek(0);
+})();
+</script>
+</template>
+</body>
+</html>
