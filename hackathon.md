@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit for owner sign-in; scoped agent keys and memory passports for machine access
 - **AI models:** pinned open-weight Minico M2.1 extraction lane inside the hosted Sprite; optional Fireworks DeepSeek proposal lane; deterministic heuristic fallback. Models propose candidates only and never write memory directly.
 - **Started:** 2026-12-26T20:31:40Z first repository commit
-- **Last updated:** 2026-12-31T20:56:00Z
+- **Last updated:** 2026-12-31T21:03:19Z
 
 ## Build-window disclosure
 
@@ -177,11 +177,14 @@ Operational verification is documented in `docs/OPERATIONS.md` and live
 measurement evidence is in `docs/VERIFICATION.md`. The reviewer runbook is
 `JUDGE.md`.
 
-## Submission draft
+## Submission record
 
 The Week 3 form accepts an 80-character app name, a 280-character one-line
 summary, live/repo URLs, one wide image under 5 MB, an optional demo video,
 partner checkboxes, optional social links, and an optional teammate.
+
+**Status:** submitted on 2026-12-31; the Build Break form reports `in review`
+and “Saved. It shows in the gallery after review.”
 
 | Field | Prepared value |
 | --- | --- |
