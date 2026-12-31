@@ -164,17 +164,27 @@ measurement evidence is in `docs/VERIFICATION.md`. The reviewer runbook is
 
 ## Submission draft
 
-**Title:** Memory Customs
+The Week 3 form accepts an 80-character app name, a 280-character one-line
+summary, live/repo URLs, one wide image under 5 MB, an optional demo video,
+partner checkboxes, optional social links, and an optional teammate.
 
-**Summary draft:** Memory Customs is approval-first memory for AI agents:
-scan-first intake, exact evidence, owner receipts, live attack bounty, and a
-Convex realtime public audit projection that proves governance without
-exposing memories.
+| Field | Prepared value |
+| --- | --- |
+| App name | `Memory Customs` |
+| One-line summary | `Memory Customs gives agents memory that asks first: scan-first intake, exact evidence, owner receipts, WorkOS owner auth, and a Convex realtime public audit projection. The live attack bounty still shows zero memory persisted without approved authority.` (253 chars) |
+| Live URL | `https://memory-customs-b3xki.sprites.app` |
+| Public GitHub repo | `https://github.com/udirobert/memory-customs` |
+| App image | `docs/images/buildbreak-week3-submit.jpg` — 1440×900 JPEG, 162 KiB, SHA-256 `e25118b501d19d5ddaab85bdc0e58a1ccd34cac71553b7786a45a5abc3127599`; captures the live attack lab and Convex projection panel. Alternate first-viewport hero: `docs/images/buildbreak-week3-hero.jpg`. |
+| Demo video | blank by default. The existing v6 film is under three minutes but predates the Convex projection and was framed for Hack-mas, so omitting it is cleaner than uploading stale partner evidence. |
+| Partner checkboxes | `Convex` (already checked) + `WorkOS` |
+| X handle | `trustfallxyz` |
+| LinkedIn | blank |
+| Teammate | none |
 
-**Demo path:** open `/`, run the attack drill or live bounty, watch the Live
-public audit projection update without reload, then approve a synthetic memory
-and verify its receipt. Owner-only controls are behind WorkOS; visitors remain
-in isolated synthetic lanes.
+**Demo path:** open `/`, open the Security lab, run the canned attack drill or
+live bounty, and watch the Live public audit projection update without reload.
+Then approve a synthetic memory and verify its receipt. Owner-only controls are
+behind WorkOS; visitors remain in isolated synthetic lanes.
 
 **Convex answer draft:** Convex carries a rebuildable redacted projection of
 public demo/lab governance evidence — never canonical memory. It provides
