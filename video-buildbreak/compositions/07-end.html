@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-400.ttf');font-weight:400}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-700.ttf');font-weight:700}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-900.ttf');font-weight:900}
+  #root{position:absolute;inset:0;overflow:hidden;background:#17130f;font-family:Satoshi,Inter,sans-serif;color:#efe7d6}
+  .end-tape{position:absolute;left:0;right:0;top:0;height:22px;background:repeating-linear-gradient(135deg,#d6a84f 0 28px,#17130f 28px 56px);opacity:.9}
+  .end-lockup{position:absolute;left:0;right:0;top:250px;text-align:center}
+  .end-mark{width:116px;height:116px;margin:0 auto 28px auto;display:block}
+  .end-name{font-size:106px;line-height:.95;font-weight:900;letter-spacing:-.045em}
+  .end-claim{margin-top:24px;font-size:46px;font-weight:700;color:#c9bfa9}
+  .end-claim span{color:#d6a84f}
+  .end-url{position:absolute;left:50%;bottom:230px;width:960px;margin-left:-480px;padding:22px 28px;border:1px solid rgba(214,168,79,.55);background:#211a14;text-align:center;font-family:'IBM Plex Mono','JetBrains Mono',monospace;font-size:38px;color:#e8dcc4;box-shadow:0 16px 48px rgba(0,0,0,.35)}
+  .end-partners{position:absolute;left:0;right:0;bottom:132px;text-align:center;font-family:'IBM Plex Mono','JetBrains Mono',monospace;font-size:28px;color:#9d907c}
+  .end-line{position:absolute;left:50%;top:206px;width:7px;height:620px;margin-left:-3px;background:#d6a84f;transform-origin:center top}
+</style>
+<div id="root" data-composition-id="s07-end" data-width="1920" data-height="1080">
+  <div class="end-tape"></div>
+  <div class="end-line" id="end-line"></div>
+  <div class="end-lockup" id="end-lockup">
+    <img class="end-mark" id="end-mark" src="assets/brand/favicon.svg" alt="" />
+    <div class="end-name" id="end-name">Memory Customs</div>
+    <div class="end-claim" id="end-claim">memory that <span>asks first.</span></div>
+  </div>
+  <div class="end-url" id="end-url">memory-customs-b3xki.sprites.app</div>
+  <div class="end-partners" id="end-partners">Convex realtime public audit · WorkOS owner auth · open source</div>
+</div>
+<script>
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#end-line', {scaleY:0, opacity:0}, {scaleY:1, opacity:1, duration:.52, ease:'power2.inOut'}, 0);
+  tl.fromTo('#end-mark', {y:120, opacity:0, scale:.72}, {y:0, opacity:1, scale:1, duration:.55, ease:'expo.out'}, .08);
+  tl.fromTo('#end-name', {opacity:0, filter:'blur(9px)'}, {opacity:1, filter:'blur(0px)', duration:.44, ease:'expo.out'}, .28);
+  tl.fromTo('#end-claim', {opacity:0, filter:'blur(7px)'}, {opacity:1, filter:'blur(0px)', duration:.4, ease:'expo.out'}, .48);
+  tl.to('#end-line', {scaleY:0, opacity:0, duration:.34, ease:'power3.in'}, .86);
+  tl.fromTo('#end-url', {y:52, opacity:0}, {y:0, opacity:1, duration:.42, ease:'expo.out'}, .92);
+  tl.fromTo('#end-partners', {opacity:0}, {opacity:1, duration:.32, ease:'power2.out'}, 1.12);
+  window.__timelines['s07-end'] = tl;
+</script>
+</template>
+</body>
+</html>

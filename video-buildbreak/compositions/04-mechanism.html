@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-400.ttf');font-weight:400}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-700.ttf');font-weight:700}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-900.ttf');font-weight:900}
+  #root{position:absolute;inset:0;overflow:hidden;background:#17130f;font-family:Satoshi,Inter,sans-serif;color:#efe7d6}
+  .mc-camera{position:absolute;inset:0;transform-origin:50% 30%;will-change:transform}
+  .mc-screen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .mc-shade{position:absolute;inset:0;background:rgba(23,19,15,.30)}
+  .mc-topband{position:absolute;left:0;right:0;top:0;height:220px;background:rgba(23,19,15,.91)}
+  .mc-title{position:absolute;left:78px;top:62px;width:760px;padding:22px 28px;background:rgba(23,19,15,.94);border-left:6px solid #d6a84f;box-shadow:0 16px 48px rgba(0,0,0,.42);font-size:62px;line-height:1.02;font-weight:900;letter-spacing:-.035em;text-shadow:0 4px 22px rgba(0,0,0,.72)}
+  .mc-title span{color:#d6a84f}
+  .mc-hi{position:absolute;top:112px;height:268px;border:4px solid #d6a84f;border-radius:8px;background:rgba(214,168,79,.08);box-shadow:0 0 0 2px rgba(23,19,15,.4) inset}
+  .mc-hi-1{left:104px;width:340px}.mc-hi-2{left:524px;width:340px}.mc-hi-3{left:944px;width:340px}.mc-hi-4{left:1364px;width:340px}
+  .mc-caption{position:absolute;left:220px;right:220px;bottom:82px;padding:26px 34px;background:rgba(23,19,15,.94);border-left:6px solid #d6a84f;box-shadow:0 18px 52px rgba(0,0,0,.45);font-size:45px;line-height:1.1;font-weight:900;letter-spacing:-.02em}
+  .mc-caption small{display:block;margin-bottom:8px;font-family:'IBM Plex Mono','JetBrains Mono',monospace;font-size:28px;font-weight:700;letter-spacing:.08em;color:#d6a84f;text-transform:uppercase}
+</style>
+<div id="root" data-composition-id="s04-mechanism" data-width="1920" data-height="1080">
+  <div class="mc-camera" data-layout-allow-overflow id="mc-camera"><img class="mc-screen" src="assets/screens/how-it-works.png" alt="" /></div>
+  <div class="mc-shade"></div>
+  <div class="mc-topband"></div>
+  <div class="mc-title" id="mc-title">The gate is a sequence,<br />not a <span>model vibe.</span></div>
+  <div class="mc-hi mc-hi-1" id="mc-hi-1"></div>
+  <div class="mc-hi mc-hi-2" id="mc-hi-2"></div>
+  <div class="mc-hi mc-hi-3" id="mc-hi-3"></div>
+  <div class="mc-hi mc-hi-4" id="mc-hi-4"></div>
+  <div class="mc-caption" id="mc-cap-main"><small>the sequence</small>Scan first. Evidence always. Approval before memory.</div>
+</div>
+<script>
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#mc-camera', {scale:1.02}, {scale:1.16, duration:7.3, ease:'power2.inOut'}, 0);
+  tl.fromTo('#mc-title', {opacity:0, filter:'blur(8px)'}, {opacity:1, filter:'blur(0px)', duration:.38, ease:'expo.out'}, .2);
+  tl.fromTo('#mc-cap-main', {y:52, opacity:0}, {y:0, opacity:1, duration:.38, ease:'expo.out'}, .72);
+  ['1','2','3','4'].forEach((n, i) => {
+    const t = 1.0 + i * 1.8;
+    tl.fromTo('#mc-hi-'+n, {opacity:0, scale:1.1}, {opacity:1, scale:1, duration:.3, ease:'expo.out'}, t);
+    if (i < 3) tl.to('#mc-hi-'+n, {opacity:.22, duration:.22, ease:'power2.out'}, t+1.58);
+  });
+  tl.to('#mc-title', {opacity:0, filter:'blur(6px)', duration:.25, ease:'power3.in'}, 7.35);
+  tl.to('#mc-hi-4,#mc-cap-main', {opacity:0, duration:.22, ease:'power3.in'}, 7.62);
+  window.__timelines['s04-mechanism'] = tl;
+</script>
+</template>
+</body>
+</html>

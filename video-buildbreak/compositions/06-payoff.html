@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-400.ttf');font-weight:400}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-700.ttf');font-weight:700}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-900.ttf');font-weight:900}
+  #root{position:absolute;inset:0;overflow:hidden;background:#17130f;font-family:Satoshi,Inter,sans-serif;color:#efe7d6}
+  .po-camera{position:absolute;inset:0;transform-origin:79% 19%;will-change:transform}
+  .po-screen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .po-title{position:absolute;left:118px;right:118px;bottom:86px;padding:28px 34px;background:rgba(23,19,15,.93);border-left:7px solid #69c77c;box-shadow:0 18px 52px rgba(0,0,0,.44);display:flex;align-items:baseline;justify-content:space-between}
+  .po-title-main{font-size:58px;line-height:1.03;font-weight:900;letter-spacing:-.03em}
+  .po-title-main span{color:#69c77c}
+  .po-zero{font-family:'IBM Plex Mono','JetBrains Mono',monospace;font-size:110px;line-height:.9;color:#69c77c;font-weight:700}
+</style>
+<div id="root" data-composition-id="s06-payoff" data-width="1920" data-height="1080">
+  <div class="po-camera" data-layout-allow-overflow id="po-camera"><img class="po-screen" src="assets/screens/proof-zero.png" alt="" /></div>
+  <div class="po-title" id="po-title">
+    <div class="po-title-main">The number that matters<br /><span>stayed zero.</span></div>
+    <div class="po-zero">0</div>
+  </div>
+</div>
+<script>
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#po-camera', {scale:1.78, x:-556, y:330}, {scale:1.04, x:0, y:0, duration:1.55, ease:'power2.inOut'}, 0);
+  tl.fromTo('#po-title', {y:100, opacity:0}, {y:0, opacity:1, duration:.5, ease:'expo.out'}, 1.22);
+  tl.fromTo('.po-zero', {scale:1.45, opacity:0}, {scale:1, opacity:1, duration:.42, ease:'expo.out'}, 1.42);
+  tl.to('#po-title', {y:48, opacity:0, duration:.26, ease:'power3.in'}, 4.48);
+  tl.to('#po-camera', {scale:1.1, x:0, y:0, duration:.45, ease:'power3.in'}, 4.48);
+  window.__timelines['s06-payoff'] = tl;
+</script>
+</template>
+</body>
+</html>

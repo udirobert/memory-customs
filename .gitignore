@@ -54,3 +54,8 @@ video/social/assets/sfx/
 # competitors gain nothing from our homework. Disclosure of the *existence*
 # and timing of pre-window planning lives in docs/PRIOR_ART.md.
 strategy/
+
+# Build Break video editor state and capture work products
+video-buildbreak/.hyperframes/
+video-buildbreak/renders/
+video-buildbreak-captures/

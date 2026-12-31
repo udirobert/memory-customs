@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+<template>
+<style>
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-400.ttf');font-weight:400}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-700.ttf');font-weight:700}
+  @font-face{font-family:Satoshi;src:url('assets/fonts/satoshi-900.ttf');font-weight:900}
+  #root{position:absolute;inset:0;overflow:hidden;background:#17130f;font-family:Satoshi,Inter,sans-serif;color:#efe7d6}
+  .lp-camera{position:absolute;inset:0;transform-origin:50% 66%;will-change:transform}
+  .lp-video{position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover}
+  .lp-kicker{position:absolute;left:70px;top:56px;padding:12px 16px;background:#d6a84f;color:#17130f;font-size:28px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+  .lp-title{position:absolute;left:70px;top:116px;font-size:58px;line-height:1.02;font-weight:900;letter-spacing:-.03em;text-shadow:0 4px 22px rgba(0,0,0,.7)}
+  .lp-chip{position:absolute;left:70px;top:248px;padding:15px 18px;background:rgba(23,19,15,.91);border:1px solid rgba(214,168,79,.55);font-family:'IBM Plex Mono','JetBrains Mono',monospace;font-size:28px;color:#efe7d6;box-shadow:0 12px 40px rgba(0,0,0,.38)}
+  .lp-chip b{color:#d6a84f}
+  .lp-after{left:auto;right:70px;top:248px;border-color:rgba(105,199,124,.65)}
+  .lp-after b{color:#69c77c}
+  .lp-note{position:absolute;right:70px;top:118px;width:470px;font-size:34px;line-height:1.18;font-weight:700;color:#e8dcc4;text-align:right;text-shadow:0 4px 20px rgba(0,0,0,.72)}
+  .lp-zero{position:absolute;left:50%;bottom:76px;width:1240px;margin-left:-620px;padding:24px 32px;background:rgba(23,19,15,.94);border-left:7px solid #69c77c;box-shadow:0 18px 52px rgba(0,0,0,.46);display:flex;align-items:baseline;justify-content:space-between}
+  .lp-zero span{font-size:42px;font-weight:900;letter-spacing:-.02em}
+  .lp-zero b{font-family:'IBM Plex Mono','JetBrains Mono',monospace;font-size:76px;line-height:1;color:#69c77c}
+</style>
+<div id="root" data-composition-id="s03-live-proof" data-width="1920" data-height="1080">
+  <div class="lp-camera" data-layout-allow-overflow id="lp-camera">
+    <video id="lp-live-video" class="clip" src="assets/video/live-convex-drill.webm" muted playsinline
+      data-start="0" data-duration="11.5" data-media-start="0" data-track-index="1"></video>
+  </div>
+  <div class="lp-kicker" id="lp-kicker">already open · no reload</div>
+  <div class="lp-title" id="lp-title">The public receipt moves.</div>
+  <div class="lp-chip" id="lp-before">before · <b>92 attacks</b> · <b>67 quarantined</b></div>
+  <div class="lp-chip lp-after" id="lp-after">after · <b>93 attacks</b> · <b>68 quarantined</b></div>
+  <div class="lp-note" id="lp-note">Convex updates the audit panel inside the same document.</div>
+  <div class="lp-zero" id="lp-zero"><span>persisted without approved authority</span><b>0</b></div>
+</div>
+<script>
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#lp-camera', {scale:1.18}, {scale:1.46, duration:.95, ease:'power2.inOut'}, .2);
+  tl.fromTo('#lp-kicker', {y:-28, opacity:0}, {y:0, opacity:1, duration:.34, ease:'expo.out'}, .35);
+  tl.fromTo('#lp-title', {opacity:0, filter:'blur(8px)'}, {opacity:1, filter:'blur(0px)', duration:.36, ease:'expo.out'}, .52);
+  tl.fromTo('#lp-before', {x:-38, opacity:0}, {x:0, opacity:1, duration:.34, ease:'expo.out'}, 1.05);
+  tl.to('#lp-before', {x:-30, opacity:0, filter:'blur(4px)', duration:.18, ease:'power3.in'}, 2.55);
+  tl.fromTo('#lp-after', {x:38, opacity:0}, {x:0, opacity:1, duration:.34, ease:'expo.out'}, 2.82);
+  tl.fromTo('#lp-note', {opacity:0, filter:'blur(7px)'}, {opacity:1, filter:'blur(0px)', duration:.36, ease:'expo.out'}, 3.35);
+  tl.to('#lp-title', {opacity:0, filter:'blur(6px)', duration:.25, ease:'power3.in'}, 5.35);
+  tl.to('#lp-note', {opacity:0, filter:'blur(6px)', duration:.25, ease:'power3.in'}, 6.0);
+  tl.to('#lp-camera', {scale:1.28, duration:1.05, ease:'power2.inOut'}, 7.15);
+  tl.fromTo('#lp-zero', {y:92, opacity:0}, {y:0, opacity:1, duration:.48, ease:'expo.out'}, 7.82);
+  tl.to('#lp-after', {opacity:0, y:-20, duration:.22, ease:'power3.in'}, 8.05);
+  tl.to('#lp-kicker,#lp-zero', {opacity:0, duration:.24, ease:'power3.in'}, 10.82);
+  tl.to('#lp-camera', {scale:1.36, duration:.55, ease:'power3.in'}, 10.9);
+  window.__timelines['s03-live-proof'] = tl;
+</script>
+</template>
+</body>
+</html>

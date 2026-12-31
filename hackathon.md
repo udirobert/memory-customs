@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit for owner sign-in; scoped agent keys and memory passports for machine access
 - **AI models:** pinned open-weight Minico M2.1 extraction lane inside the hosted Sprite; optional Fireworks DeepSeek proposal lane; deterministic heuristic fallback. Models propose candidates only and never write memory directly.
 - **Started:** 2026-12-26T20:31:40Z first repository commit
-- **Last updated:** 2026-12-31T19:31:00Z
+- **Last updated:** 2026-12-31T20:56:00Z
 
 ## Build-window disclosure
 
@@ -149,6 +149,21 @@ Production verification captured a live drill projection, realtime browser
 update without reload, redaction audit, authenticated ingestion boundary, and
 health evidence as described above.
 
+### 2026-12-31 — Build Break short film
+
+Created a 48-second HyperFrames film for the Week 3 demo-video field. The film
+uses real product captures rather than mockups and centers on the live attack
+drill: hostile input is quarantined, while the already-open browser document
+updates through the redacted Convex projection without reload. The film also
+states the canonical/derived boundary: SQLite remains authoritative and Convex
+receives only redacted public demo/lab governance facts.
+
+Render verification: 1920x1080 H.264 at 30 fps with stereo AAC, exactly 48.0
+seconds, measured integrated loudness -21.4 LUFS, true peak -5.1 dB, no
+clipping, and no detected silence windows. HyperFrames validation passed with
+zero lint, runtime, layout, motion, contrast, craft, and audio findings. The
+unlisted YouTube link is `https://www.youtube.com/watch?v=onaZ_FJAThc`.
+
 ## Verification commands
 
 ```bash
@@ -175,7 +190,7 @@ partner checkboxes, optional social links, and an optional teammate.
 | Live URL | `https://memory-customs-b3xki.sprites.app` |
 | Public GitHub repo | `https://github.com/udirobert/memory-customs` |
 | App image | `docs/images/buildbreak-week3-submit.jpg` — 1440×900 JPEG, 162 KiB, SHA-256 `e25118b501d19d5ddaab85bdc0e58a1ccd34cac71553b7786a45a5abc3127599`; captures the live attack lab and Convex projection panel. Alternate first-viewport hero: `docs/images/buildbreak-week3-hero.jpg`. |
-| Demo video | blank by default. The existing v6 film is under three minutes but predates the Convex projection and was framed for Hack-mas, so omitting it is cleaner than uploading stale partner evidence. |
+| Demo video | `https://www.youtube.com/watch?v=onaZ_FJAThc` — 48-second unlisted YouTube film, centered on the real live Convex projection drill. |
 | Partner checkboxes | `Convex` (already checked) + `WorkOS` |
 | X handle | `trustfallxyz` |
 | LinkedIn | blank |
