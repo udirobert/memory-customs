@@ -270,14 +270,15 @@ The control room presents agent work as observable runs, not hidden magic:
   were not personally stamped, and expose immediate undo. Everything else —
   third-party claims, conflicts, sensitive items, commitments, duplicates —
   still waits for the owner.
-- **Delegated visitor low-risk preference policy (owner, Guardrails tab):**
-  separate opt-in checkbox **Auto-approve low-risk visitor preferences**, off by
+- **Delegated visitor low-risk memory policy (owner, Guardrails tab):**
+  separate opt-in checkbox **Auto-approve low-risk visitor memory**, off by
   default, intended for unassisted demo/judge rehearsal. It covers only direct
-  visitor, low-sensitivity preference drafts in an isolated `visitor-*`
-  namespace. Explicit replacement language may supersede exactly one
-  conflicting preference; ambiguous, sensitive, duplicate, shared-namespace,
+  visitor, low-sensitivity first-person fact/preference drafts in an isolated
+  `visitor-*` namespace. Explicit replacement language or a stable
+  attribute-slot correction may supersede exactly one conflicting memory;
+  ambiguous, third-person, sensitive, duplicate, shared-namespace,
   standing-instruction, or unsafe cases still wait or reject. Receipts and
-  ledger events name `policy-engine:visitor-low-risk-preference@v1`. Visitor
+  ledger events name `policy-engine:visitor-low-risk-memory@v2`. Visitor
   chat context cards say **Saved by delegated policy**, link the receipt, and
   put **undo save** beside the active memory; the Memories tab count updates
   immediately and reloads once if the server-rendered shelf needs hydration.

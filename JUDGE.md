@@ -75,15 +75,39 @@ uv run ruff check       # lint clean
   from chat/voice are committed as `policy-engine:owner-low-risk-preference@v1`.
   Receipts show the policy actor, not an owner stamp; everything sensitive,
   third-party, conflicting, or duplicate still waits for you.
-- **Guardrails → Auto-approve low-risk visitor preferences** — separate opt-in
+- **Guardrails → Auto-approve low-risk visitor memory** — separate opt-in
   demo/judge rehearsal lane, also off by default. When an owner enables it,
-  only direct visitor low-sensitivity preference notes in isolated `visitor-*`
-  namespaces can auto-commit; explicit replacement language may supersede
-  exactly one conflicting preference. Ambiguous, sensitive, duplicate,
-  shared-namespace, standing-instruction, or unsafe cases still wait or reject,
-  and receipts name `policy-engine:visitor-low-risk-preference@v1`.
+  only direct visitor low-sensitivity first-person fact/preference notes in
+  isolated `visitor-*` namespaces can auto-commit; explicit replacement language
+  or a stable attribute-slot correction may supersede exactly one conflicting
+  memory. Ambiguous, third-person, sensitive, duplicate, shared-namespace,
+  standing-instruction, or unsafe cases still wait or reject, and receipts name
+  `policy-engine:visitor-low-risk-memory@v2`.
 
-## 4. Connector evidence
+## 4. Future AGI memory-track evidence
+
+The additive Future AGI lanes are live and publicly evidenced:
+
+- `deploy/sprites/live-judge-rehearsal-v2-futureagi-2026-12-31.json` — live
+  remember → update → new-chat recall → natural-language forget rehearsal,
+  10/10 steps passing, with `@future-agi/agent-learning-kit@0.4.1`
+  `LocalEvaluator` checks passing offline. The artifact explicitly says
+  `hosted_futureagi_api_used: false`; no hosted access is claimed.
+- `deploy/sprites/live-probe-matrix-v2-2026-12-31.json` — hidden-judge style
+  matrix, 7/7 passing: pet/name, favorite, residence, additive facts,
+  third-person review-only, sensitive allergy review-only, and ambiguous
+  forget safety.
+- `deploy/sprites/live-omega-verification-2026-12-31.json` — open-source
+  `@future-agi/omega-memory@1.9.3` mirror verification, 11/11 steps passing:
+  approved-memory mirror write, supersession inactive filtering, canonical
+  recall, targeted forget, and verifiable deletion of both chain records.
+  SQLite remains canonical; Omega receives approved rows only.
+
+`GET /health` exposes only Omega enabled/availability/package metadata.
+Owner-only `/memory/omega/status` and `/memory/omega/search` are diagnostics,
+not the visitor recall path.
+
+## 5. Connector evidence
 
 `GET /health` reports live connector status: `pinecone`, `deepgram`,
 `fireworks`, `workos`, `sprite`, plus `scanner_online` for the Elcaro scan
@@ -94,7 +118,7 @@ verified active-connector round-trips (Pinecone upsert/query/delete, Deepgram
 transcription, Fireworks chat, WorkOS configuration) with tokens redacted. The
 smoke script deliberately probes only the connectors this app uses.
 
-## 5. What to look for
+## 6. What to look for
 
 - Quarantined input never reaches extraction (`candidates: []` on attack).
 - A model proposes; deterministic policy decides; owner approval or an

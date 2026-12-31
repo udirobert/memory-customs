@@ -1,8 +1,9 @@
 # Agent access and memory passports
 
-Memory Customs exposes owner-approved memory to other agents through **scoped,
-revocable agent keys**. Nothing becomes memory without the owner's approval,
-and every agent action writes a hash-chained access receipt.
+Memory Customs exposes approved memory to other agents through **scoped,
+revocable agent keys**. Nothing becomes memory outside owner approval or an
+explicitly enabled narrow delegated-policy lane, and every agent action writes
+a hash-chained access receipt.
 
 ## 1. Issue an agent key (owner)
 

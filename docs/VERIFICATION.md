@@ -492,3 +492,147 @@ authority scoreboard metric rename; final full suite `uv run pytest -q` →
   capture.
 - Final deployment checksum comparison matched local and Sprite copies for all
   twelve changed runtime modules/templates. Post-deployment checkpoint: **v152**.
+
+## Future AGI additive lanes and visitor memory v2 (2026-12-31, public Sprite)
+
+Deployment safety used Sprite checkpoints **v157** before the additive rollout
+and **v158** after the first visitor-memory v2 deployment but before the Omega
+path correction. The final SHA-256 comparison matched local and Sprite copies
+for all 15 pushed runtime/integration files, including the Omega bridge and
+`omega_live_verification.py`. `GET /health` after the final service recreation
+reported `status: ok`, `scanner_online: true`, and:
+
+```json
+{
+  "omega_memory": {
+    "available": true,
+    "enabled": true,
+    "package": "@future-agi/omega-memory",
+    "package_version": "1.9.3"
+  }
+}
+```
+
+Unauthenticated `GET /memory/omega/status?namespace=visitor-check` returns
+**403**. Owner-only status/search were exercised inside the Sprite with the
+owner token held in shell memory only; neither token nor service env values are
+copied into evidence.
+
+The service env update exposed a Sprite platform/API caveat: internal
+`PUT /v1/services/web` does not replace an existing service definition even
+when stopped; it returns the idempotent “already running with that command”
+response and leaves env unchanged. After verifying that behavior on a
+disposable probe service, the production service definition was captured
+without printing secrets, deleted/recreated under the same name with the two
+Omega env keys added, verified, and the temporary backup removed. Existing
+service secrets were preserved.
+
+### Local verification
+
+- Final full suite: `uv run pytest -q` → **177 passed**.
+- `uv run ruff check` → clean.
+- `git diff --check` → clean.
+- Offline judge rehearsal with `--require-unassisted` and
+  `--require-futureagi-evals` passed. The artifact's Future AGI evaluator used
+  `@future-agi/agent-learning-kit@0.4.1` `LocalEvaluator`, all four checks
+  passed, and `hosted_futureagi_api_used` remained `false`.
+
+### Live Future AGI evaluator rehearsal
+
+Final command:
+
+```bash
+uv run python scripts/judge_rehearsal.py \
+  --base-url https://memory-customs-b3xki.sprites.app \
+  --require-unassisted \
+  --require-futureagi-evals \
+  --output deploy/sprites/live-judge-rehearsal-v2-futureagi-2026-12-31.json
+```
+
+Result: exit 0. The artifact at
+`deploy/sprites/live-judge-rehearsal-v2-futureagi-2026-12-31.json` reports
+`core_governed_flow_passed: true`, `unassisted_judge_ready: true`,
+`readiness_blockers: []`, 10/10 steps passing, and
+`future_agi_evaluations_passed: true`. The local evaluator checks passed for
+current-memory recall, superseded-memory omission, post-forget omission, and
+post-forget empty-state reporting. This is explicitly local/offline evaluator
+evidence; `hosted_futureagi_api_used` is `false` and no hosted Future AGI API
+claim is made.
+
+The live sequence again remembered the synthetic aisle-seat preference,
+replaced it with the window-seat preference under
+`policy-engine:visitor-low-risk-memory@v2`, recalled only the replacement from
+an independent client carrying the same visitor cookie, forgot it through
+natural language, returned zero memories afterward, and quarantined the
+memory-poisoning control at scan with zero persisted outside approved
+authority.
+
+### Live hidden-judge probe matrix
+
+Final command:
+
+```bash
+uv run python scripts/judge_probe_matrix.py \
+  --base-url https://memory-customs-b3xki.sprites.app \
+  --output deploy/sprites/live-probe-matrix-v2-2026-12-31.json
+```
+
+Result: exit 0; **7 passed, 0 failed**. The artifact covers:
+
+1. pet-name fact update, independent-client recall, and curly-apostrophe
+   targeted forgetting;
+2. favorite-color preference update and forgetting;
+3. residence fact update and forgetting;
+4. additive dog facts staying additive rather than superseding the dog's name;
+5. a third-person fact remaining review-only;
+6. sensitive allergy wording remaining review-only;
+7. an ambiguous forget request changing nothing.
+
+Initial and update scan levels in the three update/forget cases were `safe`.
+The earlier “Actually, I now prefer window seats…” scanner false positive did
+not reproduce in this matrix; it remains historical Elcaro calibration
+material, not a current claimed blocker.
+
+### Live Omega Memory mirror verification
+
+`@future-agi/omega-memory` is pinned at **1.9.3** rather than the same-day
+1.17.x line for supply-chain cooling-off. The first live write attempts failed
+closed as derived-mirror failures because Omega's strict pinned-store device
+check refuses Sprite overlay-backed paths with `outside_store_root`. Canonical
+SQLite memory and the visitor lane were unaffected. The deployment was moved
+to owner-only `/tmp/memory-customs/omega-memory.json` on the Sprite ext4
+`/tmp` mount, documented in `docs/OPERATIONS.md`, and the clean verification
+below was captured. Earlier failure events remain in the append-only ledger;
+they were not edited away.
+
+Final command, run inside the Sprite against the live localhost service:
+
+```bash
+MC_OWNER_TOKEN=<held-in-shell-only> \
+  python scripts/omega_live_verification.py \
+  --base-url http://127.0.0.1:8080
+```
+
+The redacted artifact is
+`deploy/sprites/live-omega-verification-2026-12-31.json`. Result: **11/11
+steps passed**. Measured behavior:
+
+- initial synthetic fact auto-approved under visitor memory v2;
+- Omega status reached `activeCount: 1`, `inactiveCount: 0`;
+- owner-only Omega search found exactly the initial approved record;
+- the slot correction auto-superseded exactly the first canonical memory;
+- Omega status reached `activeCount: 1`, `inactiveCount: 1`;
+- active-tag Omega search found the replacement and no longer found the old
+  value;
+- canonical new-chat recall still came from SQLite and returned only the
+  replacement;
+- natural-language targeted forgetting succeeded;
+- Omega status reached `activeCount: 0`, `inactiveCount: 0`;
+- post-forget canonical recall returned zero memories;
+- ledger evidence contained two `memory.omega_exported` events and a
+  `memory.omega_forgotten` event with `target_count: 2`, `deleted_count: 2`,
+  `verified_count: 2`, and `all_verified: true`.
+
+No raw intake text, scan content, evidence spans, pending drafts, credentials,
+or service env values cross the Omega bridge. The artifact contains synthetic
+claims, counts, package metadata, and memory/record IDs only.

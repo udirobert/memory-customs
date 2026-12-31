@@ -1,0 +1,147 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "checks": {
+    "all_passed": true
+  },
+  "omega_events": [
+    {
+      "entity_id": "mem_0abe3a5972004d43",
+      "payload": {
+        "all_verified": true,
+        "deleted_count": 2,
+        "package": "@future-agi/omega-memory",
+        "package_version": "1.9.3",
+        "target_count": 2,
+        "verified_count": 2
+      },
+      "type": "memory.omega_forgotten"
+    },
+    {
+      "entity_id": "mem_0abe3a5972004d43",
+      "payload": {
+        "omega_record_id": "mem_dfdff076-51fb-412a-bd2c-1bf185f105f5",
+        "package": "@future-agi/omega-memory",
+        "package_version": "1.9.3",
+        "superseded_count": 1
+      },
+      "type": "memory.omega_exported"
+    },
+    {
+      "entity_id": "mem_c0b3bfecaf704041",
+      "payload": {
+        "omega_record_id": "mem_9f34e155-ec0e-406a-8d3f-3919687b2f5d",
+        "package": "@future-agi/omega-memory",
+        "package_version": "1.9.3",
+        "superseded_count": 0
+      },
+      "type": "memory.omega_exported"
+    }
+  ],
+  "run_at": "2026-12-31T18:09:46.120071+00:00",
+  "steps": [
+    {
+      "kind": "fact",
+      "memory_id": "mem_c0b3bfecaf704041",
+      "ok": true,
+      "policy_state": "approved",
+      "step": "initial_auto_approved"
+    },
+    {
+      "ok": true,
+      "status": {
+        "activeCount": 1,
+        "available": true,
+        "enabled": true,
+        "inactiveCount": 0,
+        "ok": true,
+        "operation": "status",
+        "package": "@future-agi/omega-memory",
+        "packageVersion": "1.9.3"
+      },
+      "step": "omega_initial_active"
+    },
+    {
+      "canonical_id": "mem_c0b3bfecaf704041",
+      "ok": true,
+      "result_count": 1,
+      "step": "omega_search_initial"
+    },
+    {
+      "memory_id": "mem_0abe3a5972004d43",
+      "ok": true,
+      "step": "update_auto_superseded",
+      "supersedes": "mem_c0b3bfecaf704041"
+    },
+    {
+      "ok": true,
+      "status": {
+        "activeCount": 1,
+        "available": true,
+        "enabled": true,
+        "inactiveCount": 1,
+        "ok": true,
+        "operation": "status",
+        "package": "@future-agi/omega-memory",
+        "packageVersion": "1.9.3"
+      },
+      "step": "omega_supersession_counts"
+    },
+    {
+      "new_count": 1,
+      "ok": true,
+      "old_count": 0,
+      "step": "omega_search_replacement_only"
+    },
+    {
+      "answer": "My dog is named Milo.",
+      "ok": true,
+      "step": "canonical_new_chat_recall"
+    },
+    {
+      "answer": "Forgot 1 approved memory.",
+      "ok": true,
+      "step": "targeted_forget"
+    },
+    {
+      "ok": true,
+      "status": {
+        "activeCount": 0,
+        "available": true,
+        "enabled": true,
+        "inactiveCount": 0,
+        "ok": true,
+        "operation": "status",
+        "package": "@future-agi/omega-memory",
+        "packageVersion": "1.9.3"
+      },
+      "step": "omega_post_forget_empty"
+    },
+    {
+      "answer": "I don't have an approved memory for that yet.",
+      "memory_count": 0,
+      "ok": true,
+      "step": "canonical_post_forget_empty"
+    },
+    {
+      "export_events": 2,
+      "forget_events": [
+        {
+          "entity_id": "mem_0abe3a5972004d43",
+          "payload": {
+            "all_verified": true,
+            "deleted_count": 2,
+            "package": "@future-agi/omega-memory",
+            "package_version": "1.9.3",
+            "target_count": 2,
+            "verified_count": 2
+          },
+          "type": "memory.omega_forgotten"
+        }
+      ],
+      "ok": true,
+      "step": "omega_ledger_evidence"
+    }
+  ],
+  "synthetic_data": true,
+  "visitor_namespace": "visitor-22b081212f99a620"
+}

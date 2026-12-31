@@ -1,0 +1,12 @@
+{
+  "name": "memory-customs-futureagi-eval",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@future-agi/agent-learning-kit": "0.4.1"
+  }
+}

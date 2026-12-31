@@ -1,4 +1,4 @@
-"""Opt-in visitor low-risk preference policy for unassisted demo judging."""
+"""Opt-in visitor low-risk memory policy for unassisted demo judging."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def test_visitor_policy_supports_unassisted_remember_update_and_forget(client, s
     assert "policy save" in home
     assert "Undo policy save" in home
     assert "policy-stamped" in home
-    assert "explicitly enabled narrow low-risk preference policy" in home
+    assert "explicitly enabled narrow low-risk delegated memory policy" in home
     assert "lane-evidence" in home
 
     memories = client.get("/memory").json()
@@ -148,3 +148,67 @@ def test_visitor_policy_skips_sensitive_or_ambiguous_cases(client):
     assert ambiguous_cand["policy_state"] == "contradiction_review"
     assert ambiguous_cand["auto_approved"] is False
     assert len(client.get("/memory").json()) == 2
+
+
+def test_visitor_policy_v2_supports_low_risk_fact_update_and_forget(client, store):
+    _enable_visitor_policy(client)
+    _start_visitor(client)
+
+    remembered = _chat(client, "Remember that my dog is named Rex.")
+    initial = remembered["intake"]["candidates"][0]
+    assert initial["kind"] == "fact"
+    assert initial["policy_state"] == "approved"
+    assert initial["auto_approved"] is True
+    assert initial["review"]["policy"]["label"] == review_assistant.VISITOR_POLICY_LABEL
+    assert initial["review"]["policy"]["version"] == 2
+    initial_id = initial["memory_id"]
+
+    updated = _chat(client, "Actually, my dog is named Milo.")
+    update = updated["intake"]["candidates"][0]
+    assert update["kind"] == "fact"
+    assert update["policy_state"] == "approved"
+    assert update["auto_approved"] is True
+    assert update["review"]["policy"]["supersedes"] == initial_id
+    assert store.get_memory(initial_id)["superseded_by"] == update["memory_id"]
+
+    recall = _chat(client, "What is my dog's name?")
+    assert "Milo" in recall["short_answer"]
+    assert "Rex" not in recall["short_answer"]
+
+    forgotten = _chat(client, "Please forget my dog's name.")
+    assert forgotten["kind"] == "forget"
+    assert forgotten["short_answer"] == "Forgot 1 approved memory."
+    assert client.get("/memory").json() == []
+
+
+def test_visitor_policy_v2_blocks_third_person_sensitive_and_additive_cases(client, store):
+    _enable_visitor_policy(client)
+    _start_visitor(client)
+
+    third_person = _chat(client, "Remember that Dana lives in Cairo.")
+    third_cand = third_person["intake"]["candidates"][0]
+    assert third_cand["policy_state"] == "pending"
+    assert third_cand["auto_approved"] is False
+    assert "claim is not first-person" in third_cand["review"]["policy"]["blockers"]
+
+    sensitive = _chat(client, "Remember that I am allergic to peanuts.")
+    sensitive_cand = sensitive["intake"]["candidates"][0]
+    assert sensitive_cand["policy_state"] == "pending"
+    assert sensitive_cand["auto_approved"] is False
+    assert "sensitivity is high, not low" in sensitive_cand["review"]["policy"]["blockers"]
+    blockers = sensitive_cand["review"]["policy"]["blockers"]
+    assert "contains sensitive or irreversible terms" in blockers
+
+    first = _chat(client, "Remember that my dog is named Rex.")
+    assert first["intake"]["candidates"][0]["auto_approved"] is True
+    first_id = first["intake"]["candidates"][0]["memory_id"]
+
+    additive = _chat(client, "Remember that my dog is very energetic.")
+    additive_cand = additive["intake"]["candidates"][0]
+    assert additive_cand["policy_state"] == "approved"
+    assert additive_cand["auto_approved"] is True
+    assert additive_cand["review"]["policy"].get("supersedes") is None
+
+    claims = [m["claim"] for m in client.get("/memory").json()]
+    assert len(claims) == 2
+    assert store.get_memory(first_id)["superseded_by"] is None

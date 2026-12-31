@@ -101,6 +101,21 @@ def test_generic_forget_with_multiple_memories_changes_nothing(client):
     assert {first, second} <= active_ids
 
 
+def test_slot_forget_distinguishes_name_from_additive_dog_fact(client):
+    _start_visitor(client)
+    name_id = _remember(client, "Remember that my dog is named Rex.", "rex")
+    additive_id = _remember(client, "Remember that my dog is very energetic.", "energetic")
+
+    response = client.post("/agent/chat", json={"message": "Please forget my dog’s name."})
+    assert response.status_code == 200, response.text
+    assert response.json()["short_answer"] == "Forgot 1 approved memory."
+    active = client.get("/memory").json()
+    active_ids = {m["memory_id"] for m in active}
+    assert name_id not in active_ids
+    assert additive_id in active_ids
+    assert any("energetic" in m["claim"].lower() for m in active)
+
+
 def test_ask_only_forget_request_never_deletes(client):
     memory_id = _seed_flight_memory(client)
 

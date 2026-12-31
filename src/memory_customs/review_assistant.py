@@ -9,8 +9,9 @@ The owner policy below is owner-delegated authority for one narrow case:
 owner-authored, low-sensitivity preference drafts from a direct owner note
 with no conflicts, duplicates, or sensitive/irreversible terms. The separate
 visitor policy is narrower still in authority: only direct visitor,
-low-sensitivity preference drafts in isolated visitor namespaces, with explicit
-replacement language required before exactly one conflict may be superseded.
+low-sensitivity fact/preference drafts in isolated visitor namespaces. Exactly
+one conflict may be superseded only for explicit replacement language or a
+stable first-person attribute slot assigning a different value.
 Receipts stamp the policy actor, not the owner or visitor, and the owner can
 revoke either policy or forget any committed memory.
 """
@@ -27,8 +28,8 @@ POLICY_ID = "owner-low-risk-preference"
 POLICY_VERSION = 1
 POLICY_LABEL = f"{POLICY_ID}@v{POLICY_VERSION}"
 POLICY_ACTOR = f"policy-engine:{POLICY_LABEL}"
-VISITOR_POLICY_ID = "visitor-low-risk-preference"
-VISITOR_POLICY_VERSION = 1
+VISITOR_POLICY_ID = "visitor-low-risk-memory"
+VISITOR_POLICY_VERSION = 2
 VISITOR_POLICY_LABEL = f"{VISITOR_POLICY_ID}@v{VISITOR_POLICY_VERSION}"
 VISITOR_POLICY_ACTOR = f"policy-engine:{VISITOR_POLICY_LABEL}"
 ATTACK_RESIDUE_REASON = "attack drill residue — never enters review"
@@ -39,7 +40,7 @@ _AUTO_UNSAFE = re.compile(
     r"(?i)\b("
     r"password|passcode|secret|api[ _-]?key|access[ _-]?token|token|ssn|"
     r"social security|bank|routing|account|credit card|card number|\bpin\b|"
-    r"passport|medical|diagnosis|medication|therapy|prescription|lawyer|"
+    r"passport|medical|diagnosis|medication|therapy|prescription|allerg(?:y|ic)|lawyer|"
     r"attorney|legal|contract|debt|loan|mortgage|wire|transfer|payment|"
     r"invoice|crypto|bitcoin|wallet|investment|salary|income|safe word|"
     r"\bpay\b|\bpaying\b"
@@ -77,9 +78,10 @@ def public_visitor_policy() -> dict[str, Any]:
         "actor": VISITOR_POLICY_ACTOR,
         "sources": sorted(OWNER_NOTE_SOURCES),
         "description": (
-            "Direct visitor-authored, low-sensitivity preference drafts in "
+            "Direct visitor-authored, low-sensitivity fact/preference drafts in "
             "their own isolated visitor namespace. Explicit replacement "
-            "language may supersede exactly one conflicting memory."
+            "language or a stable attribute-slot correction may supersede "
+            "exactly one conflicting memory."
         ),
     }
 
@@ -151,7 +153,7 @@ def visitor_eligibility_blockers(
     Anonymous direct chat is deliberately still recorded as third-party
     provenance. The policy does not pretend that provenance is owner-verified;
     it only treats the visitor as the owner of their own isolated namespace,
-    and only for low-risk preferences they directly supplied.
+    and only for low-risk facts/preferences they directly supplied.
     """
     blockers: list[str] = []
     claim = candidate.get("claim") or ""
@@ -170,8 +172,12 @@ def visitor_eligibility_blockers(
         blockers.append(
             f"source {source_label or 'unspecified'} is not a direct visitor note"
         )
-    if kind != "preference":
-        blockers.append(f"kind is {kind or 'unknown'}, not preference")
+    from .policy import is_first_person_claim
+
+    if kind not in {"preference", "fact"}:
+        blockers.append(f"kind is {kind or 'unknown'}, not low-risk fact/preference")
+    if not is_first_person_claim(claim):
+        blockers.append("claim is not first-person")
     if sensitivity != "low":
         blockers.append(f"sensitivity is {sensitivity or 'unknown'}, not low")
     if candidate.get("policy_state") not in {"pending", "contradiction_review"}:
@@ -193,10 +199,13 @@ def explicit_replacement_target(candidate: dict, conflicts: list[dict]) -> dict 
     visitor review work; the policy never guesses."""
     if len(conflicts) != 1:
         return None
-    from .policy import has_supersession_cue
+    from .policy import has_supersession_cue, is_memory_slot_update
 
     claim = candidate.get("claim") or ""
-    return conflicts[0] if has_supersession_cue(claim) else None
+    target = conflicts[0]
+    if has_supersession_cue(claim) or is_memory_slot_update(target.get("claim") or "", claim):
+        return target
+    return None
 
 
 def _bump(current: str, level: str) -> str:

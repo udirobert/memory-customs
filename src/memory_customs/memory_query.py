@@ -274,7 +274,10 @@ def format_chat_answer(hits: list[RecallHit]) -> str:
 
 def format_answer(hits: list[RecallHit]) -> str:
     if not hits:
-        return "No approved memories matched. Nothing is remembered without owner approval."
+        return (
+            "No approved memories matched. Nothing is remembered outside the "
+            "approval authority path."
+        )
     lines = []
     for h in hits:
         m = h.memory

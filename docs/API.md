@@ -19,7 +19,7 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /receipt/{memory_id}` — public receipt verification (JSON by default,
   HTML with `Accept: text/html`). Includes `approved_by` (`owner`, `demo`, or
   `policy-engine:owner-low-risk-preference@v1`, or
-  `policy-engine:visitor-low-risk-preference@v1`) and the matching HTML copy.
+  `policy-engine:visitor-low-risk-memory@v2`) and the matching HTML copy.
 - `GET /receipt/{memory_id}/og.png` — deterministic 1200×630 share card with
   the receipt's seal; the claim is shown only while the receipt is active and
   verified, and is withheld for forgotten, superseded, expired, or unverified
@@ -49,8 +49,8 @@ Public verification routes fail closed and withhold claim text when invalid.
   drafted conflict candidates include `conflict_ids` and `conflicts` so the
   UI can show a was/now diff with inline Replace, Keep both, and Reject.
   Candidates also carry `review` annotations and `auto_approved: true` when
-  committed under the owner-delegated low-risk policy; the chat reply names
-  the policy actor instead of claiming an owner stamp.
+  committed under an explicitly enabled delegated low-risk policy; the chat
+  reply names the policy actor instead of claiming an owner stamp.
 - `POST /agent/chat/stream` — server-sent events for the same chat request:
   `step` events as real pipeline stages complete, one `result` event with the
   `ChatResponse` shape, then `done`; failures emit `error` then `done`.
@@ -97,7 +97,9 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `POST /memory/{memory_id}/forget` — owner forgets a memory: purges claim,
   evidence, draft text, and unshared raw input; keeps IDs, hashes, approval
   metadata, the frozen receipt hash, and an audit tombstone. Derived-index
-  deletion runs in the background.
+  deletion runs in the background. When the optional Omega mirror is enabled,
+  verifiable Omega erasure of the active memory and its superseded chain also
+  runs as a derived best-effort background task.
 - `POST /memory/{memory_id}/correct` — owner creates a correction draft for an
   active memory. The corrected claim crosses scan and policy, is forced into
   `contradiction_review` with the target memory in `conflict_ids`, and changes
@@ -116,15 +118,16 @@ Public verification routes fail closed and withhold claim text when invalid.
   Stats include `owner_approved_count`, `owner_stamped_count`, and
   `policy_approved_count`.
 - `POST /memory/controls` — update approval lock/pause/retention/namespace
-  and the opt-in low-risk preference policies (owner). When the owner policy
+  and the opt-in delegated low-risk policies (owner). When the owner policy
   is enabled, only owner-authored, low-sensitivity preference drafts from
   `agent-chat` or `voice-note`, with no conflict, duplicate, or
   sensitive/standing wording, are auto-committed by
   `policy-engine:owner-low-risk-preference@v1`. When the separate visitor
-  rehearsal policy is enabled, only direct visitor, low-sensitivity preference
-  drafts in an isolated `visitor-*` namespace are auto-committed by
-  `policy-engine:visitor-low-risk-preference@v1`; explicit replacement language
-  may supersede exactly one conflicting preference, while ambiguous conflicts,
+  rehearsal policy is enabled, only direct visitor, low-sensitivity
+  first-person fact/preference drafts in an isolated `visitor-*` namespace are
+  auto-committed by `policy-engine:visitor-low-risk-memory@v2`; explicit
+  replacement language or a stable attribute-slot correction may supersede
+  exactly one conflicting memory, while ambiguous conflicts, third-person or
   sensitive content, shared/demo namespaces, duplicates, standing instructions,
   and unsafe wording still wait or reject. The ledger records the policy actor
   and version; the owner can disable either policy or forget any committed
@@ -152,6 +155,12 @@ Public verification routes fail closed and withhold claim text when invalid.
 - `GET /agent/grants` — list key metadata (owner).
 - `POST /agent/grants/{grant_id}/revoke` — revoke a key (owner).
 - `GET /agent/access-log` — recent agent read/action receipts (owner).
+- `GET /memory/omega/status` — owner-only diagnostic counts for the optional
+  Omega Memory mirror (`namespace` query parameter). Returns no memory content.
+- `GET /memory/omega/search` — owner-only diagnostic search of active Omega
+  mirror records (`namespace` and `text` query parameters). This is
+  evidence/operations tooling only; canonical user-facing recall still reads
+  the SQLite ledger.
 - `POST /agent/preview` — dry-run recall, propose, verify, or forget for a key;
   never writes memory, access events, or receipts (owner).
 - `POST /agent/recall` — recall approved memories with receipt.

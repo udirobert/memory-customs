@@ -37,6 +37,16 @@
   on hidden reasoning before the final JSON answer.
 - `MC_MINICO_API_KEY` — optional bearer token for a remote compatible server;
   empty for the normal localhost deployment.
+- `MC_OMEGA_MEMORY_ENABLED` — opt-in derived Omega Memory mirror (`1`/`true`).
+- `MC_OMEGA_MEMORY_FILE` — encrypted local Omega file-store path; production
+  uses `/tmp/memory-customs/omega-memory.json` because Omega's pinned-store
+  device check refuses Sprite overlay-backed paths such as `/home/sprite/data`.
+  The mirror is derived rather than canonical, so this platform-specific path
+  does not affect the SQLite source of truth.
+- `MC_OMEGA_MEMORY_BRIDGE` — optional bridge path override; default is the
+  repository's `integrations/omega-memory/bridge.mjs`.
+- `MC_OMEGA_MEMORY_TIMEOUT_S` — subprocess timeout for one mirror operation
+  (default 5 seconds).
 
 ## Deployment (manual)
 
@@ -99,6 +109,83 @@ Active gateway connectors:
 
 Keep smoke probes focused on active connectors. Provider credentials belong in
 Sprites connectors, never committed.
+
+## Future AGI local evaluator
+
+The rehearsal evaluator is local development tooling, not a Sprite service.
+Install its pinned dependency only where rehearsal evidence is generated:
+
+```bash
+cd integrations/futureagi-eval
+npm ci --no-audit --no-fund
+```
+
+Then run the rehearsal with `--require-futureagi-evals`. The evaluator bridge
+uses `@future-agi/agent-learning-kit@0.4.1`'s offline `LocalEvaluator`; it
+reads no hosted API key and evidence must keep the
+`hosted_futureagi_api_used` field `false` unless hosted access is separately
+verified.
+
+## Omega Memory sidecar
+
+The optional Omega lane is a derived local mirror, not a connector and not the
+canonical memory store. It uses the open-source `@future-agi/omega-memory`
+package pinned in `integrations/omega-memory/package-lock.json` and requires
+Node.js 22.18 or newer on the Sprite.
+
+Deployment setup:
+
+```bash
+sprite file push -p -s memory-customs integrations/omega-memory/package.json \
+  /home/sprite/app/integrations/omega-memory/package.json
+sprite file push -p -s memory-customs integrations/omega-memory/package-lock.json \
+  /home/sprite/app/integrations/omega-memory/package-lock.json
+sprite file push -p -s memory-customs integrations/omega-memory/bridge.mjs \
+  /home/sprite/app/integrations/omega-memory/bridge.mjs
+sprite exec -s memory-customs --no-stdin -- sh -c \
+  'cd /home/sprite/app/integrations/omega-memory && npm ci --no-audit --no-fund'
+```
+
+Create the directory as owner-only before enabling the mirror:
+
+```bash
+sprite exec -s memory-customs --no-stdin -- sh -c   'mkdir -p /tmp/memory-customs && chmod 700 /tmp/memory-customs'
+```
+
+Set `MC_OMEGA_MEMORY_ENABLED=1` and
+`MC_OMEGA_MEMORY_FILE=/tmp/memory-customs/omega-memory.json` in the web service
+environment, then restart `web`. `node_modules` is installed on the Sprite and
+is not committed. The `/tmp` location is deliberate on the current Sprite:
+`/tmp` is an ext4 mount whose file/device identity satisfies Omega's strict
+pinned-root check, while `/home/sprite` and `/home/sprite/data` are overlay
+paths that Omega refuses as `outside_store_root`. This is a deployment-platform
+quirk, not a scan/policy bypass; if the mirror file is lost, canonical SQLite
+memory is unaffected.
+
+Sprite service-definition caveat verified on 2026-12-31: the internal
+`PUT /v1/services/{name}` endpoint does not replace an existing service
+definition even when the process is stopped; it returns the idempotent
+"already running with that command" response and leaves `env` unchanged. To
+change service env, first capture the current definition without printing
+secrets, delete/recreate the same service name with the complete payload, then
+verify the keys and remove the temporary backup. Checkpoint the Sprite first.
+Do not paste service env values into chat or the repository.
+
+Boundary and operations rules:
+
+- Only rows already committed to canonical memory are mirrored.
+- Raw input, scan content, evidence spans, quarantined text, unapproved drafts,
+  and credentials never cross the bridge.
+- Supersession deactivates the prior Omega record; forgetting invokes Omega
+  `verifiablyDeleteMemory` across the replacement chain.
+- Mirror failure is recorded as `memory.omega_export_failed` or
+  `memory.omega_forget_failed` and does not change the canonical decision.
+- `GET /health` reports only enabled/availability/package metadata. Owner-only
+  `/memory/omega/status` and `/memory/omega/search` are diagnostics, not the
+  public recall path.
+- The Omega file is encrypted by default; its key is adjacent to the file.
+  Treat both as sensitive runtime state. Because the mirror is derived, loss of
+  the file degrades Omega evidence but never canonical memory.
 
 ## Minico extraction sidecar
 

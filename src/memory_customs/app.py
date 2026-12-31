@@ -42,6 +42,7 @@ from . import (
     fireworks,
     memory_query,
     notifications,
+    omega,
     passport,
     pinecone_index,
     policy,
@@ -133,6 +134,12 @@ def create_app(
         settings.elcaro_base_url, settings.elcaro_timeout_s
     )
     store = store or Store(settings.db_path)
+    omega_mirror = omega.OmegaMemoryMirror(
+        enabled=settings.omega_memory_enabled,
+        file_path=settings.omega_memory_file,
+        bridge_path=settings.omega_memory_bridge_path or omega.project_bridge_path(),
+        timeout_s=settings.omega_memory_timeout_s,
+    )
 
     @dataclass(frozen=True)
     class ExtractionRun:
@@ -617,23 +624,65 @@ def create_app(
 
     def export_memory_background(memory_id: str, supersede: str | None = None) -> None:
         """Best-effort derived index export after the ledger response is sent."""
+        memory = store.get_memory(memory_id)
+        if not memory:
+            return
         try:
-            memory = store.get_memory(memory_id)
-            if not memory:
-                return
             if supersede:
                 pinecone_index.delete_memory(supersede)
             if pinecone_index.index_memory(memory):
                 store.event("memory.exported", memory_id, {"receipts": ["pinecone"]})
         except Exception:
             # SQLite remains canonical; recall joins against the ledger.
-            return
+            pass
+        try:
+            result = omega_mirror.upsert_memory(memory, supersede)
+            store.event(
+                "memory.omega_exported",
+                memory_id,
+                {
+                    "package": result.get("package"),
+                    "package_version": result.get("packageVersion"),
+                    "omega_record_id": result.get("recordId"),
+                    "superseded_count": len(result.get("superseded") or []),
+                },
+            )
+        except Exception as exc:
+            if settings.omega_memory_enabled:
+                store.event(
+                    "memory.omega_export_failed",
+                    memory_id,
+                    {"error": type(exc).__name__, "detail": str(exc)[:160]},
+                )
 
     def delete_index_background(memory_id: str) -> None:
-        try:
+        memory = store.get_memory(memory_id) or {"memory_id": memory_id, "namespace": ""}
+        with contextlib.suppress(Exception):
             pinecone_index.delete_memory(memory_id)
-        except Exception:
-            return
+        try:
+            result = omega_mirror.erase_memory(
+                memory,
+                reason="memory-customs forget propagation",
+            )
+            store.event(
+                "memory.omega_forgotten",
+                memory_id,
+                {
+                    "package": result.get("package"),
+                    "package_version": result.get("packageVersion"),
+                    "target_count": result.get("targetCount"),
+                    "deleted_count": result.get("deletedCount"),
+                    "verified_count": result.get("verifiedCount"),
+                    "all_verified": result.get("allVerified"),
+                },
+            )
+        except Exception as exc:
+            if settings.omega_memory_enabled:
+                store.event(
+                    "memory.omega_forget_failed",
+                    memory_id,
+                    {"error": type(exc).__name__, "detail": str(exc)[:160]},
+                )
 
     decision_lock = threading.Lock()
 
@@ -811,7 +860,7 @@ def create_app(
         Caller holds decision_lock. The actor recorded on the memory and the
         ledger is the policy engine, never the owner, visitor, or a model.
         Owner and visitor policies are separate opt-ins; both remain narrow,
-        deterministic, low-risk preference lanes.
+        deterministic, low-risk delegated memory lanes.
         """
         controls = memory_controls()
         conflicts = conflict_memories(cand)
@@ -1151,7 +1200,7 @@ def create_app(
                     review["recommendation"] = "approve"
                     review["label"] = "Auto-approved by policy"
                     review["reason"] = (
-                        "Committed under delegated low-risk preference policy "
+                        "Committed under delegated low-risk memory policy "
                         f"{policy_label}."
                     )
                     review["policy"] = {
@@ -1417,6 +1466,12 @@ def create_app(
                 },
             },
             "workos": settings.workos_enabled,
+            "omega_memory": {
+                "enabled": settings.omega_memory_enabled,
+                "available": omega_mirror.available,
+                "package": omega.OMEGA_PACKAGE,
+                "package_version": omega.OMEGA_PACKAGE_VERSION,
+            },
             "sprite": __import__("memory_customs.gateway", fromlist=["is_sprite"]).is_sprite(),
         }
 
@@ -1448,8 +1503,9 @@ def create_app(
         base = settings.public_url.rstrip("/")
         body = f"""# Memory Customs
 
-Agent memory with an owner approval lock: scan, policy, explicit approval,
-and a hash-chained receipt ledger. Nothing becomes memory without the owner.
+Agent memory with an approval lock: scan, policy, explicit owner or disclosed
+delegated-policy authority, and a hash-chained receipt ledger. Nothing becomes
+memory outside that authority path.
 
 Base URL: {base}
 API schema: {base}/openapi.json
@@ -1476,7 +1532,8 @@ GET  /receipt/{{memory_id}}  public receipt verification (HTML or JSON)
 GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
 
 ## Rules for the agent
-- Never claim a proposal is saved; only the owner can approve it.
+- Never claim a proposal is saved; only the owner or an explicitly enabled
+  delegated policy can commit it.
 - Quote approved claims verbatim and include their receipts.
 - Scope keys to one namespace; never ask for another namespace.
 - Ask the owner before proposing forget requests; forgetting is audited.
@@ -2060,34 +2117,46 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 elif len(active) > 1:
                     resolution = "generic target with multiple active memories"
             else:
-                lexical_only = {
-                    "feedback_weight": 0.0,
-                    "recency_weight": 0.0,
-                    "expiry_penalty": 0.0,
-                    "semantic_weight": 0.0,
-                }
-                hits = memory_query.recall(
-                    store, target, namespace, limit=5, tuning=lexical_only
+                slot_key = policy.forget_target_slot_key(target)
+                slot_matches = (
+                    [m for m in active if policy.memory_slot_key(m.get("claim") or "") == slot_key]
+                    if slot_key
+                    else []
                 )
-                kind_terms = {
-                    "preference",
-                    "fact",
-                    "memory",
-                    "deadline",
-                    "commitment",
-                    "relationship",
-                    "constraint",
-                }
-                specific_hits = [
-                    hit
-                    for hit in hits
-                    if set(hit.matched_terms) - kind_terms
-                ]
-                if len(specific_hits) == 1:
-                    matches = [specific_hits[0].memory]
-                    resolution = "exactly one lexical memory match"
-                elif len(specific_hits) > 1:
-                    resolution = f"{len(specific_hits)} possible memory matches"
+                if len(slot_matches) == 1:
+                    matches = slot_matches
+                    resolution = "exactly one stable memory-slot match"
+                elif len(slot_matches) > 1:
+                    resolution = f"{len(slot_matches)} memories share that slot"
+                else:
+                    lexical_only = {
+                        "feedback_weight": 0.0,
+                        "recency_weight": 0.0,
+                        "expiry_penalty": 0.0,
+                        "semantic_weight": 0.0,
+                    }
+                    hits = memory_query.recall(
+                        store, target, namespace, limit=5, tuning=lexical_only
+                    )
+                    kind_terms = {
+                        "preference",
+                        "fact",
+                        "memory",
+                        "deadline",
+                        "commitment",
+                        "relationship",
+                        "constraint",
+                    }
+                    specific_hits = [
+                        hit
+                        for hit in hits
+                        if set(hit.matched_terms) - kind_terms
+                    ]
+                    if len(specific_hits) == 1:
+                        matches = [specific_hits[0].memory]
+                        resolution = "exactly one lexical memory match"
+                    elif len(specific_hits) > 1:
+                        resolution = f"{len(specific_hits)} possible memory matches"
             emit(
                 {
                     "id": "forget_match",
@@ -2225,11 +2294,11 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             actor_text = (
                 actors[0]
                 if len(actors) == 1
-                else "delegated low-risk preference policies"
+                else "delegated low-risk memory policies"
             )
             reply = (
                 f"Scanned clean ({resp.scan.risk_level}, signed). Auto-approved "
-                f"{n} low-risk preference{'s' if n != 1 else ''} under "
+                f"{n} low-risk memory item{'s' if n != 1 else ''} under "
                 f"{actor_text} — committed with a policy-stamped receipt, not "
                 "a personal approval stamp. You can undo it from the memory "
                 "card or in Memories."
@@ -2241,7 +2310,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                     f"{'s' if len(pending) == 1 else ''} for your stamp."
                 )
             short_answer = (
-                f"Auto-approved {n} low-risk preference"
+                f"Auto-approved {n} low-risk memory item"
                 f"{'s' if n != 1 else ''} under delegated policy."
             )
         elif resp.candidates:
@@ -2661,6 +2730,42 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
         if not owner_authorized(request, x_owner_token):
             raise HTTPException(403, "owner token required")
         return {"events": store.agent_access_log(max(1, min(limit, 200)))}
+
+    @app.get("/memory/omega/status")
+    def omega_status(
+        request: Request,
+        namespace: str,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        if not settings.omega_memory_enabled:
+            return {"enabled": False, "available": False}
+        try:
+            return {
+                "enabled": True,
+                "available": omega_mirror.available,
+                **omega_mirror.status(namespace=namespace),
+            }
+        except omega.OmegaMirrorError as exc:
+            raise HTTPException(503, "omega memory mirror unavailable") from exc
+
+    @app.get("/memory/omega/search")
+    def omega_search(
+        request: Request,
+        namespace: str,
+        text: str,
+        limit: int = 5,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        if not owner_authorized(request, x_owner_token):
+            raise HTTPException(403, "owner token required")
+        if not settings.omega_memory_enabled:
+            raise HTTPException(409, "omega memory mirror is disabled")
+        try:
+            return omega_mirror.search(namespace=namespace, text=text, limit=limit)
+        except omega.OmegaMirrorError as exc:
+            raise HTTPException(503, "omega memory mirror unavailable") from exc
 
     def _preview_action_plan(grant: dict, status: str, paused: bool) -> list[dict]:
         approval_steps = {

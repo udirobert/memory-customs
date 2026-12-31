@@ -29,3 +29,11 @@ Live unassisted visitor judge rehearsal (2026-12-31):
 Delegated visitor-policy live captures:
 [live-visitor-policy-2026-12-31.json](live-visitor-policy-2026-12-31.json) and
 [live-visitor-policy-replacement-2026-12-31.json](live-visitor-policy-replacement-2026-12-31.json).
+
+Future AGI / visitor-memory v2 live captures (2026-12-31):
+[live-judge-rehearsal-v2-futureagi-2026-12-31.json](live-judge-rehearsal-v2-futureagi-2026-12-31.json),
+[live-probe-matrix-v2-2026-12-31.json](live-probe-matrix-v2-2026-12-31.json), and
+[live-omega-verification-2026-12-31.json](live-omega-verification-2026-12-31.json).
+The first uses Future AGI's local/offline Agent Learning Kit evaluator; the
+third verifies the open-source Omega Memory mirror end to end. Neither is
+hosted Future AGI API evidence.

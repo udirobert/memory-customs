@@ -2606,7 +2606,7 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
       <div class="lp-copy">
         <div class="lp-kicker"><span class="lp-pip" aria-hidden="true"></span>Approval-first memory for AI agents</div>
         <h2>Agent memory<br><span class="gold">that asks first.</span></h2>
-        <p class="sub">Scan every note before your model sees it. Draft claims with evidence. Nothing is saved unless you approve it{% if delegation.active %} or it matches an explicitly enabled narrow low-risk preference policy{% endif %}.</p>
+        <p class="sub">Scan every note before your model sees it. Draft claims with evidence. Nothing is saved unless you approve it{% if delegation.active %} or it matches an explicitly enabled narrow low-risk delegated memory policy{% endif %}.</p>
         <p class="hero-audience">For developers and teams building assistants that remember users across chats and sessions.</p>
         <div class="hero-actions">
           <a class="hero-btn primary" href="#try-it">Try the live demo</a>
@@ -2636,7 +2636,7 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
     <div class="try-demo-head" id="try-it">
       <div class="try-kicker">Live demo · no signup</div>
       <h3>Try it with one sentence</h3>
-      <p>Type something to remember, or test a note that tries to hijack the agent. Nothing is saved until you approve it{% if delegation.visitor_enabled %} or it matches the disclosed low-risk visitor preference policy{% endif %}.</p>
+      <p>Type something to remember, or test a note that tries to hijack the agent. Nothing is saved until you approve it{% if delegation.visitor_enabled %} or it matches the disclosed low-risk visitor memory policy{% endif %}.</p>
     </div>
     {% endif %}
 
@@ -2644,7 +2644,7 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
       <div class="chatlog" id="chatlog">
 {% if is_owner %}<div class="hint" id="chathint">Ask a question or tell me something to remember.</div>
         {% elif is_visitor and profile_total %}<div class="hint" id="chathint">👋 Welcome back — I still remember {{ profile_total }} thing{{ 's' if profile_total != 1 }} about you (see “What I know about you” below). Ask me, or tell me an update.</div>
-        {% elif is_visitor %}<div class="hint" id="chathint">👋 This is a live demo. Tell me one thing about you — I'll check the note and show you exactly what I would remember. {% if delegation.visitor_enabled %}Low-risk preferences may be saved under the disclosed visitor policy and marked as policy saves; everything else waits for your approval.{% else %}Nothing is saved before your approval.{% endif %}</div>
+        {% elif is_visitor %}<div class="hint" id="chathint">👋 This is a live demo. Tell me one thing about you — I'll check the note and show you exactly what I would remember. {% if delegation.visitor_enabled %}Low-risk first-person facts and preferences may be saved under the disclosed visitor policy and marked as policy saves; everything else waits for your approval.{% else %}Nothing is saved before your approval.{% endif %}</div>
         {% else %}<div class="hint" id="chathint">Tell me one thing about you — I'll show you exactly what I'd remember before anything sticks.</div>{% endif %}
       </div>
       <div class="chatrow">
@@ -3905,12 +3905,12 @@ function buildAgentTrace(j, seconds){
         meta:awaiting
           ? `${awaiting} draft${awaiting === 1 ? '' : 's'} waiting for your stamp`
           : (autoApproved
-            ? `${autoApproved} low-risk preference${autoApproved === 1 ? '' : 's'} saved by delegated policy`
+            ? `${autoApproved} low-risk memory item${autoApproved === 1 ? '' : 's'} saved by delegated policy`
             : 'nothing needs approval')});
       summary = awaiting
         ? `Drafted ${cands.length} claim${cands.length === 1 ? '' : 's'} — waiting for you`
         : (autoApproved
-          ? `Saved ${autoApproved} low-risk preference${autoApproved === 1 ? '' : 's'} by delegated policy`
+          ? `Saved ${autoApproved} low-risk memory item${autoApproved === 1 ? '' : 's'} by delegated policy`
           : 'Scanned clean — nothing drafted');
     }
   }

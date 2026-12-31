@@ -820,9 +820,11 @@ class Store:
         cue wording is present, and still requires shared aspect tokens; a cue
         alone never marks every memory as a conflict.
         """
-        from .policy import aspect_tokens, has_supersession_cue
+        from .policy import aspect_tokens, has_supersession_cue, is_memory_slot_update, memory_slot
 
-        if not has_supersession_cue(claim):
+        cue = has_supersession_cue(claim)
+        slot = memory_slot(claim)
+        if not cue and not slot:
             return []
         new_aspects = aspect_tokens(claim)
         if not new_aspects:
@@ -832,7 +834,8 @@ class Store:
             if _normalize_claim(memory["claim"]) == _normalize_claim(claim):
                 continue
             overlap = aspect_tokens(memory["claim"]) & new_aspects
-            if overlap:
+            slot_update = is_memory_slot_update(memory["claim"], claim)
+            if (cue and overlap) or slot_update:
                 out.append(memory)
         return out
 

@@ -70,6 +70,114 @@ def has_supersession_cue(claim: str) -> bool:
     return bool(_SUPERSESSION_CUE.search(claim))
 
 
+_SLOT_TEXT_PUNCT = re.compile(r"[^a-z0-9\s']+")
+
+
+def _slot_text(claim: str) -> str:
+    text = claim.lower().strip().replace("’", "'")
+    text = re.sub(r"\bi'm\b", "i am", text)
+    text = _SLOT_TEXT_PUNCT.sub(" ", text)
+    return " ".join(text.split())
+
+
+_FIRST_PERSON_CLAIM = re.compile(
+    r"(?i)^\s*(?:(?:actually|correction|update)[,:\s]+)?(?:i|my|we|our)\b"
+)
+
+
+def is_first_person_claim(claim: str) -> bool:
+    """Conservative first-person frame required by delegated visitor memory."""
+    return bool(_FIRST_PERSON_CLAIM.search(claim or ""))
+
+
+def memory_slot(claim: str) -> tuple[str, str] | None:
+    """Stable first-person attribute slot and value for narrow update detection.
+
+    This is deliberately not a general NLU system. It recognizes a small set of
+    declarative frames whose values are naturally singular — a name, a named
+    pet/object, a favorite thing, or residence — so a later different value is a
+    factual correction rather than an additive memory. Generic ``X is Y``
+    statements intentionally do not qualify: many of those are additive.
+    """
+    text = _slot_text(claim)
+    if len(text) < 4 or len(text) > 300:
+        return None
+
+    match = re.search(r"\bmy name is\s+([a-z0-9][a-z0-9 '\-]{0,80})$", text)
+    if match:
+        return ("identity:name", match.group(1).strip())
+
+    match = re.search(
+        r"\bmy ([a-z0-9][a-z0-9 '\-]{0,50}?) is named\s+"
+        r"([a-z0-9][a-z0-9 '\-]{0,80})$",
+        text,
+    )
+    if match:
+        subject = " ".join(match.group(1).split())
+        value = " ".join(match.group(2).split())
+        if subject and value:
+            return (f"named:{subject}", value)
+
+    match = re.search(
+        r"\bmy favorite ([a-z0-9][a-z0-9 '\-]{0,50}?) is\s+"
+        r"([a-z0-9][a-z0-9 '\-]{0,80})$",
+        text,
+    )
+    if match:
+        aspect = " ".join(match.group(1).split())
+        value = " ".join(match.group(2).split())
+        if aspect and value:
+            return (f"favorite:{aspect}", value)
+
+    match = re.search(r"\bi live in\s+([a-z0-9][a-z0-9 '\-]{0,80})$", text)
+    if match:
+        return ("location:residence", " ".join(match.group(1).split()))
+
+    return None
+
+
+def memory_slot_key(claim: str) -> str:
+    slot = memory_slot(claim)
+    return slot[0] if slot else ""
+
+
+def is_memory_slot_update(old_claim: str, new_claim: str) -> bool:
+    """Whether two claims assign different values to the same stable slot."""
+    old = memory_slot(old_claim)
+    new = memory_slot(new_claim)
+    return bool(old and new and old[0] == new[0] and old[1] != new[1])
+
+
+def forget_target_slot_key(target: str) -> str:
+    """Map a natural targeted-forget phrase to a stable memory slot key.
+
+    This parser is intentionally narrower than natural language: it recognizes
+    only the same first-person slots Memory Customs can update deterministically.
+    Empty means the caller should use ordinary conservative lexical resolution.
+    """
+    text = (target or "").lower().strip().replace("’", "'")
+    text = re.sub(r"\b(?:please|memory of|memory about|the memory of)\b", " ", text)
+    text = text.replace("'s ", " ").replace("'s", " ")
+    text = _SLOT_TEXT_PUNCT.sub(" ", text)
+    text = " ".join(text.split())
+    if not text:
+        return ""
+    if text in {"my name", "name"} or text.endswith(" my name"):
+        return "identity:name"
+    if text in {"where i live", "my residence", "residence", "my home city", "home city"}:
+        return "location:residence"
+    match = re.search(r"(?:^|\b)my favorite\s+([a-z0-9][a-z0-9 \-]{0,50})$", text)
+    if match:
+        return "favorite:" + " ".join(match.group(1).split())
+    match = re.search(r"(?:^|\b)my\s+([a-z0-9][a-z0-9 \-]{0,50}?)\s+name$", text)
+    if match:
+        return "named:" + " ".join(match.group(1).split())
+    match = re.search(r"^([a-z0-9][a-z0-9 \-]{0,50}?)\s+name$", text)
+    if match and match.group(1) not in {"my", "the"}:
+        return "named:" + " ".join(match.group(1).split())
+    return ""
+
+
 def aspect_tokens(claim: str) -> set[str]:
     """Significant content tokens of a claim, minus stopwords and generic
     predicates. Used for contradiction overlap: two claims about a subject

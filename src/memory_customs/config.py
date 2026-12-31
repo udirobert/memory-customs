@@ -43,6 +43,13 @@ class Settings:
     minico_max_tokens: int = 700
     minico_temperature: float = 0.1
     minico_reasoning_effort: str = "low"
+    # Optional Omega Memory sidecar. Disabled by default; when enabled it is a
+    # derived encrypted local mirror of approved memories, never the canonical
+    # ledger and never a path for pending/quarantined content.
+    omega_memory_enabled: bool = False
+    omega_memory_file: Path = Path("./data/omega-memory.json")
+    omega_memory_bridge_path: Path | None = None
+    omega_memory_timeout_s: float = 5.0
     # WorkOS AuthKit owner sign-in. Both must be set for /auth/* to activate.
     # WORKOS_API_KEY is the client_secret for the code exchange — WorkOS
     # requires it in the request body, which gateway connectors cannot inject,
@@ -101,6 +108,19 @@ class Settings:
             minico_max_tokens=int(os.environ.get("MC_MINICO_MAX_TOKENS", "700")),
             minico_temperature=float(os.environ.get("MC_MINICO_TEMPERATURE", "0.1")),
             minico_reasoning_effort=os.environ.get("MC_MINICO_REASONING_EFFORT", "low"),
+            omega_memory_enabled=os.environ.get("MC_OMEGA_MEMORY_ENABLED", "")
+            .strip()
+            .lower()
+            in {"1", "true", "yes", "on"},
+            omega_memory_file=Path(
+                os.environ.get("MC_OMEGA_MEMORY_FILE", "./data/omega-memory.json")
+            ),
+            omega_memory_bridge_path=(
+                Path(os.environ["MC_OMEGA_MEMORY_BRIDGE"])
+                if os.environ.get("MC_OMEGA_MEMORY_BRIDGE")
+                else None
+            ),
+            omega_memory_timeout_s=float(os.environ.get("MC_OMEGA_MEMORY_TIMEOUT_S", "5")),
             workos_client_id=os.environ.get("WORKOS_CLIENT_ID", ""),
             workos_api_key=os.environ.get("WORKOS_API_KEY", ""),
             workos_owner_email=os.environ.get("MC_OWNER_EMAIL", ""),

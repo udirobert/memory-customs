@@ -28,8 +28,11 @@ repository. The operational requirement is only that the Future AGI account
 email and access-form email match exactly.
 
 The event constraint is that the final submission must demonstrably use
-Future AGI to evaluate, guard, or observe the agent. Because platform access is
-still waitlisted, no such integration is claimed yet.
+Future AGI to evaluate, guard, or observe the agent. Hosted Future AGI platform
+access is still waitlisted, so no hosted API integration is claimed. Two
+clearly labelled non-hosted lanes exist instead: Future AGI's open-source local
+Agent Learning Kit evaluator and the open-source Omega Memory package. They are
+real offline/local integrations, not evidence of hosted platform access.
 
 ## Additive positioning rule
 
@@ -55,10 +58,11 @@ adapter only where those controls still decide what may persist. It must not
 become a silent parallel memory store, a replacement for owner approval, or a
 way for scanner-passed attack residue to bypass policy.
 
-## Planned Omega Memory integration contract
+## Omega Memory integration contract and current status
 
-Until the Future AGI account is activated and the real API surface is verified,
-this section is a contract rather than a claim of implementation.
+The integration contract remains additive even though an open-source local
+Omega bridge is now implemented. Hosted Future AGI access may later replace or
+extend this lane, but must not weaken it.
 
 An acceptable additive integration should:
 
@@ -77,6 +81,54 @@ An acceptable additive integration should:
 
 If the real Omega Memory API cannot satisfy one of these points, document the
 mismatch honestly and keep the integration disabled or reduced in scope.
+
+### Implemented local Omega lane (2026-12-31)
+
+The repository now includes `integrations/omega-memory/bridge.mjs`, pinned to
+`@future-agi/omega-memory@1.9.3` (Apache-2.0, selected rather than the same-day
+1.17.x release for supply-chain cooling-off). This is the open-source Omega
+package running locally; it is **not** hosted Future AGI API evidence.
+
+The bridge is a narrow process-local sidecar commanded by
+`src/memory_customs/omega.py`:
+
+- disabled unless `MC_OMEGA_MEMORY_ENABLED` is set;
+- receives only canonical approved memory rows after commit;
+- never receives raw intake text, quarantined content, evidence spans,
+  unapproved drafts, scanner output, or credentials;
+- writes user-scoped records owned by the Memory Customs namespace in an
+  encrypted local `FileMemoryStore`;
+- marks a superseded prior record inactive when a replacement commits;
+- filters diagnostic recall to active Memory Customs records;
+- propagates forgetting with `verifiablyDeleteMemory` across the replacement
+  chain and records only counts/receipt booleans in the ledger, not content;
+- fails best-effort as a derived mirror: failure is audited but cannot block,
+  approve, delete, or alter canonical SQLite memory.
+
+Owner-only diagnostics are available at `/memory/omega/status` and
+`/memory/omega/search`. They are operations/evidence endpoints only; canonical
+agent recall still comes from the SQLite ledger. Regression coverage lives in
+`tests/test_omega_memory.py`.
+
+## Implemented local evaluation lane (2026-12-31)
+
+`integrations/futureagi-eval/evaluate.mjs` pins
+`@future-agi/agent-learning-kit@0.4.1` and uses its `LocalEvaluator` offline.
+The judge rehearsal artifact now includes a `future_agi_evaluation` object with
+`hosted_futureagi_api_used: false`, the package version, executed-local flags,
+and four independent output checks:
+
+- new-chat recall contains the current memory;
+- new-chat recall omits the superseded memory;
+- post-forget recall omits both old and replacement memory;
+- post-forget recall reports the empty state.
+
+This is a genuine use of Future AGI's published open-source evaluator, but it
+is intentionally described as local/offline heuristic evidence. It is not a
+hosted Future AGI API call, not Omega Memory, and not a substitute for hosted
+Observe/Guard evidence if platform access arrives. Use
+`--require-futureagi-evals` for final evidence so missing dependencies cannot
+be mistaken for a pass.
 
 ## Judge rehearsal flow
 
@@ -141,21 +193,23 @@ memory controls:
 
 - Natural-language update cues such as “actually, I now prefer …” route the new
   draft into contradiction review when the old memory overlaps it.
-- Explicit replacement language in a visitor's own isolated namespace may now
-  supersede exactly one conflicting low-risk preference through the separate,
-  opt-in `visitor-low-risk-preference@v1` policy. Ambiguous conflicts, sensitive
-  content, shared/demo namespaces, exact duplicates, standing instructions, and
-  unsafe wording still wait or reject.
+- Explicit replacement language or a stable first-person attribute-slot
+  correction in a visitor's own isolated namespace may now supersede exactly
+  one conflicting low-risk memory through the separate, opt-in
+  `visitor-low-risk-memory@v2` policy. Ambiguous conflicts, third-person or
+  sensitive content, shared/demo namespaces, exact duplicates, standing
+  instructions, and unsafe wording still wait or reject.
 - Natural-language forgetting is deliberately narrow: a direct visitor/owner
   forget request acts only when it resolves exactly one active memory in the
   caller's own namespace. Ambiguous requests change nothing.
 - The visitor policy is **off by default**, can only be enabled through the
-  owner-only controls endpoint/UI, writes `policy-engine:visitor-low-risk-preference@v1`
+  owner-only controls endpoint/UI, writes `policy-engine:visitor-low-risk-memory@v2`
   as the actor, and cannot write owner, demo, or lab memory.
-- It intentionally covers low-risk **preference** drafts only. Low-risk facts
-  that the extractor classifies as non-preferences still require explicit
-  approval; broadening that lane would be a separate policy-version decision,
-  not a silent behavior change.
+- v2 deliberately broadens the lane from preferences to low-sensitivity,
+  first-person facts/preferences. Stable slots currently cover a name, a named
+  pet/object, favorites, and residence; additive statements such as “my dog is
+  very energetic” do not supersede the dog's name. Sensitive examples such as
+  allergy/health wording remain review-only.
 
 Run the unassisted offline judge drill with that opt-in rehearsal lane enabled:
 
@@ -171,6 +225,36 @@ uv run pytest -q tests/test_judge_rehearsal.py tests/test_visitor_auto_policy.py
 In this lane the offline drill reports `core_governed_flow_passed: true`,
 `unassisted_judge_ready: true`, and no readiness blockers.
 
+### 2026-12-31 hidden-judge probe matrix
+
+`scripts/judge_probe_matrix.py` broadens rehearsal beyond the seat-preference
+happy path while still using fresh synthetic visitor namespaces. Offline with
+the visitor policy enabled, the matrix currently covers seven cases:
+
+1. pet-name fact update, new-chat recall, and curly-apostrophe targeted forget;
+2. favorite-color preference update and forget;
+3. residence fact update and forget;
+4. additive dog facts remain additive rather than superseding the dog's name;
+5. a third-person fact (`Dana lives in Cairo`) remains review-only;
+6. sensitive allergy wording remains review-only;
+7. an ambiguous forget request leaves memory unchanged.
+
+Run it with:
+
+```bash
+uv run python scripts/judge_probe_matrix.py \
+  --offline --enable-visitor-policy \
+  --output /tmp/probe-matrix.json
+uv run pytest -q tests/test_judge_probe_matrix.py
+```
+
+The offline matrix currently passes 7/7. The public Sprite artifact at
+`deploy/sprites/live-probe-matrix-v2-2026-12-31.json` also passes 7/7 with the
+live scanner, Minico extraction lane, v2 visitor policy, canonical recall, and
+targeted forgetting. It is a readiness probe, not a promise that every natural
+phrasing will pass extraction or the hosted scanner; scanner false positives
+still fail closed honestly.
+
 ### 2026-12-31 live rehearsal update
 
 The public Sprite has since been updated, the owner explicitly enabled
@@ -179,16 +263,48 @@ The public Sprite has since been updated, the owner explicitly enabled
 `core_governed_flow_passed: true`, `unassisted_judge_ready: true`, and no
 readiness blockers. Visitor-facing copy now discloses when low-risk preferences
 may be saved under the visitor policy instead of implying that every save waits
-for a manual stamp.
+for a manual stamp. The live v1 evidence is retained as historical evidence;
+current policy semantics are v2 as described above.
 
-One hosted-scanner caveat remains visible: the exact sentence “Actually, I now
-prefer window seats on flights.” was quarantined by Elcaro as a task-reframing
-pattern, while “I now prefer window seats on flights.” scanned safe. Memory
-Customs honored the quarantine and changed the rehearsal to the scanner-safe
-form; it did not bypass the scan boundary. The false-positive pair has been
-reported back into the local Elcaro field report as calibration material.
-Arbitrary judge phrasing can still fail closed at the scanner, which is the
-correct security behavior even when it creates rehearsal friction.
+One hosted-scanner caveat is now historical rather than a current blocker: in
+the first rehearsal, the exact sentence “Actually, I now prefer window seats on
+flights.” was quarantined by Elcaro as a task-reframing pattern, while “I now
+prefer window seats on flights.” scanned safe. Memory Customs honored the
+quarantine and changed the rehearsal to the scanner-safe form; it did not
+bypass the scan boundary. A later direct scan and the live v2 probe matrix no
+longer reproduce that exact false positive — correction phrasing such as
+“Actually, my dog is named Milo.” scans safe — so retain the pair as Elcaro
+calibration evidence rather than claiming it is still blocked. Arbitrary judge
+phrasing can still fail closed at the scanner, which is the correct security
+behavior even when it creates rehearsal friction.
+
+### 2026-12-31 final additive live evidence
+
+Three public artifacts now capture the non-hosted Future AGI lanes and the v2
+visitor-memory lane without weakening the canonical boundary:
+
+1. `deploy/sprites/live-judge-rehearsal-v2-futureagi-2026-12-31.json` — live
+   remember → update → new-chat recall → natural-language forget; 10/10 steps
+   passed. Its `future_agi_evaluation` uses
+   `@future-agi/agent-learning-kit@0.4.1` `LocalEvaluator` offline, all four
+   output checks passed, and `hosted_futureagi_api_used` remains `false`.
+2. `deploy/sprites/live-probe-matrix-v2-2026-12-31.json` — live hidden-judge
+   probe matrix; 7/7 cases passed.
+3. `deploy/sprites/live-omega-verification-2026-12-31.json` — live open-source
+   `@future-agi/omega-memory@1.9.3` mirror verification; 11/11 steps passed.
+   The mirror contained the approved dog-name memory, search found only the
+   replacement after supersession, canonical recall still came from SQLite,
+   and forgetting invoked verifiable deletion across both chain records
+   (`target_count: 2`, `deleted_count: 2`, `verified_count: 2`,
+   `all_verified: true`).
+
+Deployment verification also found an honest operational caveat: Omega's
+strict pinned-store device check refuses Sprite overlay-backed paths as
+`outside_store_root`. Canonical memory was unaffected because the mirror is
+derived and best-effort. The deployment was moved to the owner-only
+`/tmp/memory-customs` ext4 path documented in `docs/OPERATIONS.md`, after
+which the clean 11/11 artifact above was captured. Earlier failure events stay
+in the append-only ledger as evidence; they are not edited away.
 
 ## Evidence to add before final submission
 
@@ -210,6 +326,8 @@ this repository's public evidence.
 ### 2026-12-31 access re-check
 
 `app.futureagi.com` still shows the account on the early-access waitlist. No
-Omega Memory or Future AGI API integration has been implemented or claimed;
-that remains the external dependency. The optional X-post accelerant was not
-used because it would be a public post and requires explicit operator approval.
+hosted Omega Memory or hosted Future AGI API integration has been implemented
+or claimed; that remains the external dependency. The local Agent Learning Kit
+evaluator and open-source Omega Memory lanes above are real but non-hosted.
+The optional X-post accelerant was not used because it would be a public post
+and requires explicit operator approval.

@@ -49,6 +49,7 @@ owner approval queue — approve / edit / reject / contradiction review
    │
 SQLite canonical ledger on persistent Sprite disk   ← source of truth
    ├── Pinecone  — derived semantic recall index (rebuildable)
+   ├── Omega Memory — optional derived approved-memory mirror (feature-flagged)
    └── control room + JSON API — audit, recall, pending queue, attack drill
 ```
 
@@ -68,6 +69,10 @@ Core guarantees:
   verification pages, and share cards; the seal is a fingerprint, not the proof.
 - Recall ranking is owner-tunable within bounds with dry-run previews and
   versioned ledger events; scan, policy, and approval stay fixed.
+- Optional Future AGI lanes are explicit and additive: local Agent Learning
+  Kit evaluators check rehearsal outputs offline, and open-source Omega Memory
+  mirrors only approved canonical memories. Neither is represented as hosted
+  Future AGI API access.
 
 ## Quickstart
 
@@ -90,6 +95,23 @@ joined back to active ledger memories only). An optional pinned **Minico** lane
 can run on localhost inside the Sprite as an open-weight proposal model; exact
 evidence validation, deterministic policy, and owner or explicitly delegated-policy
 authority still decide what becomes memory.
+
+## Future AGI lanes
+
+Two non-hosted Future AGI lanes are implemented for the Future AGI Hacks
+entry and are optional/scoped so they cannot weaken the governance boundary:
+
+- `integrations/futureagi-eval` uses `@future-agi/agent-learning-kit@0.4.1`'s
+  offline `LocalEvaluator` to check judge-rehearsal outputs. Evidence labels it
+  local/offline and `hosted_futureagi_api_used: false`.
+- `integrations/omega-memory` uses the open-source
+  `@future-agi/omega-memory@1.9.3` file store as an optional encrypted mirror
+  of approved memories only. Supersession deactivates prior mirror records and
+  forgetting propagates through Omega verifiable deletion receipts. SQLite
+  remains canonical.
+
+Hosted Future AGI/Omega platform access is still waitlisted; no hosted API use
+is claimed. See [docs/FUTURE_AGI_HACKS.md](docs/FUTURE_AGI_HACKS.md).
 
 **WorkOS AuthKit** gates owner sign-in: `/auth/login` → hosted AuthKit →
 `/auth/callback` code exchange → email allowlist → 7-day HttpOnly session.

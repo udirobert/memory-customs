@@ -19,9 +19,9 @@ proposal/derived layers only.
 6. **Contradictions are review work.** A conflicting draft routes to
    contention review; the owner chooses supersede or reject. The separate
    disclosed visitor rehearsal lane may auto-supersede only when explicit
-   replacement language resolves exactly one low-risk conflicting preference
-   in that visitor's own isolated namespace; ambiguous conflicts remain review
-   work.
+   replacement language or a stable first-person attribute-slot correction
+   resolves exactly one low-risk conflicting memory in that visitor's own
+   isolated namespace; ambiguous conflicts remain review work.
 7. **Recall shows provenance.** Answers/candidates carry evidence, receipt
    hashes, source hashes, scan IDs, and approval time where applicable.
 8. **Owner approval lock is always on.** Agents can request; they cannot
@@ -29,10 +29,11 @@ proposal/derived layers only.
    policies are the only disclosed exceptions. `owner-low-risk-preference@v1`
    may auto-commit owner-authored, low-sensitivity preferences (source
    `agent-chat` or `voice-note`, no conflict, duplicate, or sensitive/standing
-   wording). `visitor-low-risk-preference@v1` may auto-commit only direct
-   visitor, low-sensitivity preference drafts in an isolated `visitor-*`
-   namespace, and may supersede exactly one conflict only with explicit
-   replacement language. Receipts and ledger events name the relevant
+   wording). `visitor-low-risk-memory@v2` may auto-commit only direct
+   visitor, low-sensitivity first-person fact/preference drafts in an isolated
+   `visitor-*` namespace, and may supersede exactly one conflict only with
+   explicit replacement language or a stable attribute-slot correction.
+   Receipts and ledger events name the relevant
    `policy-engine:…` actor, never the owner, visitor, or an agent; both
    policies are off by default, owner-controlled, and any committed memory can
    still be forgotten.
@@ -68,10 +69,11 @@ input (text / voice) or agent draft
   → draft candidate in SQLite + deterministic review-assistant annotation
     (recommendation, provenance risk, conflict diff; no model call)
   → owner approval queue (approve / reject / supersede)
-    — or opt-in low-risk owner-preference policy commits as policy-engine@v1
+    — or an explicitly enabled narrow delegated policy commits as policy-engine@vN
   → canonical ledger memory + hash-chained events (approval returns here)
-  → Pinecone derived semantic index as best-effort background export
-    (rebuildable, non-authoritative; never blocks the approval response)
+  → Pinecone derived semantic index and optional Omega Memory mirror as
+    best-effort background exports (derived, non-authoritative; never block
+    the approval response)
   → recall / receipts / passports / reminders
 ```
 
@@ -98,7 +100,7 @@ input (text / voice) or agent draft
 - **Review assistant / delegated policies** (`review_assistant.py`): deterministic
   queue annotations (recommendation, provenance risk, conflict diff) plus the
   narrow opt-in `owner-low-risk-preference@v1` and
-  `visitor-low-risk-preference@v1` eligibility rules. No model calls; never
+  `visitor-low-risk-memory@v2` eligibility rules. No model calls; never
   changes the owner approval lock or grants write access outside each policy's
   disclosed lane.
 - **Recall** (`memory_query.py`): lexical + optional Pinecone semantic recall
@@ -124,6 +126,13 @@ input (text / voice) or agent draft
   wakeups.
 - **Gateway connectors** (`gateway.py`, `deepgram.py`, `fireworks.py`,
   `pinecone_index.py`): credentials injected by the Sprites gateway.
+- **Omega Memory mirror** (`omega.py`, `integrations/omega-memory/bridge.mjs`):
+  optional, operator-enabled local sidecar using the open-source
+  `@future-agi/omega-memory` file store. It receives only approved memory rows
+  after canonical commit, marks superseded versions inactive, and propagates
+  forgetting through Omega's verifiable deletion receipts. It is derived and
+  encrypted at rest; SQLite remains canonical and bridge failure never changes
+  a memory decision.
 - **Minico client** (`minico.py`): localhost OpenAI-compatible inference client
   for the optional open-weight extraction lane. It carries no provider credential
   by default and returns failure rather than bypassing deterministic validation.
@@ -139,6 +148,7 @@ input (text / voice) or agent draft
 | Memory passports | Stored signed bundle + live ledger check | Bundle stored; status live |
 | Agent keys | Token hash + metadata in ledger | Raw token never stored |
 | Pinecone vectors | Derived semantic recall index | Yes |
+| Omega Memory file | Derived approved-memory mirror | Yes as runtime state; active rows can be rebuilt from canonical memory if needed, but no automatic replay tool is claimed |
 | Reminders/digest | Derived from ledger state | Yes |
 | Owner digest events | Ledger event with counts/chars only | Append-only evidence |
 

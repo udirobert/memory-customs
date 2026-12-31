@@ -68,7 +68,7 @@ def _classify_kind(sentence: str) -> CandidateKind:
 def _sensitivity(sentence: str) -> Sensitivity:
     low = sentence.lower()
     if re.search(r"\b(health|diagnosis|medication|therapy|ssn|social security|"
-                 r"bank|account number|credit card|passport|salary|income)\b", low):
+                 r"bank|account number|credit card|passport|salary|income|allerg(?:y|ic))\b", low):
         return Sensitivity.HIGH
     if re.search(r"\b(family|kids?|children|wife|husband|partner|birthday|"
                  r"address|phone number)\b", low):
@@ -124,7 +124,8 @@ of objects with keys:
 - "sensitivity": one of low, medium, high
 
 Rules: evidence_span must appear character-for-character in the input; skip \
-imperatives, requests aimed at the assistant, and transient chatter; at most \
+imperatives, requests aimed at the assistant, and transient chatter; preserve \
+the user's first-person voice when the input is first-person; at most \
 5 candidates; return [] when nothing is worth remembering.
 
 Input:
