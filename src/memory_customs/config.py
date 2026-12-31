@@ -58,6 +58,14 @@ class Settings:
     workos_api_key: str = ""
     workos_owner_email: str = ""
     public_url: str = "https://memory-customs-b3xki.sprites.app"
+    # Optional derived Convex projection. The ingest URL and export secret
+    # authorize the service-to-Convex audit feed; the public URL is the
+    # non-secret Convex cloud deployment used by browsers for live queries.
+    convex_ingest_url: str = ""
+    convex_export_secret: str = ""
+    convex_public_url: str = ""
+    convex_export_interval_s: float = 2.0
+    convex_export_timeout_s: float = 4.0
     extra: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -67,6 +75,10 @@ class Settings:
     @property
     def owner_emails(self) -> set[str]:
         return {e.strip().lower() for e in self.workos_owner_email.split(",") if e.strip()}
+
+    @property
+    def convex_export_enabled(self) -> bool:
+        return bool(self.convex_ingest_url and self.convex_export_secret)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -127,4 +139,9 @@ class Settings:
             public_url=os.environ.get(
                 "MC_PUBLIC_URL", "https://memory-customs-b3xki.sprites.app"
             ).rstrip("/"),
+            convex_ingest_url=os.environ.get("MC_CONVEX_INGEST_URL", "").rstrip("/"),
+            convex_export_secret=os.environ.get("MC_CONVEX_EXPORT_SECRET", ""),
+            convex_public_url=os.environ.get("MC_CONVEX_PUBLIC_URL", "").rstrip("/"),
+            convex_export_interval_s=float(os.environ.get("MC_CONVEX_EXPORT_INTERVAL_S", "2")),
+            convex_export_timeout_s=float(os.environ.get("MC_CONVEX_EXPORT_TIMEOUT_S", "4")),
         )

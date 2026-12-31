@@ -282,6 +282,35 @@ class Store:
             )
         return out
 
+    def events_after_rowid(self, after_rowid: int = 0, limit: int = 100) -> list[dict]:
+        """Canonical events in insertion order for derived-export followers.
+
+        The rowid cursor is operational replication metadata only; the event
+        hash chain remains the integrity proof. Callers must apply their own
+        privacy filter before exporting any row.
+        """
+        rows = self._conn.execute(
+            "SELECT rowid AS source_rowid, * FROM events WHERE rowid > ?"
+            " ORDER BY rowid ASC LIMIT ?",
+            (max(0, int(after_rowid)), max(1, min(int(limit), 500))),
+        ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            out.append(
+                {
+                    "source_rowid": d["source_rowid"],
+                    "event_id": d["event_id"],
+                    "ts": d["ts"],
+                    "type": d["type"],
+                    "entity_id": d["entity_id"],
+                    "payload": json.loads(d["payload"]),
+                    "prev_hash": d.get("prev_hash", ""),
+                    "hash": d.get("hash", ""),
+                }
+            )
+        return out
+
     def verify_chain(self) -> dict:
         """Recompute the append-only event chain from genesis. Rows written
         before chaining existed (empty hash) anchor the chain at their hash

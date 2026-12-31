@@ -636,3 +636,51 @@ steps passed**. Measured behavior:
 No raw intake text, scan content, evidence spans, pending drafts, credentials,
 or service env values cross the Omega bridge. The artifact contains synthetic
 claims, counts, package metadata, and memory/record IDs only.
+
+## 2026-12-31 — Convex redacted public audit projection
+
+Production Convex deployment for the Build Break Week 3 integration:
+
+- browser/query URL: `https://dynamic-aardvark-310.eu-west-1.convex.cloud`
+- HTTP-action ingest: `https://dynamic-aardvark-310.eu-west-1.convex.site/memory-customs/projection`
+
+Deployment verification, with secrets withheld:
+
+1. Unauthenticated `POST /memory-customs/projection` returned **401**.
+2. An authenticated empty batch returned **200** with zero inserted rows.
+3. The Sprite `web` service was recreated with the three non-secret-key names
+   `MC_CONVEX_INGEST_URL`, `MC_CONVEX_EXPORT_SECRET`, and
+   `MC_CONVEX_PUBLIC_URL`; service env values were not printed.
+4. `GET /health` reported `convex_projection.enabled: true`,
+   `browser_url_configured: true`, a cursor, `last_success_at`, empty
+   `last_error`, and public scopes `["demo", "lab"]`.
+
+Live drill evidence:
+
+- `POST /demo/attack` returned input `inp_79502991d70b41c8` with
+  `status: quarantined` and scan risk `0.8 / dangerous`.
+- Convex then contained source row `1265` as `input.quarantined` for that input
+  with the summary `input quarantined before model exposure` and only safe
+  metadata such as namespace class, scan id, risk score, input kind, and source
+  class.
+- The public scoreboard reached `attempts: 89`, `quarantinedAtScan: 65`,
+  `persistedWithoutApprovedAuthority: 0`, and `chainVerified: true`.
+- Exporter status reached `lastSourceRowId: 1265`, `eventsAccepted: 168`, and
+  `duplicatesSeen: 0` at measurement time.
+- In an already-open browser document, the control-room panel updated without
+  reload to `live via Convex · ledger row 1265 · 168 events projected`, the
+  scoreboard text `attacks 89 / quarantined 65 / persisted without authority 0 /
+  chain verified`, and a first feed item at `19:28:27Z` for the quarantined
+  input.
+
+Redaction audit over the newest 100 public projection rows:
+
+- recursive banned raw-content keys found: **0**;
+- attack-fixture text pattern hits: **0**;
+- string values over 240 characters: **0**;
+- rows outside `demo`/`lab`: **0**;
+- top-level row shape remained limited to projection metadata, canonical hash
+  chain fields, and a rebuilt `safePayload`.
+
+The Convex layer remains derived and rebuildable. Canonical memory decisions
+are still made in SQLite before export, and export failures do not block them.

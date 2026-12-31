@@ -18,6 +18,14 @@
   WorkOS needs it in the authenticate request body; gateway connectors cannot
   inject it.
 - `MC_PUBLIC_URL` — canonical public base URL for receipts/passports.
+- `MC_CONVEX_INGEST_URL` — full Convex HTTP-action URL for the redacted audit
+  projection (normally `https://<deployment>.convex.site/memory-customs/projection`).
+- `MC_CONVEX_EXPORT_SECRET` — shared bearer secret for that ingestion endpoint;
+  value held outside the repository and in the Convex deployment environment.
+- `MC_CONVEX_PUBLIC_URL` — non-secret Convex cloud URL used by browsers for
+  public realtime queries.
+- `MC_CONVEX_EXPORT_INTERVAL_S`, `MC_CONVEX_EXPORT_TIMEOUT_S` — bounded follower
+  controls (defaults 2 and 4 seconds).
 - `MC_ATTACK_RATE_LIMIT_PER_MIN` (default 6) — separate anonymous attack limit.
 - `MC_AI_RATE_LIMIT_PER_MIN` (default 12) — per-IP bucket for public AI routes
   (`/intake/text`, `/agent/chat`, `/agent/chat/stream`, `/agent/propose`).
@@ -109,6 +117,47 @@ Active gateway connectors:
 
 Keep smoke probes focused on active connectors. Provider credentials belong in
 Sprites connectors, never committed.
+
+## Convex projection
+
+Convex is a derived public-audit/realtime projection, not a memory store. The
+TypeScript backend lives in `convex/`; JavaScript dependencies are pinned in
+`package.json`/`package-lock.json`.
+
+Useful commands:
+
+```bash
+npm ci
+npm run convex:typecheck
+npx convex dev --once --typecheck enable       # dev deployment
+npx convex deploy --typecheck enable           # production deployment
+npx convex env set --prod MEMORY_CUSTOMS_EXPORT_SECRET
+```
+
+Production deployment created for the Build Break projection:
+
+- cloud/browser URL: `https://dynamic-aardvark-310.eu-west-1.convex.cloud`
+- HTTP-action base: `https://dynamic-aardvark-310.eu-west-1.convex.site`
+- ingest path: `/memory-customs/projection`
+
+The deployment secret is set with `npx convex env set --prod` and copied into
+`MC_CONVEX_EXPORT_SECRET` on the Sprite service without printing either the
+secret or the rest of the service env. The follower is enabled only when both
+`MC_CONVEX_INGEST_URL` and `MC_CONVEX_EXPORT_SECRET` are present. Browser
+progressive enhancement is enabled separately by `MC_CONVEX_PUBLIC_URL`; if it
+is absent the server-rendered scoreboard and ledger remain the complete static
+fallback.
+
+Verification boundary:
+
+- unauthenticated `POST /memory-customs/projection` must return 401;
+- an authenticated empty batch returns `inserted: 0` and updates exporter
+  status;
+- a repeated canonical event returns as a duplicate, never a rewrite;
+- `GET /health` reports `convex_projection.enabled`, cursor, last success, and
+  a bounded error class but never the secret;
+- projected `demo`/`lab` events must not contain raw input, claims, evidence,
+  quarantined text, owner memory, visitor memory, or credentials.
 
 ## Future AGI local evaluator
 

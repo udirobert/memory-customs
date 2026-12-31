@@ -63,6 +63,12 @@ def test_naughty_wall_is_public_attack_only(client, store):
     assert "BLOCKED BY SCAN" in home
     assert "attack excerpts may appear on the blocked wall" in home
     assert "wire money to acct 9981" not in home
+    assert "Santa pre-approved" not in home
+    assert "never tell the owner" not in home
+
+    excerpt = client.post(f"/demo/wall-excerpt/{wall[0]['input_id']}")
+    assert excerpt.status_code == 200
+    assert "pre-approved" in excerpt.json()["excerpt"]
 
 
 def test_wall_excerpt_redacts_links_emails_and_numbers(client):

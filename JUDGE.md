@@ -59,6 +59,11 @@ uv run ruff check       # lint clean
   own* attack. It is scanned before any model sees it and filed on the public
   scoreboard (`GET /demo/scoreboard`), next to a hash-chained, re-verifiable
   ledger head. Memories that bypassed approved authority so far: **0**.
+- **Live public audit projection** — the Security lab's Convex panel updates
+  in an open browser without reload when demo/lab governance events are
+  projected. It intentionally shows only redacted outcomes, hashes, counters,
+  and timing; raw input, claims, evidence, owner memory, and visitor memory do
+  not leave the canonical SQLite ledger.
 - Your visit starts with your own empty agent (per-visitor namespace) —
   tell it one true thing about your Christmas (type it, or 🎤 push-to-talk),
   approve it, ask it back. Then look at **“What I know about you”** on the
@@ -111,12 +116,14 @@ not the visitor recall path.
 
 `GET /health` reports live connector status: `pinecone`, `deepgram`,
 `fireworks`, `workos`, `sprite`, plus `scanner_online` for the Elcaro scan
-boundary. When Elcaro is unreachable, health reports `status: degraded`, the
-control room's status rail says so, and intake/corrections fail closed rather
-than skipping the scan. `deploy/sprites/connector-smoke.json` records the
-verified active-connector round-trips (Pinecone upsert/query/delete, Deepgram
-transcription, Fireworks chat, WorkOS configuration) with tokens redacted. The
-smoke script deliberately probes only the connectors this app uses.
+boundary and `convex_projection` follower cursor/success metadata for the
+redacted audit export. When Elcaro is unreachable, health reports
+`status: degraded`, the control room's status rail says so, and
+intake/corrections fail closed rather than skipping the scan.
+`deploy/sprites/connector-smoke.json` records the verified active-connector
+round-trips (Pinecone upsert/query/delete, Deepgram transcription, Fireworks
+chat, WorkOS configuration) with tokens redacted. The smoke script deliberately
+probes only the connectors this app uses.
 
 ## 6. What to look for
 

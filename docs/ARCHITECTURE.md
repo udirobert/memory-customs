@@ -71,9 +71,9 @@ input (text / voice) or agent draft
   → owner approval queue (approve / reject / supersede)
     — or an explicitly enabled narrow delegated policy commits as policy-engine@vN
   → canonical ledger memory + hash-chained events (approval returns here)
-  → Pinecone derived semantic index and optional Omega Memory mirror as
-    best-effort background exports (derived, non-authoritative; never block
-    the approval response)
+  → Pinecone derived semantic index, optional Omega Memory mirror, and the
+    redacted Convex public-audit projection as best-effort follower exports
+    (derived, non-authoritative; never block the approval response)
   → recall / receipts / passports / reminders
 ```
 
@@ -133,6 +133,17 @@ input (text / voice) or agent draft
   forgetting through Omega's verifiable deletion receipts. It is derived and
   encrypted at rest; SQLite remains canonical and bridge failure never changes
   a memory decision.
+- **Convex public-audit projection** (`convex_projection.py`, `convex/`):
+  optional derived realtime transparency feed. The service follower reads
+  canonical ledger rows in row order, keeps a local cursor, rebuilds each
+  exportable event field by field, and posts bounded batches to an
+  authenticated Convex HTTP action. Convex stores only synthetic `demo` and
+  attack-`lab` outcomes, hashes, counters, timing, and exporter status; public
+  queries power the control-room live panel. Raw input, claims, evidence,
+  owner/visitor memory, quarantined text, unapproved drafts, credentials, and
+  caller-controlled rejection text are not projected. Export failure is
+  recorded in health/status and never changes a canonical memory decision;
+  duplicate retries are idempotent by canonical event id.
 - **Minico client** (`minico.py`): localhost OpenAI-compatible inference client
   for the optional open-weight extraction lane. It carries no provider credential
   by default and returns failure rather than bypassing deterministic validation.
@@ -149,6 +160,7 @@ input (text / voice) or agent draft
 | Agent keys | Token hash + metadata in ledger | Raw token never stored |
 | Pinecone vectors | Derived semantic recall index | Yes |
 | Omega Memory file | Derived approved-memory mirror | Yes as runtime state; active rows can be rebuilt from canonical memory if needed, but no automatic replay tool is claimed |
+| Convex projection rows | Derived redacted public audit/realtime feed for demo/lab facts | Yes — can be cleared and replayed from canonical ledger rows |
 | Reminders/digest | Derived from ledger state | Yes |
 | Owner digest events | Ledger event with counts/chars only | Append-only evidence |
 
@@ -174,8 +186,12 @@ reports allowed/refused reasons and the exact owner approval step.
 - Anonymous traffic is namespace-confined and rate-limited; public attacks,
   AI intake/chat, and audio uploads use separate tighter per-IP buckets. The
   in-memory limiter is pruned so stale client keys do not grow without bound.
-- Quarantined wall excerpts are moderated/redacted, and the lab warns that
+- Quarantined wall entries initially publish scan metadata only. Moderated
+  attack excerpts require an explicit inspect action, and the lab warns that
   submitted attack excerpts may appear publicly.
+- The Convex projection is a one-way redaction boundary: only rebuilt demo/lab
+  governance facts leave the canonical service. Owner and visitor namespaces
+  are excluded even when their events are hash-chained in SQLite.
 - Session tokens are stored only as hashes; expired sessions are pruned on
   startup and login. Session-cookie writes with cross-site `Origin`/`Referer`
   or `Sec-Fetch-Site: cross-site` are refused.

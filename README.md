@@ -15,6 +15,7 @@ Live demo: <https://memory-customs-b3xki.sprites.app> (public, synthetic data on
 | Start here | What it covers |
 | --- | --- |
 | [JUDGE.md](JUDGE.md) | Five-minute verification runbook for reviewers |
+| [hackathon.md](hackathon.md) | Build Break Week 3 log, partner evidence, and submission draft |
 | [docs/FUTURE_AGI_HACKS.md](docs/FUTURE_AGI_HACKS.md) | Additive Future AGI Hacks entry, integration contract, and rehearsal flow |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Canonical product, security, and status vocabulary |
 | [docs/UI_GUIDE.md](docs/UI_GUIDE.md) | Navigation model, component rules, copy, and state standards |
@@ -50,6 +51,7 @@ owner approval queue — approve / edit / reject / contradiction review
 SQLite canonical ledger on persistent Sprite disk   ← source of truth
    ├── Pinecone  — derived semantic recall index (rebuildable)
    ├── Omega Memory — optional derived approved-memory mirror (feature-flagged)
+   ├── Convex — derived redacted public audit/realtime projection (demo/lab only)
    └── control room + JSON API — audit, recall, pending queue, attack drill
 ```
 
@@ -95,6 +97,16 @@ joined back to active ledger memories only). An optional pinned **Minico** lane
 can run on localhost inside the Sprite as an open-weight proposal model; exact
 evidence validation, deterministic policy, and owner or explicitly delegated-policy
 authority still decide what becomes memory.
+
+**Convex** is deliberately additive rather than a memory-store migration. A
+service-side follower reads canonical ledger rows after commit, rebuilds a
+small redacted public projection field by field, and posts it to an
+authenticated Convex HTTP action. Public Convex queries power the realtime
+audit panel in the control room. The projection covers only synthetic `demo`
+and attack-`lab` governance facts — hashes, outcomes, counters, and timing.
+Raw input, claims, evidence spans, owner memory, visitor memory, quarantined
+text, unapproved drafts, and credentials are never exported; SQLite remains
+canonical and Convex export failure never blocks a memory decision.
 
 ## Future AGI lanes
 

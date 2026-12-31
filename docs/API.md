@@ -9,7 +9,9 @@ Public verification routes fail closed and withhold claim text when invalid.
 
 - `GET /health` — service and connector availability, including a live
   `scanner_online` probe of Elcaro (`status` is `degraded` when it is down;
-  intake and corrections fail closed rather than skipping the scan).
+  intake and corrections fail closed rather than skipping the scan). Also
+  reports whether the derived Convex projection is configured plus cursor,
+  last-success, and bounded error metadata; never returns the export secret.
 - `GET /` — control room (HTML; visitor/owner data scoped by auth).
 - `GET /favicon.svg`, `GET /og.png`, `GET /static/{name}` — static assets.
 - `GET /llms.txt` — plain-text handoff for a coding agent (base URL, auth,
@@ -192,7 +194,14 @@ Public verification routes fail closed and withhold claim text when invalid.
   `candidates_reaching_owner_queue` (always `0` for new drills).
 - `POST /demo/bounty` — public user-supplied attack in the `lab` namespace;
   scanner-passed residue is auto-rejected and never queued. Quarantined
-  excerpts may appear publicly after moderation/redaction.
+  excerpts may be inspected publicly after moderation/redaction.
+- `GET /demo/attack-sample` — explicitly requested synthetic hostile sample for
+  the drill textarea. The initial control-room HTML does not embed the attack
+  text; fetching this endpoint is a deliberate user action.
+- `POST /demo/wall-excerpt/{input_id}` — explicitly inspect one moderated
+  public-wall excerpt. Initial wall rows carry scan metadata only, so browsing
+  agents do not receive ambient attacker-controlled instructions in the first
+  HTML response.
 - `GET /demo/scoreboard` — ledger-computed public scoreboard + chain head;
   includes `policy_approved_count` so policy-engine commits are countable.
 - `POST /automation/digest` — digest for caller namespace; records digest event.
