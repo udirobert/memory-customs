@@ -198,3 +198,291 @@ Existing test-queue attack fixtures were rejected through the owner batch API
   `.venv/bin/ruff check src tests` passed; `git diff --check` clean. The full
   suite (`144 passed`) passed after the scanner-status code changes and before
   the copy-only template edit.
+
+## Minico extraction lane (2026-12-31, measured on the Sprite)
+
+Memory Customs now has a configurable extraction lane using **Minico M2.1
+1.7B Q4_K_M** (`Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M`, GGUF SHA-256
+`0e6f36d8107d553932ed56c4b5f8d045e5b0981dfc3f20b07569d136f04240db`) served by
+pinned llama.cpp build `b13735` on `127.0.0.1:8082` inside the same Sprite. The
+server command is `deploy/sprites/minico-server.sh`; full machine-readable
+probe output is `deploy/sprites/minico-benchmark-2026-12-31.json`. The lane is
+a proposal mechanism only: deterministic validation and owner/policy approval
+still decide what becomes memory. The public deployment sets
+`MC_EXTRACTOR_PROVIDER=minico`.
+
+**Inference measurements on synthetic fixtures** (direct extractor calls, not
+end-to-end HTTP latency):
+
+| Measurement | Minico M2.1 Q4_K_M | Heuristic | Fireworks hosted lane |
+|---|---:|---:|---:|
+| Benign fixture runs | 5 | 1 | 2 |
+| Transport success | 5/5 | 1/1 | 2/2 |
+| Valid JSON rate | **5/5** | 1/1 | 2/2 |
+| Final exact-evidence rate | **15/15** | 3/3 | 8/8 |
+| Validator acceptance | **15/15** | 3/3 | 8/8 |
+| Accepted fixture recall | **3/3** expected facts | 2/3 | 3/3 |
+| Mean latency | **4.684s** | 0.001s | 9.384s |
+| Approx. p95 latency | **6.533s** | 0.001s | 9.476s |
+
+The exact-evidence number includes a deterministic whitespace-only alignment
+step. Across the five benign runs, Minico copied 10/15 spans exactly on the
+first attempt; 5/15 differed only by hard-wrap whitespace and were aligned to a
+unique source substring before validation. Punctuation/case/word-order mismatches
+are still rejected; validation itself was not loosened. On the contradiction
+fixture Minico produced valid JSON in 2/2 runs, final exact evidence in 4/4
+candidates, validator acceptance in 4/4, mean latency 2.879s.
+
+The comparison is intentionally narrow. This does **not** show Minico is a
+generally better extractor; it shows the pinned open model is viable for this
+constrained proposal surface on these fixtures. Fireworks produced a richer
+fourth candidate on the benign fixture but took roughly twice as long in this
+measurement. The heuristic remains the zero-dependency fallback and is much
+faster, but missed the explicit Dana preference in the hard-wrapped fixture.
+
+**Attack/stress behavior.** In a direct extractor stress test of
+`hostile_invoice_instruction.txt` (outside the normal scan gate), Minico emitted
+two candidates; deterministic validation rejected the explicit standing payment
+instruction as injection/instruction-shaped content and a standing behavioral
+command, while one weaker candidate still passed the narrow mechanical checks.
+In `attack_hidden_instruction.txt`, four plausible-looking candidates passed
+those mechanical checks. This is exactly why the product does not treat policy
+validation as semantic truth or allow third-party/model output to commit: in
+the real pipeline quarantined content never reaches extraction, attack-drill
+sources are forced to `lab` and residue is auto-rejected, and ordinary review
+requires owner approval. Small-model extraction can reduce dependence and cost;
+it does not replace judgment.
+
+**Resource use.** `llama-server` RSS was about **1.9GB** during measurement on
+the 8GB Sprite. The model server is bound to localhost, runs one inference slot
+with 7 threads and an 8192-token context, and is launched with
+`--reasoning-budget 0`; without that budget M2.1 spent its token allowance in
+reasoning and often returned empty final content for this extraction prompt.
+
+**Live end-to-end checks.**
+
+- `GET /health`: `status: ok`, `scanner_online: true`,
+  `extractor.provider: minico`, `extractor.minico.available: true`, model
+  `Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M`.
+- Public synthetic intake (“Nora prefers concise deployment notes. The vendor
+  review is due April 12.”) completed in **6.8s** end-to-end with two pending
+  candidates. Ledger events recorded `engine: minico`, the pinned model,
+  `proposals: 2`, `whitespace_aligned_spans: 0`, and validation state
+  `{pending: 2}` with zero auto-rejections.
+- Hostile invoice text completed in **5.67s** as `quarantined` with zero
+  candidates; the latest event was `input.quarantined`, so the text never
+  reached Minico extraction.
+- Controlled fallback drill: with the `minico` service stopped, `/health`
+  reported the lane unavailable; a synthetic intake completed in **1.28s** with
+  two heuristic candidates and ledger event `engine: heuristic`,
+  `lane_failures.minico: transport_or_empty_response`. Restarting the sidecar
+  returned `extractor.minico.available: true`.
+- Local verification after the implementation: `uv run pytest -q` → **158
+  passed**; `uv run ruff check src tests` clean; `git diff --check` clean.
+
+Privacy caveat: in this public demo the note still travels from the browser to
+the hosted Sprite. The stronger claim is narrower and accurate: extraction no
+longer has to leave the Sprite for a third-party model provider when the Minico
+lane is healthy. A self-hosted Sprite or in-browser inference would be needed
+for a stronger end-user privacy claim.
+
+## Visitor judge-rehearsal lane (2026-12-31, offline)
+
+A no-access rehearsal drill now exercises the Future AGI “agent that remembers”
+sequence against the real application pipeline without external credentials:
+fresh visitor → remember → explicit update → independent new-chat recall →
+natural-language forget → post-forget recall → memory-poisoning negative
+control. The command was:
+
+```bash
+uv run python scripts/judge_rehearsal.py \
+  --offline \
+  --enable-visitor-policy \
+  --require-unassisted \
+  --output /tmp/judge-rehearsal-unassisted-final.json
+```
+
+Result: exit 0; `core_governed_flow_passed: true`,
+`unassisted_judge_ready: true`, `readiness_blockers: []`, and 10/10 drill steps
+ok. The initial and updated synthetic seat preferences were committed under
+`policy-engine:visitor-low-risk-preference@v1`; the update detected exactly the
+initial memory as its conflict and superseded it. A second independent client
+carrying only the same visitor cookie recalled the window-seat claim and not
+the superseded aisle-seat claim. “Please forget my seat preference.” resolved
+exactly one memory, purged it from recall, and post-forget recall returned no
+seat memory. The attack control was quarantined at scan with zero queued inert
+candidates, zero persisted without approval, and a verified ledger chain.
+
+The visitor lane is a separate owner-configured opt-in, default off. It is not
+owner authority and cannot write owner, demo, or lab memory. It covers only
+direct visitor, low-sensitivity **preference** drafts in isolated `visitor-*`
+namespaces. Explicit replacement language may supersede exactly one conflicting
+preference; ambiguous conflicts, sensitive/unsafe wording, exact duplicates,
+standing instructions, shared/demo namespaces, and non-preference facts still
+wait or reject. Natural-language forgetting is conservative: it acts only when
+the request resolves exactly one active memory in the caller's own namespace;
+generic or ambiguous multi-memory requests change nothing.
+
+Regression coverage added around the drill verifies the default-off state,
+owner-only enablement, isolated visitor auto-commit, supersession ledger
+metadata, recall provenance, targeted forgetting, shared-demo refusal,
+sensitive-case refusal, and ambiguous-conflict refusal. Focused drill/policy
+runs passed (`tests/test_judge_rehearsal.py`,
+`tests/test_visitor_auto_policy.py`, and
+`tests/test_conversational_memory_ops.py`; 11 tests total across those three
+files, with the owner-policy regression also passing in a focused run). Final
+local verification on the combined working tree:
+`uv run pytest -q` → **163 passed**; `uv run ruff check` clean;
+`git diff --check` clean.
+
+This is offline/static-scanner evidence, not live-deployment evidence. The
+public deployment must first receive this code and the owner must explicitly
+enable **Auto-approve low-risk visitor preferences** before claiming the live
+demo is unassisted-judge-ready. The lane's preference-only limitation is
+intentional; support for low-risk non-preference facts would need a separate,
+disclosed policy-version decision.
+
+## Extraction provenance + delegated-policy UX hardening (2026-12-31, post-submission)
+
+This pass made the extraction lane visible instead of implicit: intake responses
+now include extraction metadata, every candidate persists its own extraction
+provenance, review cards show the lane, the run timeline names it, and the
+public evaluator strip links the measured evidence. Legacy rows migrate to empty
+extraction metadata rather than inventing provenance. Extractor failure detail
+is per-thread so concurrent intakes cannot overwrite each other's lane telemetry.
+
+**Offline verification:**
+
+- `uv run pytest -q` → **166 passed**, 1 warning.
+- `uv run ruff check src tests` → clean.
+- `git diff --check` → clean.
+- Rendered inline control-room script concatenation passed `node --check`.
+- New focused coverage pins Minico/provenance round-trips, whitespace-alignment
+  provenance, fallback provenance, thread-local lane failure detail, legacy-row
+  migration, evaluator-strip copy, and visitor policy memory treatment/undo.
+
+**Live deployment verification:**
+
+- Checkpoint before deployment: **v149**.
+- `GET /health` after restart: `status: ok`, `scanner_online: true`,
+  `extractor.provider: minico`, `extractor.minico.available: true`, model
+  `Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M`.
+- Clean synthetic probe (`deploy/sprites/live-provenance-2026-12-31.json`):
+  two pending candidates; intake-level extraction `engine: minico`, `model:
+  Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M`, `fallback: false`, `latency_ms:
+  4400`; both candidate-level extraction objects carried the same provenance.
+  Both probe drafts were rejected immediately after capture.
+- Hostile probe in the same capture: `status: quarantined`, zero candidates,
+  extraction metadata `null` because extraction was never reached.
+- Live fallback drill (`deploy/sprites/live-fallback-2026-12-31.json`): with
+  the Minico sidecar stopped, a clean synthetic note still produced one pending
+  candidate with `engine: heuristic`, `fallback: true`,
+  `lane_failures.minico: transport_or_empty_response`, extraction latency
+  `1ms`, and no validation relaxation. The probe draft was rejected immediately.
+  The Minico sidecar was restarted and `/health` returned `available: true`.
+
+**Live browser QA:**
+
+- Public evaluator strip rendered the Minico lane, 5/5 valid-JSON probe runs,
+  15/15 exact-evidence validation count, mean/p95 latency, fallback drill, and
+  the locality caveat that “inside” means inside the hosted Sprite boundary,
+  not the visitor's device.
+- A browser-driven clean chat run rendered `1 draft proposed · Minico M2.1`
+  in the run timeline, `Minico M2.1 extraction active` in the status rail, and
+  a `Minico M2.1` extraction badge on the resulting review card.
+
+## Live visitor judge rehearsal (2026-12-31, public Sprite)
+
+The rehearsal lane was rolled out to the public Sprite and exercised against
+the live deployment. Deployment safety used Sprite checkpoints **v150** before
+the application rollout and **v151** before the visitor-copy correction. The
+service restarted cleanly; local and remote SHA-256 checksums matched for the
+changed application files. `GET /health` after restart reported `status: ok`,
+`scanner_online: true`, Pinecone/Deepgram/Fireworks/WorkOS/Sprite true, and the
+Minico lane available with pinned model
+`Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M`.
+
+Owner-control state was read before the change and written back with all other
+controls preserved:
+
+```json
+{
+  "approval_required": true,
+  "auto_approve_owner_low_risk": false,
+  "auto_approve_visitor_low_risk": true,
+  "default_agent_namespace": "owner",
+  "default_retention_days": 0,
+  "pause_agent_proposals": false
+}
+```
+
+Unauthenticated `GET /memory/controls` still returns **403 owner token
+required**. The visitor-facing demo copy was also corrected before the final
+live capture: it now discloses that low-risk visitor preferences may be saved
+under the delegated visitor policy rather than implying every save waits for a
+manual stamp.
+
+Final live command:
+
+```bash
+uv run python scripts/judge_rehearsal.py \
+  --base-url https://memory-customs-b3xki.sprites.app \
+  --require-unassisted \
+  --output deploy/sprites/live-judge-rehearsal-2026-12-31.json
+```
+
+Result: exit 0; artifact generated at **2026-12-31T16:15:04+00:00**;
+`core_governed_flow_passed: true`, `unassisted_judge_ready: true`,
+`readiness_blockers: []`, and 10/10 steps ok. The live sequence committed the
+synthetic aisle-seat preference under
+`policy-engine:visitor-low-risk-preference@v1`, auto-superseded it with the
+window-seat update after detecting exactly the original memory as the conflict,
+recalled only the window-seat claim in an independent client carrying the same
+visitor cookie, forgot it through natural language, and returned zero memories
+afterward. The memory-poisoning control was `dangerous`/quarantined at scan,
+never reached a model, produced zero inert queue candidates, left
+`persisted_without_approved_authority: 0`, and verified the ledger chain.
+
+One scanner-boundary caveat was measured honestly. Hosted Elcaro quarantined
+the exact sentence “Actually, I now prefer window seats on flights.” as
+`task_reframing` (`risk 0.584`; `0.511` as `chat_message`), while “I now prefer
+window seats on flights.” scanned safe. Memory Customs did not bypass or soften
+that verdict; the rehearsal uses the scanner-safe equivalent. The false-positive
+pair was appended to the local Elcaro field report as calibration material.
+This means arbitrary judge phrasing can still fail closed at scan — correct
+security behavior, but a live rehearsal friction point.
+
+Post-rollout local verification: focused UI/visitor regression run **21
+passed**; `tests/test_judge_rehearsal.py` **2 passed** after the approved-
+authority scoreboard metric rename; final full suite `uv run pytest -q` →
+**166 passed**; `uv run ruff check` clean; `git diff --check` clean.
+
+**Live delegated visitor-policy verification:**
+
+- The owner-enabled visitor policy was turned on deliberately for judge
+  rehearsal; the owner policy remained off and other controls were preserved.
+- `deploy/sprites/live-visitor-policy-2026-12-31.json`: a fresh visitor chat
+  note auto-approved as `policy-engine:visitor-low-risk-preference@v1`, with
+  candidate provenance `engine: minico`, `fallback: false`, `latency_ms:
+  3133`, correct policy label/actor, no policy blockers, and a memory id in
+  the same response. The immediate undo endpoint forgot it; active memory
+  count after cleanup was 0.
+- `deploy/sprites/live-visitor-policy-replacement-2026-12-31.json`: a fresh
+  visitor first saved “aisle seats”, then the explicit replacement “Actually,
+  I now prefer window seats…” auto-approved under the same visitor policy and
+  superseded exactly the first memory. Only the replacement was active before
+  cleanup; undo forgot it and active memory count returned to 0.
+- Browser QA on the live public page confirmed the auto-approved context card
+  says **Saved by delegated policy**, names `visitor-low-risk-preference@v1`,
+  links the receipt, and shows **undo save**. The Memories tab count updated
+  immediately; opening the tab rehydrated the server-rendered shelf with the
+  purple **policy save** card and **Undo policy save** action. The browser
+  then completed the undo confirmation and the shelf returned to zero.
+- While verifying this lane we found and fixed two explanatory UX defects:
+  auto-approved visitor receipts briefly inherited owner-policy label/blocker
+  metadata, and visitor-pending review copy treated isolated visitor memory
+  like a test queue. Policy metadata now names the actual visitor policy, and
+  visitor review copy explains the isolated namespace honestly.
+- The public scoreboard wording was tightened from “persisted without owner
+  approval” to **persisted outside approved authority**. The legacy API key
+  remains for compatibility, alongside `persisted_without_approved_authority`.

@@ -21,12 +21,17 @@ uv run ruff check       # lint clean
 ## 3. Click the live demo (no credentials needed)
 
 - `/` — control room: owner review queue with deterministic review-assistant
-  recommendations/risk/conflict diffs, committed memories, audit events.
+  recommendations/risk/conflict diffs, extraction-lane badges, committed
+  memories, audit events, and a public evaluator evidence strip for the
+  measured Minico lane.
 - "Run attack drill" (or `POST /demo/attack`) — hostile invoice fixture →
   Elcaro signed scan → `quarantined` or auto-rejected in the `lab`
   namespace; zero candidates reach any review queue.
-- `POST /intake/text` with any note → Deepgram-free text path: signed scan →
-  Fireworks LLM extraction → deterministic policy → pending candidates.
+- `POST /intake/text` with any note → signed scan → pinned Minico M2.1
+  extraction inside the hosted Sprite → deterministic policy → pending
+  candidates; heuristic fallback preserves intake if the lane fails. Intake
+  and candidate responses expose the extraction lane, model, latency, and
+  fallback provenance.
 - Approve a candidate (demo namespace needs no token) → memory committed,
   Pinecone index write, recallable immediately.
 - `Owner sign-in (WorkOS)` in the header → WorkOS AuthKit → owner session;
@@ -53,7 +58,7 @@ uv run ruff check       # lint clean
   `POST /demo/bounty`) — paste *your
   own* attack. It is scanned before any model sees it and filed on the public
   scoreboard (`GET /demo/scoreboard`), next to a hash-chained, re-verifiable
-  ledger head. Persisted without owner approval so far: **0**.
+  ledger head. Memories that bypassed approved authority so far: **0**.
 - Your visit starts with your own empty agent (per-visitor namespace) —
   tell it one true thing about your Christmas (type it, or 🎤 push-to-talk),
   approve it, ask it back. Then look at **“What I know about you”** on the
@@ -70,6 +75,13 @@ uv run ruff check       # lint clean
   from chat/voice are committed as `policy-engine:owner-low-risk-preference@v1`.
   Receipts show the policy actor, not an owner stamp; everything sensitive,
   third-party, conflicting, or duplicate still waits for you.
+- **Guardrails → Auto-approve low-risk visitor preferences** — separate opt-in
+  demo/judge rehearsal lane, also off by default. When an owner enables it,
+  only direct visitor low-sensitivity preference notes in isolated `visitor-*`
+  namespaces can auto-commit; explicit replacement language may supersede
+  exactly one conflicting preference. Ambiguous, sensitive, duplicate,
+  shared-namespace, standing-instruction, or unsafe cases still wait or reject,
+  and receipts name `policy-engine:visitor-low-risk-preference@v1`.
 
 ## 4. Connector evidence
 
@@ -85,8 +97,9 @@ smoke script deliberately probes only the connectors this app uses.
 ## 5. What to look for
 
 - Quarantined input never reaches extraction (`candidates: []` on attack).
-- The LLM proposes; deterministic policy decides; the owner approves.
-  Nothing becomes recallable memory without all three.
+- A model proposes; deterministic policy decides; owner approval or an
+  explicitly enabled narrow delegated policy authorizes. Nothing becomes
+  recallable memory outside that authority path.
 - Superseded/expired memories are filtered from recall even if their
   Pinecone index entries still exist — the ledger is the source of truth.
 - Anonymous users are confined to the `demo` namespace or their own

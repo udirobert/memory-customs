@@ -18,7 +18,8 @@ Public verification routes fail closed and withhold claim text when invalid.
   source hash; the same seed always draws the same mark.
 - `GET /receipt/{memory_id}` — public receipt verification (JSON by default,
   HTML with `Accept: text/html`). Includes `approved_by` (`owner`, `demo`, or
-  `policy-engine:owner-low-risk-preference@v1`) and the matching HTML copy.
+  `policy-engine:owner-low-risk-preference@v1`, or
+  `policy-engine:visitor-low-risk-preference@v1`) and the matching HTML copy.
 - `GET /receipt/{memory_id}/og.png` — deterministic 1200×630 share card with
   the receipt's seal; the claim is shown only while the receipt is active and
   verified, and is withheld for forgotten, superseded, expired, or unverified
@@ -110,16 +111,24 @@ Public verification routes fail closed and withhold claim text when invalid.
 
 - `GET /memory/controls` — read owner guardrails + stats (owner). Controls
   include `pause_agent_proposals`, `auto_approve_owner_low_risk` (default off),
-  `default_retention_days`, `default_agent_namespace`, and `approval_required`.
+  `auto_approve_visitor_low_risk` (default off), `default_retention_days`,
+  `default_agent_namespace`, and `approval_required`.
   Stats include `owner_approved_count`, `owner_stamped_count`, and
   `policy_approved_count`.
 - `POST /memory/controls` — update approval lock/pause/retention/namespace
-  and the opt-in `auto_approve_owner_low_risk` policy (owner). When enabled,
-  only owner-authored, low-sensitivity preference drafts from `agent-chat` or
-  `voice-note`, with no conflict, duplicate, or sensitive/standing wording,
-  are auto-committed by `policy-engine:owner-low-risk-preference@v1`. The
-  ledger records the policy actor and version; the owner can disable the policy
-  or forget any committed memory.
+  and the opt-in low-risk preference policies (owner). When the owner policy
+  is enabled, only owner-authored, low-sensitivity preference drafts from
+  `agent-chat` or `voice-note`, with no conflict, duplicate, or
+  sensitive/standing wording, are auto-committed by
+  `policy-engine:owner-low-risk-preference@v1`. When the separate visitor
+  rehearsal policy is enabled, only direct visitor, low-sensitivity preference
+  drafts in an isolated `visitor-*` namespace are auto-committed by
+  `policy-engine:visitor-low-risk-preference@v1`; explicit replacement language
+  may supersede exactly one conflicting preference, while ambiguous conflicts,
+  sensitive content, shared/demo namespaces, duplicates, standing instructions,
+  and unsafe wording still wait or reject. The ledger records the policy actor
+  and version; the owner can disable either policy or forget any committed
+  memory.
 - `GET /memory/recall-tuning` — read bounded recall ranking controls, defaults,
   bounds, current version, and ledger history (owner).
 - `POST /memory/recall-tuning` — save a complete bounded tuning version. Only

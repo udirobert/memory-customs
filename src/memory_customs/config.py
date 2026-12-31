@@ -31,6 +31,18 @@ class Settings:
     # (https://api.sprites.dev/v1/gateway/<provider>/...). These env vars only
     # select provider names / optional direct overrides for local dev.
     gateway_url: str = "https://api.sprites.dev/v1/gateway"
+    # Extraction providers. ``auto`` keeps hosted extraction first and uses
+    # Minico only when the hosted connector is unavailable; explicit provider
+    # names select a single primary lane. Every lane still falls back to the
+    # deterministic heuristic extractor on transport/parse failure.
+    extractor_provider: str = "auto"
+    minico_base_url: str = "http://127.0.0.1:8082/v1"
+    minico_model: str = "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M"
+    minico_api_key: str = ""
+    minico_timeout_s: float = 30.0
+    minico_max_tokens: int = 700
+    minico_temperature: float = 0.1
+    minico_reasoning_effort: str = "low"
     # WorkOS AuthKit owner sign-in. Both must be set for /auth/* to activate.
     # WORKOS_API_KEY is the client_secret for the code exchange — WorkOS
     # requires it in the request body, which gateway connectors cannot inject,
@@ -77,6 +89,18 @@ class Settings:
             gateway_url=os.environ.get(
                 "MC_GATEWAY_URL", "https://api.sprites.dev/v1/gateway"
             ).rstrip("/"),
+            extractor_provider=os.environ.get("MC_EXTRACTOR_PROVIDER", "auto"),
+            minico_base_url=os.environ.get(
+                "MC_MINICO_BASE_URL", "http://127.0.0.1:8082/v1"
+            ).rstrip("/"),
+            minico_model=os.environ.get(
+                "MC_MINICO_MODEL", "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M"
+            ),
+            minico_api_key=os.environ.get("MC_MINICO_API_KEY", ""),
+            minico_timeout_s=float(os.environ.get("MC_MINICO_TIMEOUT_S", "30")),
+            minico_max_tokens=int(os.environ.get("MC_MINICO_MAX_TOKENS", "700")),
+            minico_temperature=float(os.environ.get("MC_MINICO_TEMPERATURE", "0.1")),
+            minico_reasoning_effort=os.environ.get("MC_MINICO_REASONING_EFFORT", "low"),
             workos_client_id=os.environ.get("WORKOS_CLIENT_ID", ""),
             workos_api_key=os.environ.get("WORKOS_API_KEY", ""),
             workos_owner_email=os.environ.get("MC_OWNER_EMAIL", ""),

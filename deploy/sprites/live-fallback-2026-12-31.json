@@ -1,0 +1,42 @@
+{
+  "candidate_count": 1,
+  "candidate_extraction": [
+    {
+      "engine": "heuristic",
+      "fallback": true,
+      "label": "deterministic heuristic fallback",
+      "lane_failures": {
+        "minico": "transport_or_empty_response"
+      },
+      "latency_ms": 1,
+      "model": null,
+      "proposals": 1,
+      "provider": "minico",
+      "whitespace_aligned": false,
+      "whitespace_aligned_spans": 0
+    }
+  ],
+  "captured_at": "2026-12-31",
+  "cleanup_rejections": [
+    {
+      "already": false,
+      "candidate_id": "cand_13cb53aa27ad4fa2",
+      "policy_state": "owner_rejected"
+    }
+  ],
+  "elapsed_s": 4.055,
+  "extraction": {
+    "engine": "heuristic",
+    "fallback": true,
+    "label": "deterministic heuristic fallback",
+    "lane_failures": {
+      "minico": "transport_or_empty_response"
+    },
+    "latency_ms": 1,
+    "model": null,
+    "proposals": 1,
+    "provider": "minico",
+    "whitespace_aligned_spans": 0
+  },
+  "status": "processed"
+}

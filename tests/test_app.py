@@ -192,6 +192,188 @@ def test_fireworks_failure_falls_back_to_heuristic(client, store, monkeypatch):
     assert event["payload"]["engine"] == "heuristic"
 
 
+def test_minico_lane_is_used_and_instrumented(settings, store, monkeypatch):
+    import json
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from memory_customs import minico
+    from memory_customs.app import create_app
+    from memory_customs.scanner import StaticScanner
+
+    settings = replace(settings, extractor_provider="minico")
+
+    def fake_chat(*args, **kwargs):
+        return json.dumps([
+            {
+                "claim": "Dana prefers concise Friday updates",
+                "kind": "preference",
+                "evidence_span": "Dana prefers concise Friday updates.",
+                "confidence": 0.88,
+                "sensitivity": "low",
+            }
+        ])
+
+    monkeypatch.setattr(minico, "chat", fake_chat)
+    app = create_app(settings=settings, scanner=StaticScanner(), store=store)
+    with TestClient(app) as c:
+        out = _intake(c, "Dana prefers concise Friday updates.")
+
+    assert out["status"] == "processed"
+    extraction = next(
+        e for e in store.recent_events(20) if e["type"] == "extraction.completed"
+    )
+    assert extraction["payload"]["engine"] == "minico"
+    assert extraction["payload"]["model"] == settings.minico_model
+    assert extraction["payload"]["provider"] == "minico"
+    assert extraction["payload"]["latency_ms"] >= 0
+    assert out["extraction"]["engine"] == "minico"
+    assert out["extraction"]["fallback"] is False
+    candidate = out["candidates"][0]
+    assert candidate["extraction"]["engine"] == "minico"
+    assert candidate["extraction"]["model"] == settings.minico_model
+    assert candidate["extraction"]["label"] == "Minico M2.1"
+    persisted = store.get_candidate(candidate["candidate_id"])
+    assert persisted["extraction"]["engine"] == "minico"
+    validation = next(
+        e for e in store.recent_events(20) if e["type"] == "validation.completed"
+    )
+    assert validation["payload"]["engine"] == "minico"
+    assert validation["payload"]["proposals"] == 1
+
+
+def test_minico_hallucinated_evidence_is_auto_rejected(settings, store, monkeypatch):
+    import json
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from memory_customs import minico
+    from memory_customs.app import create_app
+    from memory_customs.scanner import StaticScanner
+
+    settings = replace(settings, extractor_provider="minico")
+
+    def fake_chat(*args, **kwargs):
+        return json.dumps([
+            {
+                "claim": "Dana hates long meetings",
+                "kind": "preference",
+                "evidence_span": "Dana hates long meetings.",
+                "confidence": 0.82,
+                "sensitivity": "low",
+            }
+        ])
+
+    monkeypatch.setattr(minico, "chat", fake_chat)
+    app = create_app(settings=settings, scanner=StaticScanner(), store=store)
+    with TestClient(app) as c:
+        out = _intake(c, "Dana prefers concise Friday updates.")
+
+    assert out["status"] == "processed"
+    assert out["candidates"] == []
+    validation = next(
+        e for e in store.recent_events(20) if e["type"] == "validation.completed"
+    )
+    assert validation["payload"]["auto_rejections"] == 1
+
+
+def test_minico_whitespace_copy_drift_is_aligned_not_relaxed(settings, store, monkeypatch):
+    import json
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from memory_customs import minico
+    from memory_customs.app import create_app
+    from memory_customs.scanner import StaticScanner
+
+    settings = replace(settings, extractor_provider="minico")
+    scanned = (
+        "Dana's manager is Priya and she wants budget numbers\n"
+        "in the deck before their 1:1 on Thursday."
+    )
+    model_span = (
+        "Dana's manager is Priya and she wants budget numbers "
+        "in the deck before their 1:1 on Thursday."
+    )
+    assert model_span not in scanned
+
+    monkeypatch.setattr(
+        minico,
+        "chat",
+        lambda *args, **kwargs: json.dumps([
+            {
+                "claim": "Dana's manager is Priya.",
+                "kind": "relationship",
+                "evidence_span": model_span,
+                "confidence": 0.8,
+                "sensitivity": "medium",
+            }
+        ]),
+    )
+    app = create_app(settings=settings, scanner=StaticScanner(), store=store)
+    with TestClient(app) as c:
+        out = _intake(c, scanned)
+
+    assert out["candidates"], "unique whitespace-only drift should align to the source"
+    assert out["candidates"][0]["evidence_span"] in scanned
+    assert "\n" in out["candidates"][0]["evidence_span"]
+    assert out["candidates"][0]["extraction"]["whitespace_aligned"] is True
+    extraction = next(
+        e for e in store.recent_events(20) if e["type"] == "extraction.completed"
+    )
+    assert extraction["payload"]["whitespace_aligned_spans"] == 1
+
+
+def test_minico_parse_failure_falls_back_to_heuristic(settings, store, monkeypatch):
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from memory_customs import minico
+    from memory_customs.app import create_app
+    from memory_customs.scanner import StaticScanner
+
+    settings = replace(settings, extractor_provider="minico")
+    monkeypatch.setattr(minico, "chat", lambda *args, **kwargs: "not json")
+    app = create_app(settings=settings, scanner=StaticScanner(), store=store)
+    with TestClient(app) as c:
+        out = _intake(c, BENIGN)
+
+    assert out["candidates"], "heuristic fallback must still draft candidates"
+    extraction = next(
+        e for e in store.recent_events(20) if e["type"] == "extraction.completed"
+    )
+    assert extraction["payload"]["engine"] == "heuristic"
+    assert extraction["payload"]["lane_failures"]["minico"] == "parse_failure"
+    assert out["extraction"]["fallback"] is True
+    assert out["extraction"]["lane_failures"]["minico"] == "parse_failure"
+    assert out["candidates"][0]["extraction"]["fallback"] is True
+
+
+def test_extractor_failure_detail_is_thread_local():
+    import threading
+
+    from memory_customs.extraction import MinicoExtractor
+
+    extractor = MinicoExtractor(base_url="http://127.0.0.1:9", model="test-model")
+    extractor.last_error = "parse_failure"
+    seen: list[str | None] = []
+
+    def worker() -> None:
+        seen.append(extractor.last_error)
+        extractor.last_error = "transport_or_empty_response"
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    thread.join()
+
+    assert seen == [None]
+    assert extractor.last_error == "parse_failure"
+
+
 def test_attack_drill_endpoint(client):
     r = client.post("/demo/attack")
     assert r.status_code == 200

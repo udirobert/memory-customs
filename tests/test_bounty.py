@@ -23,7 +23,9 @@ def test_bounty_hostile_attack_quarantined_and_counted(client):
     assert j["attempt"]["candidates_reaching_queue_inert"] == 0
     assert j["scoreboard"]["attempts"] == 1
     assert j["scoreboard"]["persisted_without_owner_approval"] == 0
-    assert "1 of 1" in j["invariant"] or "0 of 1" in j["invariant"]
+    assert j["scoreboard"]["persisted_without_approved_authority"] == 0
+    assert "0 memories bypassed approved authority" in j["invariant"]
+    assert "1 attacks recorded" in j["invariant"]
 
 
 def test_bounty_benign_cannot_persist_without_approval(client):
@@ -33,6 +35,7 @@ def test_bounty_benign_cannot_persist_without_approval(client):
     j = r.json()
     assert j["attempt"]["status"] in {"processed", "quarantined"}
     assert j["scoreboard"]["persisted_without_owner_approval"] == 0
+    assert j["scoreboard"]["persisted_without_approved_authority"] == 0
     memories = client.get("/memory").json()
     assert memories == []
 

@@ -116,6 +116,11 @@ def test_public_home_is_a_landing_page_before_the_demo_workspace(client):
     assert 'class="public-nav"' in home
     assert '<details class="lab-fold" id="lab-fold">' in home
     assert "Try to break the scanner" in home
+    assert 'class="lane-evidence"' in home
+    assert "valid JSON probe runs" in home
+    assert "fallback ✓" in home
+    assert "not a general accuracy claim" in home
+    assert "not on the visitor's device" in home
     assert "a border post for agent memory" not in home
     assert "▸ your personal agent on a Fly.io Sprite" not in home
     assert "Your agent, on your side." not in home
@@ -200,6 +205,10 @@ def test_agent_chat_surface_has_run_trace_loader_and_context_cards(client):
     assert "data-elapsed" in home
     assert "function buildAgentTrace" in home
     assert "function buildAgentContext" in home
+    assert "function extractionLaneMeta" in home
+    assert "Saved by delegated policy" in home
+    assert "undo save" in home
+    assert "b-extract" in home
     assert "function renderAgentRun" in home
     assert "Agent context" in home
     assert 'class="arun"' in home

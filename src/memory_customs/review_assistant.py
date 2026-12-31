@@ -5,11 +5,14 @@ conflict diffs are computed from source metadata, policy-sensitive words, and
 active ledger state. It never calls a model and never overrides the owner
 approval lock.
 
-The opt-in policy below is owner-delegated authority for one narrow case:
+The owner policy below is owner-delegated authority for one narrow case:
 owner-authored, low-sensitivity preference drafts from a direct owner note
-with no conflicts, duplicates, or sensitive/irreversible terms. Receipts stamp
-the policy actor, not the owner, and the owner can revoke the policy or forget
-any committed memory.
+with no conflicts, duplicates, or sensitive/irreversible terms. The separate
+visitor policy is narrower still in authority: only direct visitor,
+low-sensitivity preference drafts in isolated visitor namespaces, with explicit
+replacement language required before exactly one conflict may be superseded.
+Receipts stamp the policy actor, not the owner or visitor, and the owner can
+revoke either policy or forget any committed memory.
 """
 
 from __future__ import annotations
@@ -24,6 +27,10 @@ POLICY_ID = "owner-low-risk-preference"
 POLICY_VERSION = 1
 POLICY_LABEL = f"{POLICY_ID}@v{POLICY_VERSION}"
 POLICY_ACTOR = f"policy-engine:{POLICY_LABEL}"
+VISITOR_POLICY_ID = "visitor-low-risk-preference"
+VISITOR_POLICY_VERSION = 1
+VISITOR_POLICY_LABEL = f"{VISITOR_POLICY_ID}@v{VISITOR_POLICY_VERSION}"
+VISITOR_POLICY_ACTOR = f"policy-engine:{VISITOR_POLICY_LABEL}"
 ATTACK_RESIDUE_REASON = "attack drill residue — never enters review"
 
 # Conservative denylist for claims that should never be auto-approved even if
@@ -58,6 +65,21 @@ def public_policy() -> dict[str, Any]:
         "description": (
             "Owner-authored, low-sensitivity preference drafts from chat or "
             "voice, with no conflict, duplicate, or sensitive terms."
+        ),
+    }
+
+
+def public_visitor_policy() -> dict[str, Any]:
+    return {
+        "id": VISITOR_POLICY_ID,
+        "version": VISITOR_POLICY_VERSION,
+        "label": VISITOR_POLICY_LABEL,
+        "actor": VISITOR_POLICY_ACTOR,
+        "sources": sorted(OWNER_NOTE_SOURCES),
+        "description": (
+            "Direct visitor-authored, low-sensitivity preference drafts in "
+            "their own isolated visitor namespace. Explicit replacement "
+            "language may supersede exactly one conflicting memory."
         ),
     }
 
@@ -118,6 +140,65 @@ def eligibility_blockers(
     return blockers
 
 
+def visitor_eligibility_blockers(
+    *,
+    candidate: dict,
+    input_row: dict,
+    active_duplicate: bool,
+) -> list[str]:
+    """Reasons a visitor-namespace draft is outside the narrow visitor policy.
+
+    Anonymous direct chat is deliberately still recorded as third-party
+    provenance. The policy does not pretend that provenance is owner-verified;
+    it only treats the visitor as the owner of their own isolated namespace,
+    and only for low-risk preferences they directly supplied.
+    """
+    blockers: list[str] = []
+    claim = candidate.get("claim") or ""
+    source_label, author_type = _source_values(candidate, input_row)
+    namespace = candidate.get("namespace") or ""
+    kind = candidate.get("kind") or ""
+    sensitivity = candidate.get("sensitivity") or ""
+
+    if candidate.get("attack_fixture") or is_attack_source(source_label):
+        blockers.append("attack-drill source")
+    if not namespace.startswith("visitor-"):
+        blockers.append("not in an isolated visitor namespace")
+    if author_type != "third_party":
+        blockers.append(f"author is {author_type or 'unknown'}, not direct visitor input")
+    if source_label not in OWNER_NOTE_SOURCES:
+        blockers.append(
+            f"source {source_label or 'unspecified'} is not a direct visitor note"
+        )
+    if kind != "preference":
+        blockers.append(f"kind is {kind or 'unknown'}, not preference")
+    if sensitivity != "low":
+        blockers.append(f"sensitivity is {sensitivity or 'unknown'}, not low")
+    if candidate.get("policy_state") not in {"pending", "contradiction_review"}:
+        blockers.append(f"state is {candidate.get('policy_state') or 'unknown'}")
+    if active_duplicate:
+        blockers.append("exact claim already active")
+    if _AUTO_UNSAFE.search(claim):
+        blockers.append("contains sensitive or irreversible terms")
+    if _STANDING_WORDING.search(claim):
+        blockers.append("contains standing-instruction or commitment wording")
+    return blockers
+
+
+def explicit_replacement_target(candidate: dict, conflicts: list[dict]) -> dict | None:
+    """Return the one memory an explicit visitor update may supersede.
+
+    Replacement requires deterministic supersession wording and exactly one
+    active conflict. Ambiguous multi-memory conflicts always remain owner or
+    visitor review work; the policy never guesses."""
+    if len(conflicts) != 1:
+        return None
+    from .policy import has_supersession_cue
+
+    claim = candidate.get("claim") or ""
+    return conflicts[0] if has_supersession_cue(claim) else None
+
+
 def _bump(current: str, level: str) -> str:
     rank = {"low": 0, "medium": 1, "high": 2}
     return level if rank[level] > rank[current] else current
@@ -149,8 +230,12 @@ def build_review(
         risk = _bump(risk, "high")
         risks.append("attack-drill source")
     elif author_type == "third_party":
-        risk = _bump(risk, "high")
-        risks.append("third-party author")
+        if namespace.startswith("visitor-"):
+            risk = _bump(risk, "medium")
+            risks.append("unauthenticated visitor author in an isolated namespace")
+        else:
+            risk = _bump(risk, "high")
+            risks.append("third-party author")
     elif author_type != "owner":
         risk = _bump(risk, "high")
         risks.append("unrecognized author")
@@ -212,6 +297,25 @@ def build_review(
         recommendation = "reject"
         label = "Reject suggested"
         reason = "An active memory already states this exact claim."
+    elif namespace.startswith("visitor-"):
+        recommendation = "review"
+        label = "Needs your call"
+        if conflicts:
+            reason = (
+                f"Conflicts with {len(conflicts)} saved memor"
+                f"{'y' if len(conflicts) == 1 else 'ies'} in this visitor namespace; "
+                "choose Replace or Keep both."
+            )
+        elif duplicate_count > 1:
+            reason = (
+                f"{duplicate_count} identical drafts pending in this visitor namespace; "
+                "keep one and reject the rest."
+            )
+        else:
+            reason = (
+                "Direct visitor draft in an isolated visitor namespace; check the "
+                "evidence before approving. It cannot write owner or shared memory."
+            )
     elif namespace != owner_namespace:
         recommendation = "review"
         label = "Needs your call"
@@ -262,14 +366,28 @@ def build_review(
         label = "Needs your call"
         reason = "Not a low-risk owner preference; your judgment is needed."
 
-    return {
-        "recommendation": recommendation,
-        "label": label,
-        "reason": reason,
-        "provenance_risk": risk,
-        "risk_reasons": risks,
-        "conflict_diff": conflict_diff,
-        "policy": {
+    if namespace.startswith("visitor-"):
+        policy_blockers = visitor_eligibility_blockers(
+            candidate=candidate,
+            input_row=input_row,
+            active_duplicate=active_duplicate,
+        )
+        if conflicts and not explicit_replacement_target(candidate, conflicts):
+            policy_blockers = [
+                *policy_blockers,
+                "conflict is not an explicit one-to-one replacement",
+            ]
+        policy_meta = {
+            "id": VISITOR_POLICY_ID,
+            "version": VISITOR_POLICY_VERSION,
+            "label": VISITOR_POLICY_LABEL,
+            "actor": VISITOR_POLICY_ACTOR,
+            "enabled": bool(controls.get("auto_approve_visitor_low_risk")),
+            "eligible": not policy_blockers,
+            "blockers": policy_blockers,
+        }
+    else:
+        policy_meta = {
             "id": POLICY_ID,
             "version": POLICY_VERSION,
             "label": POLICY_LABEL,
@@ -277,5 +395,14 @@ def build_review(
             "enabled": enabled,
             "eligible": not blockers,
             "blockers": blockers,
-        },
+        }
+
+    return {
+        "recommendation": recommendation,
+        "label": label,
+        "reason": reason,
+        "provenance_risk": risk,
+        "risk_reasons": risks,
+        "conflict_diff": conflict_diff,
+        "policy": policy_meta,
     }

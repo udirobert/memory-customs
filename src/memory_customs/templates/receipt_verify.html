@@ -119,7 +119,7 @@
       {% if r.status == 'not_found' %}
         <p class="note">No memory with receipt id <strong>{{ r.receipt_id }}</strong> exists in the ledger. Check the id printed on the receipt.</p>
       {% elif r.verified and r.active %}
-        <p class="note">This receipt matches {% if policy_approved %}an owner-delegated policy-approved memory{% else %}an owner-approved memory{% endif %} committed to the hash-chained ledger. The claim and evidence below should match your printed copy, and the receipt hash should match exactly.</p>
+        <p class="note">This receipt matches {% if policy_approved %}a delegated policy-approved memory{% else %}an owner-approved memory{% endif %} committed to the hash-chained ledger. The claim and evidence below should match your printed copy, and the receipt hash should match exactly.</p>
         <div class="panel">
           <div class="label">Remembered exactly as approved</div>
           <div class="claim">{{ r.claim }}</div>
@@ -160,7 +160,7 @@
         {% endif %}
         <div class="check {{ 'ok' if r.status == 'active' else ('warn' if r.verified else 'bad') }}">
           <span class="cico">{{ '✓' if r.status == 'active' else ('!' if r.verified else '✕') }}</span>
-          <div><b>Memory status</b><span>{% if r.status == 'active' %}{% if policy_approved %}Active, recallable, and policy-approved (owner-delegated){% else %}Active, recallable, and owner-approved{% endif %}{% elif r.status == 'forgotten' %}Forgotten — content withheld, tombstone verified{% elif r.status == 'superseded' %}Superseded — claim withheld{% elif r.status == 'expired' %}Expired — claim withheld{% else %}{{ r.status }}{% endif %}</span></div>
+          <div><b>Memory status</b><span>{% if r.status == 'active' %}{% if policy_approved %}Active, recallable, and policy-approved (delegated){% else %}Active, recallable, and owner-approved{% endif %}{% elif r.status == 'forgotten' %}Forgotten — content withheld, tombstone verified{% elif r.status == 'superseded' %}Superseded — claim withheld{% elif r.status == 'expired' %}Expired — claim withheld{% else %}{{ r.status }}{% endif %}</span></div>
         </div>
       </div>
       {% endif %}

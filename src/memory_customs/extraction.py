@@ -15,9 +15,10 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from typing import Protocol
 
-from . import fireworks
+from . import fireworks, minico
 from .schemas import CandidateKind, Sensitivity
 
 # Sentence boundaries are terminal punctuation only — newlines are treated as
@@ -133,7 +134,31 @@ _KINDS = {k.value for k in CandidateKind}
 _SENSITIVITIES = {s.value for s in Sensitivity}
 
 
-def _parse_llm_candidates(text: str) -> list[dict] | None:
+def _align_evidence_span(span: str, scanned_text: str) -> str:
+    """Repair whitespace-only copying drift without weakening exact evidence.
+
+    Small models often copy a hard-wrapped sentence correctly except for the
+    newline. If the model's span matches exactly one source span when every
+    whitespace run is treated flexibly, use that source substring verbatim.
+    Punctuation, case, and word order must still match; ambiguous or absent
+    matches are left unchanged for the policy layer to reject.
+    """
+    if span in scanned_text:
+        return span
+    compact = span.strip()
+    if len(compact) < 8 or len(compact) > 500 or not re.search(r"\s", compact):
+        return span
+    parts = [re.escape(part) for part in re.split(r"\s+", compact) if part]
+    if len(parts) < 2:
+        return span
+    pattern = re.compile(r"\s+".join(parts))
+    matches = list(pattern.finditer(scanned_text))
+    if len(matches) == 1:
+        return matches[0].group(0)
+    return span
+
+
+def _parse_llm_candidates(text: str, scanned_text: str = "") -> list[dict] | None:
     """Extract the first JSON array from model output; None if unparseable."""
     start = text.find("[")
     end = text.rfind("]")
@@ -151,7 +176,8 @@ def _parse_llm_candidates(text: str) -> list[dict] | None:
             continue
         claim = str(item.get("claim", "")).strip()
         span = str(item.get("evidence_span", ""))
-        if not claim or not span:
+        aligned_span = _align_evidence_span(span, scanned_text) if scanned_text else span
+        if not claim or not aligned_span:
             continue
         try:
             confidence = min(max(float(item.get("confidence", 0.5)), 0.0), 1.0)
@@ -161,7 +187,8 @@ def _parse_llm_candidates(text: str) -> list[dict] | None:
             {
                 "claim": claim,
                 "kind": item.get("kind") if item.get("kind") in _KINDS else "fact",
-                "evidence_span": span,
+                "evidence_span": aligned_span,
+                "_evidence_whitespace_aligned": aligned_span != span,
                 "confidence": confidence,
                 "sensitivity": (
                     item.get("sensitivity")
@@ -173,20 +200,109 @@ def _parse_llm_candidates(text: str) -> list[dict] | None:
     return out
 
 
-class LLMExtractor:
-    """Connector-backed model extractor. Proposals still pass through the
-    deterministic validator — the model can never write memory directly.
+class _ThreadLocalErrorMixin:
+    """Per-thread extraction failure detail.
 
-    ``propose`` returns None when the connector/model is unavailable or the
-    output is unparseable, so callers can fall back to HeuristicExtractor.
+    FastAPI may run concurrent intakes in worker threads. A shared ``last_error``
+    attribute would let one request overwrite another request's telemetry before
+    the caller reads it, so failure detail is deliberately thread-local.
     """
 
+    def _init_error_state(self) -> None:
+        self._error_state = threading.local()
+
+    @property
+    def last_error(self) -> str | None:
+        return getattr(self._error_state, "value", None)
+
+    @last_error.setter
+    def last_error(self, value: str | None) -> None:
+        self._error_state.value = value
+
+
+class LLMExtractor(_ThreadLocalErrorMixin):
+    """Connector-backed hosted-model extractor. Proposals still pass through
+    the deterministic validator — the model can never write memory directly.
+
+    ``propose`` returns None when the connector/model is unavailable or the
+    output is unparseable, so callers can fall back to another lane.
+    """
+
+    engine = "fireworks"
+
+    def __init__(self) -> None:
+        self._init_error_state()
+
     def propose(self, scanned_text: str, author_type: str = "owner") -> list[dict] | None:
+        self.last_error = None
         if not fireworks.available():
+            self.last_error = "connector_unavailable"
             return None
         reply = fireworks.chat(
             [{"role": "user", "content": _LLM_PROMPT.format(text=scanned_text[:8000])}]
         )
         if reply is None:
+            self.last_error = "transport_or_empty_response"
             return None
-        return _parse_llm_candidates(reply)
+        parsed = _parse_llm_candidates(reply, scanned_text[:8000])
+        if parsed is None:
+            self.last_error = "parse_failure"
+        return parsed
+
+
+class MinicoExtractor(_ThreadLocalErrorMixin):
+    """Open-weight Minico proposal extractor, normally served on localhost.
+
+    The model output is treated as untrusted like every other extractor: invalid
+    JSON falls back, exact evidence and content safety are enforced only by the
+    deterministic policy layer, and owner review decides what becomes memory.
+    """
+
+    engine = "minico"
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        model: str,
+        api_key: str = "",
+        timeout_s: float = 30.0,
+        max_tokens: int = 700,
+        temperature: float = 0.1,
+        reasoning_effort: str = "",
+    ):
+        self.base_url = base_url
+        self.model = model
+        self.api_key = api_key
+        self.timeout_s = timeout_s
+        self.max_tokens = max_tokens
+        self.temperature = temperature
+        self.reasoning_effort = reasoning_effort
+        self._init_error_state()
+
+    def available(self) -> bool:
+        return minico.available(
+            self.base_url,
+            api_key=self.api_key,
+            timeout_s=min(self.timeout_s, 1.5),
+        )
+
+    def propose(self, scanned_text: str, author_type: str = "owner") -> list[dict] | None:
+        self.last_error = None
+        reply = minico.chat(
+            [{"role": "user", "content": _LLM_PROMPT.format(text=scanned_text[:8000])}],
+            base_url=self.base_url,
+            model=self.model,
+            api_key=self.api_key,
+            timeout_s=self.timeout_s,
+            max_tokens=self.max_tokens,
+            temperature=self.temperature,
+            reasoning_effort=self.reasoning_effort,
+        )
+        if reply is None:
+            self.last_error = "transport_or_empty_response"
+            return None
+        parsed = _parse_llm_candidates(reply, scanned_text[:8000])
+        if parsed is None:
+            self.last_error = "parse_failure"
+        return parsed

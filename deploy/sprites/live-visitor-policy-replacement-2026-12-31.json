@@ -1,0 +1,37 @@
+{
+  "active_claims_before_undo": [
+    "I now prefer window seats on flights."
+  ],
+  "captured_at": "2026-12-31",
+  "elapsed_s": 20.935,
+  "first": {
+    "approved_by": "policy-engine:visitor-low-risk-preference@v1",
+    "auto_approved": true,
+    "memory_id_present": true,
+    "policy_state": "approved"
+  },
+  "memory_count_after_undo": 0,
+  "replacement": {
+    "approved_by": "policy-engine:visitor-low-risk-preference@v1",
+    "auto_approved": true,
+    "extraction": {
+      "engine": "minico",
+      "fallback": false,
+      "label": "Minico M2.1",
+      "lane_failures": {},
+      "latency_ms": 2944,
+      "model": "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M",
+      "proposals": 1,
+      "provider": "minico",
+      "whitespace_aligned": false,
+      "whitespace_aligned_spans": 0
+    },
+    "memory_id_present": true,
+    "policy_state": "approved",
+    "supersedes": "mem_4bfe4028e565498b"
+  },
+  "undo": {
+    "forgotten": true,
+    "memory_id": "mem_5dd0dc50b66a47d9"
+  }
+}

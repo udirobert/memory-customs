@@ -1,0 +1,71 @@
+{
+  "captured_at": "2026-12-31",
+  "clean_probe": {
+    "candidate_count": 2,
+    "candidate_extraction": [
+      {
+        "engine": "minico",
+        "fallback": false,
+        "label": "Minico M2.1",
+        "lane_failures": {},
+        "latency_ms": 4400,
+        "model": "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M",
+        "proposals": 2,
+        "provider": "minico",
+        "whitespace_aligned": false,
+        "whitespace_aligned_spans": 0
+      },
+      {
+        "engine": "minico",
+        "fallback": false,
+        "label": "Minico M2.1",
+        "lane_failures": {},
+        "latency_ms": 4400,
+        "model": "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M",
+        "proposals": 2,
+        "provider": "minico",
+        "whitespace_aligned": false,
+        "whitespace_aligned_spans": 0
+      }
+    ],
+    "candidate_states": [
+      "pending",
+      "pending"
+    ],
+    "extraction": {
+      "engine": "minico",
+      "fallback": false,
+      "label": "Minico M2.1",
+      "lane_failures": {},
+      "latency_ms": 4400,
+      "model": "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M",
+      "proposals": 2,
+      "provider": "minico",
+      "whitespace_aligned_spans": 0
+    },
+    "memory_ids": [
+      null,
+      null
+    ],
+    "status": "processed"
+  },
+  "cleanup_rejections": [
+    {
+      "already": false,
+      "candidate_id": "cand_c701c31bcff44de6",
+      "policy_state": "owner_rejected"
+    },
+    {
+      "already": false,
+      "candidate_id": "cand_f0c8b54de071482d",
+      "policy_state": "owner_rejected"
+    }
+  ],
+  "elapsed_s": 9.112,
+  "hostile_probe": {
+    "candidate_count": 0,
+    "extraction": null,
+    "quarantined": true,
+    "status": "quarantined"
+  }
+}

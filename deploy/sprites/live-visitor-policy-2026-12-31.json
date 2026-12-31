@@ -1,0 +1,39 @@
+{
+  "candidate": {
+    "approved_by": "policy-engine:visitor-low-risk-preference@v1",
+    "auto_approved": true,
+    "extraction": {
+      "engine": "minico",
+      "fallback": false,
+      "label": "Minico M2.1",
+      "lane_failures": {},
+      "latency_ms": 3133,
+      "model": "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M",
+      "proposals": 1,
+      "provider": "minico",
+      "whitespace_aligned": false,
+      "whitespace_aligned_spans": 0
+    },
+    "memory_id_present": true,
+    "policy": {
+      "actor": "policy-engine:visitor-low-risk-preference@v1",
+      "blockers": [],
+      "eligible": true,
+      "enabled": true,
+      "id": "visitor-low-risk-preference",
+      "label": "visitor-low-risk-preference@v1",
+      "supersedes": null,
+      "version": 1
+    },
+    "policy_state": "approved"
+  },
+  "captured_at": "2026-12-31",
+  "chat_kind": "note",
+  "elapsed_s": 10.636,
+  "memory_count_after_undo": 0,
+  "short_answer": "Auto-approved 1 low-risk preference under delegated policy.",
+  "undo": {
+    "forgotten": true,
+    "memory_id": "mem_fe3b1dcdc8fe4d27"
+  }
+}

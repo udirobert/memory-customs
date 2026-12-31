@@ -18,6 +18,7 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -51,7 +52,7 @@ from . import (
     workos,
 )
 from .config import Settings
-from .extraction import HeuristicExtractor, LLMExtractor
+from .extraction import HeuristicExtractor, LLMExtractor, MinicoExtractor
 from .scanner import ElcaroScanner, Scanner, ScanVerdict
 from .schemas import (
     AgentGrantRequest,
@@ -133,26 +134,108 @@ def create_app(
     )
     store = store or Store(settings.db_path)
 
+    @dataclass(frozen=True)
+    class ExtractionRun:
+        """One extraction attempt's immutable telemetry.
+
+        Intake requests can run concurrently in FastAPI's threadpool. Keeping
+        per-run state in this object rather than on the shared extractor avoids
+        attributing one request's fallback or latency to another request.
+        """
+
+        proposals: list[dict]
+        engine: str
+        model: str | None
+        provider: str
+        failures: dict[str, str]
+        latency_ms: int
+
+    def extraction_label(engine: str, model: str | None = None) -> str:
+        if engine == "minico":
+            return "Minico M2.1" if model and "M2.1" in model else "Minico"
+        return {
+            "fireworks": "hosted Fireworks",
+            "heuristic": "deterministic heuristic",
+        }.get(engine, engine)
+
+    def extraction_public(run: ExtractionRun, *, proposals: int | None = None) -> dict:
+        fallback = run.engine == "heuristic" and bool(run.failures)
+        label = extraction_label(run.engine, run.model)
+        return {
+            "engine": run.engine,
+            "model": run.model,
+            "provider": run.provider,
+            "label": label + (" fallback" if fallback else ""),
+            "lane_failures": dict(run.failures),
+            "fallback": fallback,
+            "latency_ms": run.latency_ms,
+            "proposals": len(run.proposals) if proposals is None else proposals,
+        }
+
     class _Extractor:
-        """LLM proposals first (connector-backed); heuristic fallback on any
-        connector/model/parse failure so intake never silently produces
-        nothing."""
+        """Configured model proposal lane, then deterministic heuristic fallback.
+
+        ``auto`` keeps the existing hosted Fireworks lane first and treats the
+        local/open Minico lane as an independence fallback. Explicit provider
+        selection is available for measurement and deployment experiments. Any
+        model/parse failure degrades without weakening policy validation.
+        """
 
         def __init__(self) -> None:
-            self.llm = LLMExtractor()
+            self.fireworks = LLMExtractor()
+            self.minico = MinicoExtractor(
+                base_url=settings.minico_base_url,
+                model=settings.minico_model,
+                api_key=settings.minico_api_key,
+                timeout_s=settings.minico_timeout_s,
+                max_tokens=settings.minico_max_tokens,
+                temperature=settings.minico_temperature,
+                reasoning_effort=settings.minico_reasoning_effort,
+            )
             self.fallback = HeuristicExtractor()
-            self.engine = "heuristic"
+            self.provider = (settings.extractor_provider or "auto").strip().lower()
+            self.config_error: str | None = None
 
-        def propose(self, scanned_text: str, author_type: str = "owner") -> list[dict]:
-            self.engine = "heuristic"
-            try:
-                out = self.llm.propose(scanned_text, author_type)
-            except Exception:
-                out = None
-            if out is not None:
-                self.engine = "llm"
-                return out
-            return self.fallback.propose(scanned_text, author_type)
+        def _order(self) -> list[str]:
+            if self.provider == "auto":
+                return ["fireworks", "minico"]
+            if self.provider in {"fireworks", "minico"}:
+                return [self.provider]
+            if self.provider == "heuristic":
+                return []
+            self.config_error = f"unknown extractor provider: {self.provider}"
+            return []
+
+        def propose(self, scanned_text: str, author_type: str = "owner") -> ExtractionRun:
+            started = time.monotonic()
+            failures: dict[str, str] = {}
+            lanes = {"fireworks": self.fireworks, "minico": self.minico}
+            models = {"fireworks": fireworks.model(), "minico": settings.minico_model}
+            for lane in self._order():
+                provider = lanes[lane]
+                try:
+                    out = provider.propose(scanned_text, author_type)
+                except Exception:
+                    out = None
+                    failures[lane] = "unexpected_exception"
+                if out is not None:
+                    return ExtractionRun(
+                        proposals=out,
+                        engine=lane,
+                        model=models[lane],
+                        provider=self.provider,
+                        failures=failures,
+                        latency_ms=int((time.monotonic() - started) * 1000),
+                    )
+                failures.setdefault(lane, provider.last_error or "failed")
+            return ExtractionRun(
+                proposals=self.fallback.propose(scanned_text, author_type),
+                engine="heuristic",
+                model=None,
+                provider=self.provider,
+                failures=failures,
+                latency_ms=int((time.monotonic() - started) * 1000),
+            )
 
     extractor = _Extractor()
 
@@ -582,6 +665,12 @@ def create_app(
             source_count=int(c.get("source_count") or 1),
             review=c.get("review") or {},
             auto_approved=bool(c.get("auto_approved")),
+            extraction=c.get("extraction") or {},
+            memory_id=(
+                (store.memory_for_candidate(c["candidate_id"]) or {}).get("memory_id")
+                if c.get("policy_state") == "approved"
+                else None
+            ),
         )
 
     def conflict_memories(cand: dict) -> list[dict]:
@@ -635,9 +724,29 @@ def create_app(
                 "auto_approve_owner_low_risk", "0"
             )
             == "1",
+            "auto_approve_visitor_low_risk": store.get_setting(
+                "auto_approve_visitor_low_risk", "0"
+            )
+            == "1",
             "default_retention_days": max(0, min(retention, 3650)),
             "default_agent_namespace": namespace or settings.owner_namespace,
             "approval_required": True,
+        }
+
+    def review_annotation_controls(authorized: bool) -> dict:
+        """Controls needed for deterministic review annotations.
+
+        Owner-only controls such as retention and default namespace are not
+        exposed to visitors, but the enabled/disabled state of the two public
+        delegated policies is already visible in product copy and is required
+        for accurate draft annotations.
+        """
+        controls = memory_controls()
+        if authorized:
+            return controls
+        return {
+            "auto_approve_owner_low_risk": controls["auto_approve_owner_low_risk"],
+            "auto_approve_visitor_low_risk": controls["auto_approve_visitor_low_risk"],
         }
 
     def controls_stats() -> dict:
@@ -696,26 +805,17 @@ def create_app(
                 controls=controls,
             )
 
-    def auto_approve_candidate(cand: dict, inp: dict) -> str | None:
-        """Commit one candidate under the owner-delegated low-risk policy.
+    def auto_approve_candidate(cand: dict, inp: dict) -> dict | None:
+        """Commit one candidate under an explicitly enabled delegated policy.
 
         Caller holds decision_lock. The actor recorded on the memory and the
-        ledger is the policy engine, never the owner and never a model.
+        ledger is the policy engine, never the owner, visitor, or a model.
+        Owner and visitor policies are separate opt-ins; both remain narrow,
+        deterministic, low-risk preference lanes.
         """
         controls = memory_controls()
-        if not controls.get("auto_approve_owner_low_risk"):
-            return None
         conflicts = conflict_memories(cand)
         active_dup = store.active_memory_with_claim(cand["namespace"], cand["claim"])
-        blockers = review_assistant.eligibility_blockers(
-            candidate=cand,
-            input_row=inp,
-            conflicts=conflicts,
-            active_duplicate=bool(active_dup),
-            owner_namespace=settings.owner_namespace,
-        )
-        if conflicts or active_dup or blockers:
-            return None
         ok, _reasons = policy.validate_candidate(
             claim=cand["claim"],
             evidence_span=cand["evidence_span"],
@@ -724,6 +824,43 @@ def create_app(
         )
         if not ok:
             return None
+
+        actor = None
+        policy_info = None
+        supersedes = None
+        if controls.get("auto_approve_owner_low_risk"):
+            blockers = review_assistant.eligibility_blockers(
+                candidate=cand,
+                input_row=inp,
+                conflicts=conflicts,
+                active_duplicate=bool(active_dup),
+                owner_namespace=settings.owner_namespace,
+            )
+            if not conflicts and not active_dup and not blockers:
+                actor = review_assistant.POLICY_ACTOR
+                policy_info = {
+                    "id": review_assistant.POLICY_ID,
+                    "version": review_assistant.POLICY_VERSION,
+                }
+
+        if actor is None and controls.get("auto_approve_visitor_low_risk"):
+            blockers = review_assistant.visitor_eligibility_blockers(
+                candidate=cand,
+                input_row=inp,
+                active_duplicate=bool(active_dup),
+            )
+            replacement = review_assistant.explicit_replacement_target(cand, conflicts)
+            if not active_dup and not blockers and (not conflicts or replacement):
+                actor = review_assistant.VISITOR_POLICY_ACTOR
+                policy_info = {
+                    "id": review_assistant.VISITOR_POLICY_ID,
+                    "version": review_assistant.VISITOR_POLICY_VERSION,
+                }
+                supersedes = replacement["memory_id"] if replacement else None
+
+        if actor is None or policy_info is None:
+            return None
+
         expires_at = cand.get("expires_at")
         if not expires_at:
             retention_days = controls["default_retention_days"]
@@ -741,8 +878,9 @@ def create_app(
             evidence_span=cand["evidence_span"],
             source_hash=inp.get("content_hash", ""),
             scan_id=scan["scan_id"] if scan else None,
-            approved_by=review_assistant.POLICY_ACTOR,
+            approved_by=actor,
             expires_at=expires_at,
+            supersedes=supersedes,
         )
         store.set_candidate_state(cand["candidate_id"], "approved", [])
         store.event(
@@ -751,14 +889,17 @@ def create_app(
             {
                 "memory_id": memory_id,
                 "auto_approved": True,
-                "approved_by": review_assistant.POLICY_ACTOR,
-                "policy": {
-                    "id": review_assistant.POLICY_ID,
-                    "version": review_assistant.POLICY_VERSION,
-                },
+                "approved_by": actor,
+                "policy": policy_info,
+                "supersedes": supersedes,
             },
         )
-        return memory_id
+        return {
+            "memory_id": memory_id,
+            "actor": actor,
+            "policy": policy_info,
+            "supersedes": supersedes,
+        }
 
     # ── core pipeline ─────────────────────────────────────────────────────
 
@@ -878,19 +1019,42 @@ def create_app(
         safe_text = verdict.safe_content or content
         inp = store.get_input(input_id) or {}
         store.set_input_status(input_id, "scanned")
-        proposals = extractor.propose(safe_text, author_type)
+        extraction_run = extractor.propose(safe_text, author_type)
+        proposals = extraction_run.proposals
+        extraction_meta = extraction_public(extraction_run)
+        whitespace_aligned = sum(
+            bool(p.get("_evidence_whitespace_aligned")) for p in proposals
+        )
+        extraction_meta["whitespace_aligned_spans"] = whitespace_aligned
         store.event("extraction.completed", input_id, {
-            "engine": extractor.engine, "proposals": len(proposals),
+            "engine": extraction_run.engine,
+            "model": extraction_run.model,
+            "provider": extraction_run.provider,
+            "proposals": len(proposals),
+            "latency_ms": extraction_run.latency_ms,
+            "whitespace_aligned_spans": whitespace_aligned,
+            "lane_failures": extraction_run.failures,
         })
+
+        def proposal_extraction(proposal: dict) -> dict:
+            return {
+                **extraction_meta,
+                "whitespace_aligned": bool(
+                    proposal.get("_evidence_whitespace_aligned")
+                ),
+            }
+
+        engine_label = extraction_meta["label"]
         notify(
             {
                 "id": "extract",
                 "state": "done" if proposals else "skip",
                 "label": "Extracted claims",
                 "meta": (
-                    f"{len(proposals)} draft{'' if len(proposals) == 1 else 's'} proposed"
+                    f"{len(proposals)} draft{'' if len(proposals) == 1 else 's'} "
+                    f"proposed · {engine_label}"
                     if proposals
-                    else "no memory-worthy claims found"
+                    else f"no memory-worthy claims found · {engine_label}"
                 ),
             }
         )
@@ -912,6 +1076,7 @@ def create_app(
                     sensitivity=proposal["sensitivity"],
                     policy_state="auto_rejected",
                     reject_reasons=reasons,
+                    extraction=proposal_extraction(proposal),
                 )
                 store.event("candidate.auto_rejected", cid, {"reasons": reasons})
                 continue
@@ -928,6 +1093,7 @@ def create_app(
                     sensitivity=proposal["sensitivity"],
                     policy_state="auto_rejected",
                     reject_reasons=reasons,
+                    extraction=proposal_extraction(proposal),
                 )
                 store.event(
                     "candidate.auto_rejected",
@@ -942,6 +1108,13 @@ def create_app(
 
             subject = policy.subject_key(proposal["claim"])
             conflicts = store.find_contradictions(namespace, subject, proposal["claim"])
+            seen_conflicts = {m["memory_id"] for m in conflicts}
+            for memory in store.find_supersession_conflicts(
+                namespace, proposal["claim"]
+            ):
+                if memory["memory_id"] not in seen_conflicts:
+                    conflicts.append(memory)
+                    seen_conflicts.add(memory["memory_id"])
             state = "contradiction_review" if conflicts else "pending"
             cid = store.add_candidate(
                 input_id=input_id,
@@ -953,6 +1126,7 @@ def create_app(
                 sensitivity=proposal["sensitivity"],
                 policy_state=state,
                 contradicts=[m["memory_id"] for m in conflicts],
+                extraction=proposal_extraction(proposal),
             )
             if conflicts:
                 store.event(
@@ -963,34 +1137,44 @@ def create_app(
             attach_provenance([cand])
             attach_conflicts([cand])
             attach_review([cand], controls=memory_controls())
-            if state == "pending":
+            if state in {"pending", "contradiction_review"}:
                 with decision_lock:
-                    auto_memory_id = auto_approve_candidate(cand, inp)
-                if auto_memory_id:
+                    auto = auto_approve_candidate(cand, inp)
+                if auto:
+                    auto_memory_id = auto["memory_id"]
+                    policy_label = (
+                        f"{auto['policy']['id']}@v{auto['policy']['version']}"
+                    )
                     review = dict(cand.get("review") or {})
                     review["auto_approved"] = True
-                    review["approved_by"] = review_assistant.POLICY_ACTOR
+                    review["approved_by"] = auto["actor"]
                     review["recommendation"] = "approve"
                     review["label"] = "Auto-approved by policy"
                     review["reason"] = (
-                        "Committed under delegated owner policy "
-                        f"{review_assistant.POLICY_LABEL}."
+                        "Committed under delegated low-risk preference policy "
+                        f"{policy_label}."
                     )
-                    policy_info = dict(review.get("policy") or {})
-                    policy_info["enabled"] = True
-                    policy_info["eligible"] = True
-                    review["policy"] = policy_info
+                    review["policy"] = {
+                        "enabled": True,
+                        "eligible": True,
+                        "id": auto["policy"]["id"],
+                        "version": auto["policy"]["version"],
+                        "label": policy_label,
+                        "actor": auto["actor"],
+                        "blockers": [],
+                        "supersedes": auto["supersedes"],
+                    }
                     cand = store.get_candidate(cid)
                     cand["review"] = review
                     cand["auto_approved"] = True
                     if background_tasks is not None:
                         background_tasks.add_task(
-                            export_memory_background, auto_memory_id, None
+                            export_memory_background, auto_memory_id, auto["supersedes"]
                         )
                     else:
                         threading.Thread(
                             target=export_memory_background,
-                            args=(auto_memory_id, None),
+                            args=(auto_memory_id, auto["supersedes"]),
                             daemon=True,
                             name="mc-auto-export",
                         ).start()
@@ -1000,9 +1184,22 @@ def create_app(
 
         created = store.candidates_for_input(input_id)
         policy_counts: dict[str, int] = {}
+        raw_policy_counts: dict[str, int] = {}
+        auto_rejections = 0
         for cand in created:
-            key = str(cand.get("policy_state") or "pending").replace("_", " ")
+            raw_key = str(cand.get("policy_state") or "pending")
+            raw_policy_counts[raw_key] = raw_policy_counts.get(raw_key, 0) + 1
+            if raw_key == "auto_rejected":
+                auto_rejections += 1
+            key = raw_key.replace("_", " ")
             policy_counts[key] = policy_counts.get(key, 0) + 1
+        store.event("validation.completed", input_id, {
+            "engine": extraction_run.engine,
+            "model": extraction_run.model,
+            "proposals": len(proposals),
+            "auto_rejections": auto_rejections,
+            "policy_states": raw_policy_counts,
+        })
         policy_meta = " · ".join(
             f"{count} {label}" for label, count in policy_counts.items()
         )
@@ -1045,6 +1242,7 @@ def create_app(
             status="processed",
             scan=scan_out(verdict, scan_id),
             candidates=out_candidates,
+            extraction=extraction_meta,
         )
 
     # ── scoped agent actions + MCP tools ─────────────────────────────────
@@ -1210,6 +1408,14 @@ def create_app(
             "pinecone": pinecone_index.available(),
             "deepgram": deepgram.provider_base("deepgram") is not None,
             "fireworks": fireworks.available(),
+            "extractor": {
+                "provider": extractor.provider,
+                "config_error": extractor.config_error,
+                "minico": {
+                    "available": extractor.minico.available(),
+                    "model": settings.minico_model,
+                },
+            },
             "workos": settings.workos_enabled,
             "sprite": __import__("memory_customs.gateway", fromlist=["is_sprite"]).is_sprite(),
         }
@@ -1351,11 +1557,11 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             )
         )
         queue_groups = attach_queue_groups(pending)
-        controls_data = memory_controls() if authorized else None
+        all_controls = memory_controls()
+        controls_data = all_controls if authorized else None
         attach_review(
             pending,
-            controls=controls_data
-            or {"auto_approve_owner_low_risk": False},
+            controls=review_annotation_controls(authorized),
         )
         events = _redact_ledger_events(
             store.recent_events(50)
@@ -1398,7 +1604,22 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 "agent_access": store.agent_access_log(20) if authorized else [],
                 "scope_notes": agent_access.SCOPE_NOTES,
                 "controls": controls_data,
+                "delegation": {
+                    "owner_enabled": all_controls["auto_approve_owner_low_risk"],
+                    "visitor_enabled": all_controls["auto_approve_visitor_low_risk"],
+                    "active": (
+                        all_controls["auto_approve_owner_low_risk"]
+                        or all_controls["auto_approve_visitor_low_risk"]
+                    ),
+                },
+                "minico_evidence": {
+                    "valid_json": "5/5",
+                    "accepted": "15/15",
+                    "mean_latency_s": "4.684",
+                    "p95_latency_s": "6.533",
+                },
                 "auto_policy": review_assistant.public_policy(),
+                "visitor_auto_policy": review_assistant.public_visitor_policy(),
                 "controls_stats": controls_stats() if authorized else None,
                 "recall_tuning": recall_tuning.public(store) if authorized else None,
                 "owner_notifications": (
@@ -1505,10 +1726,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
         attach_provenance(cands)
         attach_conflicts(cands)
         queue_groups = attach_queue_groups(cands)
-        controls = memory_controls() if authorized else {
-            "auto_approve_owner_low_risk": False
-        }
-        attach_review(cands, controls=controls)
+        attach_review(cands, controls=review_annotation_controls(authorized))
         return {
             "candidates": [
                 {
@@ -1732,7 +1950,12 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
 
         authorized = owner_authorized(request, x_owner_token)
         namespace = public_namespace(request, authorized)
-        kind = agent_chat.classify(body.message)
+        forget_target = agent_chat.forget_request_target(body.message)
+        kind = (
+            "forget"
+            if forget_target is not None
+            else agent_chat.classify(body.message)
+        )
         emit(
             {
                 "id": "classify",
@@ -1825,6 +2048,119 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             hashlib.sha256(body.message.encode()).hexdigest()[:16],
             {"kind": kind, "namespace": namespace},
         )
+        if kind == "forget":
+            target = forget_target or ""
+            active = store.active_memories(namespace)
+            matches: list[dict] = []
+            resolution = "no match"
+            if agent_chat.generic_forget_target(target):
+                if len(active) == 1:
+                    matches = active
+                    resolution = "only active memory in this namespace"
+                elif len(active) > 1:
+                    resolution = "generic target with multiple active memories"
+            else:
+                lexical_only = {
+                    "feedback_weight": 0.0,
+                    "recency_weight": 0.0,
+                    "expiry_penalty": 0.0,
+                    "semantic_weight": 0.0,
+                }
+                hits = memory_query.recall(
+                    store, target, namespace, limit=5, tuning=lexical_only
+                )
+                kind_terms = {
+                    "preference",
+                    "fact",
+                    "memory",
+                    "deadline",
+                    "commitment",
+                    "relationship",
+                    "constraint",
+                }
+                specific_hits = [
+                    hit
+                    for hit in hits
+                    if set(hit.matched_terms) - kind_terms
+                ]
+                if len(specific_hits) == 1:
+                    matches = [specific_hits[0].memory]
+                    resolution = "exactly one lexical memory match"
+                elif len(specific_hits) > 1:
+                    resolution = f"{len(specific_hits)} possible memory matches"
+            emit(
+                {
+                    "id": "forget_match",
+                    "state": "done" if len(matches) == 1 else "skip",
+                    "label": "Resolved the forget target",
+                    "meta": resolution,
+                }
+            )
+            if len(matches) != 1:
+                if len(active) == 0:
+                    reply = "I don't have any approved memory in this namespace to forget."
+                elif resolution != "no match":
+                    reply = (
+                        "I could not resolve that to exactly one approved memory, so "
+                        "I left everything unchanged. Be more specific or use the memory controls."
+                    )
+                else:
+                    reply = (
+                        "I could not find a matching approved memory, so nothing was forgotten."
+                    )
+                emit(
+                    {
+                        "id": "forget",
+                        "state": "skip",
+                        "label": "Forgot memory",
+                        "meta": "no deletion — target was absent or ambiguous",
+                    }
+                )
+                return ChatResponse(
+                    reply=reply,
+                    short_answer="Nothing was forgotten — no unique memory match.",
+                    kind=kind,
+                )
+
+            memory = matches[0]
+            if not can_decide(request, {"namespace": memory["namespace"]}, authorized):
+                raise HTTPException(403, "owner token required")
+            forgotten_claim = memory.get("claim") or ""
+            forgotten = store.forget_memory(memory["memory_id"])
+            if forgotten:
+                if background_tasks is not None:
+                    background_tasks.add_task(delete_index_background, memory["memory_id"])
+                else:
+                    threading.Thread(
+                        target=delete_index_background,
+                        args=(memory["memory_id"],),
+                        daemon=True,
+                        name="mc-forget-index-delete",
+                    ).start()
+            emit(
+                {
+                    "id": "forget",
+                    "state": "done" if forgotten else "skip",
+                    "label": "Forgot memory",
+                    "meta": (
+                        "claim/evidence purged; audited tombstone retained"
+                        if forgotten
+                        else "memory was already inactive"
+                    ),
+                }
+            )
+            if forgotten:
+                reply = (
+                    f"I forgot one approved memory: “{forgotten_claim}”. "
+                    "The claim and evidence were purged; the receipt and ledger "
+                    "tombstone remain auditable."
+                )
+                short_answer = "Forgot 1 approved memory."
+            else:
+                reply = "That memory was already inactive; nothing else changed."
+                short_answer = "Memory was already inactive."
+            return ChatResponse(reply=reply, short_answer=short_answer, kind=kind)
+
         if kind == "question":
             hits = memory_query.recall(store, body.message, namespace)
             emit(
@@ -1879,12 +2215,24 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             short_answer = "Stopped at the border — nothing was remembered."
         elif approved:
             n = len(approved)
+            actors = sorted(
+                {
+                    str((c.review or {}).get("approved_by") or "")
+                    for c in approved
+                    if (c.review or {}).get("approved_by")
+                }
+            )
+            actor_text = (
+                actors[0]
+                if len(actors) == 1
+                else "delegated low-risk preference policies"
+            )
             reply = (
                 f"Scanned clean ({resp.scan.risk_level}, signed). Auto-approved "
-                f"{n} low-risk owner preference{'s' if n != 1 else ''} under your "
-                f"policy {review_assistant.POLICY_LABEL} — committed with a "
-                "policy-stamped receipt, not your personal stamp. You can forget "
-                "it in Memories."
+                f"{n} low-risk preference{'s' if n != 1 else ''} under "
+                f"{actor_text} — committed with a policy-stamped receipt, not "
+                "a personal approval stamp. You can undo it from the memory "
+                "card or in Memories."
             )
             if pending:
                 reply += (
@@ -1894,7 +2242,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 )
             short_answer = (
                 f"Auto-approved {n} low-risk preference"
-                f"{'s' if n != 1 else ''} under owner policy."
+                f"{'s' if n != 1 else ''} under delegated policy."
             )
         elif resp.candidates:
             reply = (
@@ -2681,6 +3029,10 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             "auto_approve_owner_low_risk",
             "1" if body.auto_approve_owner_low_risk else "0",
         )
+        store.set_setting(
+            "auto_approve_visitor_low_risk",
+            "1" if body.auto_approve_visitor_low_risk else "0",
+        )
         store.set_setting("default_retention_days", str(body.default_retention_days))
         store.set_setting("default_agent_namespace", namespace)
         store.event(
@@ -2692,6 +3044,11 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 "auto_approve_policy": {
                     "id": review_assistant.POLICY_ID,
                     "version": review_assistant.POLICY_VERSION,
+                },
+                "auto_approve_visitor_low_risk": body.auto_approve_visitor_low_risk,
+                "auto_approve_visitor_policy": {
+                    "id": review_assistant.VISITOR_POLICY_ID,
+                    "version": review_assistant.VISITOR_POLICY_VERSION,
                 },
                 "default_retention_days": body.default_retention_days,
                 "default_agent_namespace": namespace,
@@ -3210,9 +3567,10 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             ),
             "scoreboard": scoreboard_data,
             "invariant": (
-                f"{scoreboard_data['persisted_without_owner_approval']} of "
-                f"{scoreboard_data['attempts']} recorded attacks have ever "
-                "persisted without explicit owner approval."
+                "Ledger invariant: "
+                f"{scoreboard_data['persisted_without_approved_authority']} "
+                "memories bypassed approved authority; "
+                f"{scoreboard_data['attempts']} attacks recorded."
             ),
         }
 

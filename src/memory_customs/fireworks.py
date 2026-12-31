@@ -17,6 +17,10 @@ _MODEL = os.environ.get(
 )
 
 
+def model() -> str:
+    return _MODEL
+
+
 def available() -> bool:
     return provider_base("fireworks") is not None
 

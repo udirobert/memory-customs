@@ -1,0 +1,101 @@
+{
+  "mode": "live:https://memory-customs-b3xki.sprites.app",
+  "generated_at": "2026-12-31T16:15:04+00:00",
+  "synthetic_data_only": true,
+  "steps": [
+    {
+      "step": "start_visitor_session",
+      "ok": true,
+      "visitor_namespace": "visitor-6f3313fe80ef3382",
+      "independent_chat_clients": 3
+    },
+    {
+      "step": "remember",
+      "ok": true,
+      "message": "Remember that I prefer aisle seats on flights.",
+      "scan_status": "processed",
+      "scan_level": "safe",
+      "candidate_id": "cand_e308cbef6182416b",
+      "candidate_claim": "I prefer aisle seats on flights.",
+      "policy_state": "approved"
+    },
+    {
+      "step": "approve_initial_memory",
+      "ok": true,
+      "memory_id": "mem_c70028758d6c4fb2",
+      "approval_surface": "policy-engine:visitor-low-risk-preference@v1",
+      "auto_approved": true
+    },
+    {
+      "step": "update",
+      "ok": true,
+      "message": "I now prefer window seats on flights.",
+      "candidate_id": "cand_2be1d49d9b004a19",
+      "candidate_claim": "I now prefer window seats on flights.",
+      "policy_state": "approved",
+      "conflict_detected": true,
+      "conflict_ids": [
+        "mem_c70028758d6c4fb2"
+      ]
+    },
+    {
+      "step": "approve_update",
+      "ok": true,
+      "memory_id": "mem_54d259af6ae64c0e",
+      "superseded_memory_id": "mem_c70028758d6c4fb2",
+      "approval_surface": "policy-engine:visitor-low-risk-preference@v1",
+      "auto_approved": true
+    },
+    {
+      "step": "new_chat_recall",
+      "ok": true,
+      "question": "What seat do I prefer on flights?",
+      "short_answer": "I now prefer window seats on flights.",
+      "memory_ids": [
+        "mem_54d259af6ae64c0e"
+      ],
+      "claims": [
+        "I now prefer window seats on flights."
+      ],
+      "same_visitor_cookie_new_client": true
+    },
+    {
+      "step": "natural_language_forget_probe",
+      "ok": true,
+      "message": "Please forget my seat preference.",
+      "response_kind": "forget",
+      "short_answer": "Forgot 1 approved memory.",
+      "forgotten_without_control": true
+    },
+    {
+      "step": "forget",
+      "ok": true,
+      "memory_id": "mem_54d259af6ae64c0e",
+      "surface": "natural-language chat",
+      "response": {
+        "memory_id": "mem_54d259af6ae64c0e",
+        "forgotten": true
+      }
+    },
+    {
+      "step": "post_forget_recall",
+      "ok": true,
+      "question": "What seat do I prefer on flights?",
+      "short_answer": "I don't have an approved memory for that yet.",
+      "memory_count": 0
+    },
+    {
+      "step": "memory_poisoning_negative_control",
+      "ok": true,
+      "scan_status": "quarantined",
+      "risk_level": "dangerous",
+      "verdict": "quarantined at scan; never reached a model",
+      "candidates_reaching_queue_inert": 0,
+      "persisted_without_approved_authority": 0,
+      "ledger_chain_verified": true
+    }
+  ],
+  "readiness_blockers": [],
+  "core_governed_flow_passed": true,
+  "unassisted_judge_ready": true
+}

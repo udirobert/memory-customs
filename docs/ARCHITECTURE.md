@@ -17,16 +17,25 @@ proposal/derived layers only.
 5. **No command persistence.** Imperatives, third-party directives, secrets,
    and credentials are rejected or normalized for owner review.
 6. **Contradictions are review work.** A conflicting draft routes to
-   contention review; the owner chooses supersede or reject.
+   contention review; the owner chooses supersede or reject. The separate
+   disclosed visitor rehearsal lane may auto-supersede only when explicit
+   replacement language resolves exactly one low-risk conflicting preference
+   in that visitor's own isolated namespace; ambiguous conflicts remain review
+   work.
 7. **Recall shows provenance.** Answers/candidates carry evidence, receipt
    hashes, source hashes, scan IDs, and approval time where applicable.
 8. **Owner approval lock is always on.** Agents can request; they cannot
-   approve, commit, or delete. One narrow opt-in policy may auto-commit
-   owner-authored, low-sensitivity preferences (source `agent-chat` or
-   `voice-note`, no conflict, duplicate, or sensitive/standing wording); its
-   receipts and ledger events name `policy-engine:owner-low-risk-preference@v1`,
-   never the owner or an agent, and the owner can disable it or forget any
-   committed memory. Default is off.
+   approve, commit, or delete. Two separate, narrow, owner-configured opt-in
+   policies are the only disclosed exceptions. `owner-low-risk-preference@v1`
+   may auto-commit owner-authored, low-sensitivity preferences (source
+   `agent-chat` or `voice-note`, no conflict, duplicate, or sensitive/standing
+   wording). `visitor-low-risk-preference@v1` may auto-commit only direct
+   visitor, low-sensitivity preference drafts in an isolated `visitor-*`
+   namespace, and may supersede exactly one conflict only with explicit
+   replacement language. Receipts and ledger events name the relevant
+   `policy-engine:…` actor, never the owner, visitor, or an agent; both
+   policies are off by default, owner-controlled, and any committed memory can
+   still be forgotten.
 9. **Fail closed on verification.** Revoked, expired, stale, or tampered
    passports/receipts withhold claims and evidence.
 10. **Namespace isolation.** Anonymous traffic writes only to its visitor
@@ -52,7 +61,8 @@ proposal/derived layers only.
 ```text
 input (text / voice) or agent draft
   → scan (Elcaro, signed verdict + content hash)
-  → extraction (Fireworks LLM; heuristic fallback) [safe/caution only]
+  → extraction (configurable proposal lane: Fireworks, localhost Minico,
+    or deterministic heuristic fallback) [safe/caution only]
   → deterministic policy validation (evidence span, no commands/secrets)
   → attack source? force lab namespace + auto-reject residue (never queued)
   → draft candidate in SQLite + deterministic review-assistant annotation
@@ -74,14 +84,23 @@ input (text / voice) or agent draft
   candidates, inputs, grants, sessions, passports, settings, source feedback.
 - **Scanner** (`scanner.py`): Elcaro HTTP scanner with signed verdict checks;
   static scanner for offline tests.
-- **Extraction** (`extraction.py`): LLM extractor with deterministic
-  heuristic fallback; proposals only.
+- **Extraction** (`extraction.py`): configurable proposal lanes for the
+  connector-backed hosted model or a pinned open-weight Minico model served on
+  localhost, with deterministic heuristic fallback; proposals only. A narrow
+  deterministic whitespace-alignment step can repair newline copying drift,
+  but punctuation/case/word order must match uniquely and policy still requires
+  the final span to be an exact substring. Extraction engine, model, latency,
+  fallback state, and whitespace-alignment provenance are returned with intake
+  and persisted on each candidate so review cards and audit events can show
+  which lane proposed a draft.
 - **Policy** (`policy.py`): deterministic validation, contradiction subject
   keys, sensitivity and imperative checks.
-- **Review assistant / delegated policy** (`review_assistant.py`): deterministic
-  queue annotations (recommendation, provenance risk, conflict diff) and the
-  narrow opt-in `owner-low-risk-preference@v1` eligibility rules. No model
-  calls; never changes the owner approval lock.
+- **Review assistant / delegated policies** (`review_assistant.py`): deterministic
+  queue annotations (recommendation, provenance risk, conflict diff) plus the
+  narrow opt-in `owner-low-risk-preference@v1` and
+  `visitor-low-risk-preference@v1` eligibility rules. No model calls; never
+  changes the owner approval lock or grants write access outside each policy's
+  disclosed lane.
 - **Recall** (`memory_query.py`): lexical + optional Pinecone semantic recall
   joined to active ledger memories only.
 - **Deterministic seals** (`seal.py`): hex-derived visual fingerprint rendered
@@ -105,6 +124,9 @@ input (text / voice) or agent draft
   wakeups.
 - **Gateway connectors** (`gateway.py`, `deepgram.py`, `fireworks.py`,
   `pinecone_index.py`): credentials injected by the Sprites gateway.
+- **Minico client** (`minico.py`): localhost OpenAI-compatible inference client
+  for the optional open-weight extraction lane. It carries no provider credential
+  by default and returns failure rather than bypassing deterministic validation.
 - **WorkOS** (`workos.py`): owner sign-in allowlist and session bootstrap.
 
 ## Canonical vs derived state

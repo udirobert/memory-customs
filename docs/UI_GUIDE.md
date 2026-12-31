@@ -44,7 +44,7 @@ Public visitors get a cold-visitor landing page before the workspace:
 3. **One note, inspected** ("What happens to a note"), **Who it's for**,
    **Why not ordinary memory?**, and **Live evidence** sections, in that order.
    These use a continuous journey strip, audience rows, a two-column contrast,
-   and a live proof band with the `0 persisted without approval` count as the
+   and a live proof band with the `0 persisted outside approved authority` count as the
    focal number.
 4. **The working demo** control room, with the security lab folded and live
    status, ledger, and direct tools under **For evaluators**.
@@ -182,6 +182,11 @@ The control room presents agent work as observable runs, not hidden magic:
   preview before committing; reject discards the draft. Conflict drafts offer
   **Replace**, **Keep both**, and **Reject** inline (and remain in **Review**);
   auto-rejected drafts show their reason without an action.
+- **Extraction provenance:** intake responses, the run timeline, pipeline
+  theater, and draft cards name the proposal lane (`Minico M2.1`, hosted
+  Fireworks, or deterministic heuristic fallback), with fallback framed as
+  resilience and validation explicitly unchanged. Candidate-level provenance is
+  persisted; legacy drafts without it simply render no lane badge.
 - **Review queue scope and provenance:** the  owner **Review** tab defaults to
   the `owner` namespace only, with `Owner drafts` / `Test queues` scope tabs
   owning the counts and one-line approval copy. An explicit **Test queues** view shows demo,
@@ -258,10 +263,24 @@ The control room presents agent work as observable runs, not hidden magic:
   covers only owner-authored, low-sensitivity preference drafts from chat or
   voice with no conflict, duplicate, or sensitive/standing wording. Eligible
   notes are committed immediately as `policy-engine:owner-low-risk-preference@v1`;
-  the receipt and memory seal say **approved by owner policy**, never
+  the receipt and memory seal use policy-stamped actor copy, never
   **approved by you**. The owner can disable the policy or forget any of these
-  memories. Everything else — third-party claims, conflicts, sensitive items,
-  commitments, duplicates — still waits for the owner.
+  memories. Policy-saved memories are visually distinct (`policy save` badge,
+  purple policy card treatment, policy-stamped seal copy), explain that they
+  were not personally stamped, and expose immediate undo. Everything else —
+  third-party claims, conflicts, sensitive items, commitments, duplicates —
+  still waits for the owner.
+- **Delegated visitor low-risk preference policy (owner, Guardrails tab):**
+  separate opt-in checkbox **Auto-approve low-risk visitor preferences**, off by
+  default, intended for unassisted demo/judge rehearsal. It covers only direct
+  visitor, low-sensitivity preference drafts in an isolated `visitor-*`
+  namespace. Explicit replacement language may supersede exactly one
+  conflicting preference; ambiguous, sensitive, duplicate, shared-namespace,
+  standing-instruction, or unsafe cases still wait or reject. Receipts and
+  ledger events name `policy-engine:visitor-low-risk-preference@v1`. Visitor
+  chat context cards say **Saved by delegated policy**, link the receipt, and
+  put **undo save** beside the active memory; the Memories tab count updates
+  immediately and reloads once if the server-rendered shelf needs hydration.
 
 Keep these components in the existing dark customs visual language; do not
 introduce fabricated tool calls, fake search sources, or AI columns that imply

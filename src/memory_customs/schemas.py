@@ -86,6 +86,8 @@ class CandidateOut(BaseModel):
     source_count: int = 1
     review: dict[str, Any] = Field(default_factory=dict)
     auto_approved: bool = False
+    extraction: dict[str, Any] = Field(default_factory=dict)
+    memory_id: str | None = None
 
 
 class ScanVerdictOut(BaseModel):
@@ -120,6 +122,7 @@ class IntakeResponse(BaseModel):
     status: str
     scan: ScanVerdictOut
     candidates: list[CandidateOut] = Field(default_factory=list)
+    extraction: dict[str, Any] | None = None
 
 
 class QueryRequest(BaseModel):
@@ -157,7 +160,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     short_answer: str = ""
-    kind: str  # 'question' or 'note' — deterministic classification
+    kind: str  # 'question', 'note', or 'forget' — deterministic classification
     intake: IntakeResponse | None = None
     memories: list[MemoryOut] = Field(default_factory=list)
     no_save: bool = False
@@ -235,6 +238,7 @@ class AgentPreviewRequest(BaseModel):
 class MemoryControlsRequest(BaseModel):
     pause_agent_proposals: bool = False
     auto_approve_owner_low_risk: bool = False
+    auto_approve_visitor_low_risk: bool = False
     default_retention_days: int = Field(default=0, ge=0, le=3650)
     default_agent_namespace: str = Field(
         default="owner", min_length=1, max_length=40, pattern=r"^[a-z0-9][a-z0-9_-]*$"

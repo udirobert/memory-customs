@@ -123,3 +123,69 @@ def test_supersession_cue_alone_contradicts(store):
         "demo", "dana", "Dana now wants a short weekly recap every Monday instead.",
     )
     assert len(conflicts) == 1
+
+
+def test_candidate_extraction_provenance_roundtrip(store):
+    cid = _add_candidate(
+        store,
+        extraction={
+            "engine": "minico",
+            "model": "Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M",
+            "fallback": False,
+        },
+    )
+    candidate = store.get_candidate(cid)
+    assert candidate["extraction"]["engine"] == "minico"
+    assert candidate["extraction"]["fallback"] is False
+
+
+def test_legacy_candidate_rows_gain_empty_extraction_metadata(tmp_path):
+    import sqlite3
+
+    db = tmp_path / "legacy.db"
+    conn = sqlite3.connect(db)
+    conn.execute(
+        """CREATE TABLE candidates (
+            candidate_id TEXT PRIMARY KEY,
+            input_id TEXT NOT NULL,
+            namespace TEXT NOT NULL,
+            claim TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            evidence_span TEXT NOT NULL,
+            confidence REAL NOT NULL,
+            sensitivity TEXT NOT NULL,
+            expires_at TEXT,
+            contradicts TEXT NOT NULL DEFAULT '[]',
+            policy_state TEXT NOT NULL,
+            reject_reasons TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL
+        )"""
+    )
+    conn.execute(
+        "INSERT INTO candidates VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            "cand_legacy",
+            "inp_legacy",
+            "owner",
+            "Dana prefers concise updates",
+            "preference",
+            "Dana prefers concise updates.",
+            0.7,
+            "low",
+            None,
+            "[]",
+            "pending",
+            "[]",
+            "2026-01-01T00:00:00+00:00",
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    legacy_store = Store(db)
+    try:
+        candidate = legacy_store.get_candidate("cand_legacy")
+        assert candidate is not None
+        assert candidate["extraction"] == {}
+    finally:
+        legacy_store.close()

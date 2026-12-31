@@ -243,7 +243,8 @@ def test_low_risk_policy_is_off_by_default_and_can_be_enabled(
     assert "Approved by" in page
 
     home = client.get("/", headers=OWNER).text
-    assert "approved by owner policy" in home
+    assert "policy-stamped" in home
+    assert review_assistant.POLICY_LABEL in home
     assert "Auto-approve low-risk owner preferences" in home
     assert 'id="ctlAutoApprove" checked' in home
     assert "0 owner-stamped · 1 by delegated policy" in home

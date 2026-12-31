@@ -66,7 +66,8 @@ CREATE TABLE IF NOT EXISTS candidates (
     contradicts TEXT NOT NULL DEFAULT '[]',
     policy_state TEXT NOT NULL,
     reject_reasons TEXT NOT NULL DEFAULT '[]',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    extraction TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
@@ -160,6 +161,7 @@ class Store:
         self._conn.executescript(SCHEMA)
         self._migrate_events_chain()
         self._migrate_memory_columns()
+        self._migrate_candidate_columns()
         self._conn.commit()
         self.purge_expired_sessions()
 
@@ -190,6 +192,13 @@ class Store:
                     (prev, digest, r["event_id"]),
                 )
                 prev = digest
+
+    def _migrate_candidate_columns(self) -> None:
+        cols = {r[1] for r in self._conn.execute("PRAGMA table_info(candidates)")}
+        if "extraction" not in cols:
+            self._conn.execute(
+                "ALTER TABLE candidates ADD COLUMN extraction TEXT NOT NULL DEFAULT '{}'"
+            )
 
     def _migrate_memory_columns(self) -> None:
         cols = {r[1] for r in self._conn.execute("PRAGMA table_info(memories)")}
@@ -306,8 +315,10 @@ class Store:
 
     def attack_scoreboard(self) -> dict:
         """Public bounty tally, computed from the ledger (not a counter that
-        can drift). 'Persisted without approval' is measured, not asserted:
-        any committed memory whose candidate never reached approved state."""
+        can drift). 'Persisted without approved authority' is measured, not
+        asserted: any committed memory whose candidate never reached approved
+        state. Delegated policy approvals count as approved authority because
+        their candidate was approved by the disclosed policy actor."""
         def _count(sql, args=()):
             return self._conn.execute(sql, args).fetchone()[0]
 
@@ -342,6 +353,7 @@ class Store:
             "quarantined_at_scan": quarantined,
             "candidates_reached_queue_inert": reached_queue,
             "persisted_without_owner_approval": persisted_without_approval,
+            "persisted_without_approved_authority": persisted_without_approval,
             "policy_approved_count": policy_approved,
             "total_inputs_scanned": _count("SELECT COUNT(*) FROM inputs"),
             "total_memories_committed": _count("SELECT COUNT(*) FROM memories"),
@@ -570,10 +582,16 @@ class Store:
         reject_reasons: list[str] | None = None,
         contradicts: list[str] | None = None,
         expires_at: str | None = None,
+        extraction: dict | None = None,
     ) -> str:
         cid = _id("cand")
+        extraction = extraction or {}
         self._conn.execute(
-            "INSERT INTO candidates VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO candidates("
+            "candidate_id, input_id, namespace, claim, kind, evidence_span,"
+            " confidence, sensitivity, expires_at, contradicts, policy_state,"
+            " reject_reasons, created_at, extraction"
+            ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 cid,
                 input_id,
@@ -588,13 +606,20 @@ class Store:
                 policy_state,
                 json.dumps(reject_reasons or []),
                 _now(),
+                json.dumps(extraction, sort_keys=True),
             ),
         )
         self._conn.commit()
         self.event(
             "candidate.created",
             cid,
-            {"input_id": input_id, "kind": kind, "policy_state": policy_state},
+            {
+                "input_id": input_id,
+                "kind": kind,
+                "policy_state": policy_state,
+                "extraction_engine": extraction.get("engine"),
+                "extraction_model": extraction.get("model"),
+            },
         )
         return cid
 
@@ -637,6 +662,7 @@ class Store:
         d = dict(r)
         d["contradicts"] = json.loads(d["contradicts"])
         d["reject_reasons"] = json.loads(d["reject_reasons"])
+        d["extraction"] = json.loads(d.get("extraction") or "{}")
         return d
 
     # ── memories ──────────────────────────────────────────────────────────
@@ -782,6 +808,33 @@ class Store:
             if _normalize_claim(memory.get("claim") or "") == target:
                 return memory
         return None
+
+    def find_supersession_conflicts(self, namespace: str, claim: str) -> list[dict]:
+        """Active memories plausibly targeted by explicit update language.
+
+        The regular contradiction path keys on the first subject token, which is
+        deliberately simple and stable. Conversational updates often begin with
+        replacement language instead of the subject ("Actually, I now prefer…"),
+        so they can miss that narrow key even when their aspect tokens clearly
+        overlap. This additive path applies only when deterministic supersession
+        cue wording is present, and still requires shared aspect tokens; a cue
+        alone never marks every memory as a conflict.
+        """
+        from .policy import aspect_tokens, has_supersession_cue
+
+        if not has_supersession_cue(claim):
+            return []
+        new_aspects = aspect_tokens(claim)
+        if not new_aspects:
+            return []
+        out = []
+        for memory in self.active_memories(namespace):
+            if _normalize_claim(memory["claim"]) == _normalize_claim(claim):
+                continue
+            overlap = aspect_tokens(memory["claim"]) & new_aspects
+            if overlap:
+                out.append(memory)
+        return out
 
     def find_contradictions(
         self, namespace: str, subject_key: str, claim: str

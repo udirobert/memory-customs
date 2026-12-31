@@ -2,7 +2,8 @@
 
 > A personal memory agent where nothing becomes long-term memory without a
 > signed injection scan, exact evidence, deterministic policy, and owner
-> approval.
+> approval — or an explicitly owner-configured, narrow low-risk delegated
+> policy.
 
 **Boundary:** *Elcaro decides what an agent may read. Memory Customs decides
 what an agent may remember.*
@@ -14,6 +15,7 @@ Live demo: <https://memory-customs-b3xki.sprites.app> (public, synthetic data on
 | Start here | What it covers |
 | --- | --- |
 | [JUDGE.md](JUDGE.md) | Five-minute verification runbook for reviewers |
+| [docs/FUTURE_AGI_HACKS.md](docs/FUTURE_AGI_HACKS.md) | Additive Future AGI Hacks entry, integration contract, and rehearsal flow |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Canonical product, security, and status vocabulary |
 | [docs/UI_GUIDE.md](docs/UI_GUIDE.md) | Navigation model, component rules, copy, and state standards |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Trust boundaries, data model, and runtime flows |
@@ -43,6 +45,7 @@ deterministic validator — exact evidence span in scanned text,
 no secrets/credentials, no imperatives, no third-party directives
    │
 owner approval queue — approve / edit / reject / contradiction review
+(delegated low-risk policies are separate opt-ins, off by default)
    │
 SQLite canonical ledger on persistent Sprite disk   ← source of truth
    ├── Pinecone  — derived semantic recall index (rebuildable)
@@ -81,9 +84,12 @@ Daytona sandbox or Sprite rather than the local constrained Mac.
 ## Connectors
 
 Via the Sprites API gateway (credentials injected server-side, never on the
-Sprite): **Deepgram** (voice transcription), **Fireworks** (LLM candidate
+Sprite): **Deepgram** (voice transcription), **Fireworks** (hosted LLM candidate
 extraction — proposes only), and **Pinecone** (derived semantic recall index
-joined back to active ledger memories only).
+joined back to active ledger memories only). An optional pinned **Minico** lane
+can run on localhost inside the Sprite as an open-weight proposal model; exact
+evidence validation, deterministic policy, and owner or explicitly delegated-policy
+authority still decide what becomes memory.
 
 **WorkOS AuthKit** gates owner sign-in: `/auth/login` → hosted AuthKit →
 `/auth/callback` code exchange → email allowlist → 7-day HttpOnly session.

@@ -24,6 +24,19 @@
 - `MC_AUDIO_RATE_LIMIT_PER_MIN` (default 3) — stricter per-IP bucket for
   `/intake/audio` (Deepgram transcription).
 - `MC_LLM_MODEL` — optional Fireworks model override.
+- `MC_EXTRACTOR_PROVIDER` — `auto` (default; Fireworks first, Minico fallback),
+  `fireworks`, `minico`, or `heuristic`. Every model lane falls back to the
+  deterministic heuristic extractor on transport or parse failure.
+- `MC_MINICO_BASE_URL` — OpenAI-compatible Minico server, normally
+  `http://127.0.0.1:8082/v1` on the same Sprite.
+- `MC_MINICO_MODEL` — pinned model identifier recorded in extraction events;
+  current deployment uses `Mincofficial/Minico-M2.1-1.7B-GGUF:Q4_K_M`.
+- `MC_MINICO_TIMEOUT_S`, `MC_MINICO_MAX_TOKENS`, `MC_MINICO_TEMPERATURE`,
+  `MC_MINICO_REASONING_EFFORT` — bounded inference controls. The Sprite service
+  is launched with `--reasoning-budget 0` so extraction does not spend seconds
+  on hidden reasoning before the final JSON answer.
+- `MC_MINICO_API_KEY` — optional bearer token for a remote compatible server;
+  empty for the normal localhost deployment.
 
 ## Deployment (manual)
 
@@ -80,12 +93,38 @@ Active gateway connectors:
 
 - **Pinecone** — semantic recall index; derived and rebuildable.
 - **Deepgram** — voice-note transcription before scanning.
-- **Fireworks** — LLM candidate extraction (proposes only; heuristic fallback).
+- **Fireworks** — hosted LLM candidate extraction (proposes only; heuristic fallback).
 - **WorkOS AuthKit** — owner sign-in (direct credential exception documented in
   `workos.py`).
 
 Keep smoke probes focused on active connectors. Provider credentials belong in
 Sprites connectors, never committed.
+
+## Minico extraction sidecar
+
+The optional Minico lane is not a gateway connector. It runs as
+`llama-server` on localhost inside the same Sprite, using a pinned GGUF and a
+pinned llama.cpp build. It only proposes candidates: invalid JSON falls back,
+hallucinated evidence is auto-rejected, and owner/policy approval remains the
+commit boundary. The public status rail reads `/health`; it does not expose the
+model server's internal port.
+
+Operational notes:
+
+- Binary/model live under `/home/sprite/minico/` on the Sprite, outside the
+  application repository. Current pins: llama.cpp `b13735` Ubuntu x64 and
+  `Minico-M2.1-1.7B-Q4_K_M.gguf` SHA-256
+  `0e6f36d8107d553932ed56c4b5f8d045e5b0981dfc3f20b07569d136f04240db`.
+- `deploy/sprites/minico-server.sh` is the service command wrapper;
+  `deploy/sprites/minico_benchmark.py` is the synthetic-fixture measurement probe.
+- The service binds `127.0.0.1:8082` only and does not need the public HTTP
+  proxy port.
+- Verify with `GET /health`: `extractor.minico.available` should be true when
+  the sidecar is running.
+- Extraction responses, candidate rows, and events record `engine`, `model`,
+  selected provider, lane failures, latency, whitespace alignment, and
+  validation/auto-rejection counts. Legacy candidate rows migrate to empty
+  extraction metadata rather than failing or inventing provenance.
 
 ## Digest schedule
 
