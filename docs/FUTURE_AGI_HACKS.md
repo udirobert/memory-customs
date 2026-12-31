@@ -19,7 +19,7 @@ submitted through the Spaces dashboard:
 | Project | Memory Customs |
 | Source | <https://github.com/udirobert/memory-customs> |
 | Live demo | <https://memory-customs-b3xki.sprites.app> |
-| Demo video | <https://youtu.be/DKGB4rWnH3I> |
+| Demo video | <https://youtu.be/KF_NMV9Fsms> (refreshed 2026-12-31: the judge-test film — remember → update → new-chat recall → forget → poisoning control, built from real product captures; earlier cut: <https://youtu.be/DKGB4rWnH3I>) |
 | Submission deadline | 2027-01-07 11:59 PM IST |
 | Access state | Future AGI account created; hackathon waitlist-access form submitted |
 
