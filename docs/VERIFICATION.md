@@ -486,3 +486,9 @@ authority scoreboard metric rename; final full suite `uv run pytest -q` →
 - The public scoreboard wording was tightened from “persisted without owner
   approval” to **persisted outside approved authority**. The legacy API key
   remains for compatibility, alongside `persisted_without_approved_authority`.
+- A live non-eligible visitor probe confirmed review annotations now expose the
+  actual visitor policy (`enabled: true`, correct label/actor) with precise
+  blockers such as non-direct authorship; the probe draft was rejected after
+  capture.
+- Final deployment checksum comparison matched local and Sprite copies for all
+  twelve changed runtime modules/templates. Post-deployment checkpoint: **v152**.
