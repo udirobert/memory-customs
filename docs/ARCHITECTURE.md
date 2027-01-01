@@ -8,14 +8,23 @@ proposal/derived layers only.
 ## Trust boundary and invariants
 
 1. **Scan before model exposure.** Text is scanned before extraction; voice is
-   transcribed first, then scanned.
+   transcribed first, then scanned. Scan verdicts are trusted only when their
+   Ed25519 signature verifies against the scanner's published key — an
+   unsigned or invalidly-signed verdict is an integrity failure and the
+   pipeline fails closed exactly as if the scanner were unavailable (the
+   unsigned-by-construction test double used in offline tests is exempt and
+   never wired into production).
 2. **Quarantine stops the line.** Quarantined input never reaches extraction or
    memory; it produces incident metadata and a blocked wall entry only.
 3. **Model proposes; policy and owner decide.** The LLM never writes memory.
 4. **Exact evidence is mandatory.** Every draft quotes an evidence span from
    scanned text.
 5. **No command persistence.** Imperatives, third-party directives, secrets,
-   and credentials are rejected or normalized for owner review.
+   and credentials are rejected or normalized for owner review. Credential
+   detection covers modern provider shapes (OpenAI/Anthropic project keys,
+   GitHub tokens and fine-grained PATs, AWS access key ids, Slack tokens,
+   Google API keys, Stripe live keys, npm/Hugging Face tokens, JWT shapes,
+   SendGrid keys) alongside legacy forms, in both claims and evidence spans.
 6. **Contradictions are review work.** A conflicting draft routes to
    contention review; the owner chooses supersede or reject. The separate
    disclosed visitor rehearsal lane may auto-supersede only when explicit

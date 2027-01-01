@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -28,6 +29,11 @@ _STOPWORDS = {
 
 _SEMANTIC_WEIGHT = 0.4
 _SEMANTIC_ONLY_MIN = 0.5  # cosine floor for hits with no lexical overlap
+# Omega's search is high-precision (unrelated/generic queries return nothing),
+# but its raw scores are on an open-ended multi-signal scale, so they are
+# normalised against the top hit of each result set. A hit with no lexical
+# overlap must still reach half the strength of the best Omega hit to surface.
+_OMEGA_ONLY_MIN_NORM = 0.5
 
 
 @dataclass
@@ -38,6 +44,8 @@ class RecallHit:
     semantic: bool = False
     semantic_score: float = field(default=0.0)
     feedback: str | None = None
+    omega: bool = False
+    omega_score: float = field(default=0.0)
 
 
 def _terms(text: str) -> set[str]:
@@ -138,6 +146,8 @@ def recall(
     namespace: str | None = None,
     limit: int = 5,
     tuning: dict[str, float] | None = None,
+    omega=None,
+    meta: dict | None = None,
 ) -> list[RecallHit]:
     cfg = recall_tuning.normalize(tuning) if tuning is not None else recall_tuning.load(store)
     semantic_weight = cfg["semantic_weight"]
@@ -170,13 +180,78 @@ def recall(
                 memory=mem, score=score, matched_terms=sorted(overlap)
             )
 
-    # Semantic pass through the derived index. Only memories still active in
-    # the ledger can surface — superseded/expired/other-namespace entries are
-    # dropped at the join.
-    try:
-        matches = pinecone_index.query(question, top_k=10)
-    except Exception:
-        matches = []
+    # Semantic passes through the derived indexes. Only memories still
+    # active in the ledger can surface — superseded/expired/other-namespace
+    # entries are dropped at the join. Pinecone (hosted embeddings) and the
+    # Omega Memory mirror are independent IO, so they run concurrently; one
+    # Omega search is a node subprocess (~0.6s) and must not simply add to
+    # Pinecone's network latency.
+    def _pinecone_matches() -> list[dict]:
+        try:
+            return pinecone_index.query(question, top_k=10)
+        except Exception:
+            return []
+
+    omega_enabled = bool(
+        omega is not None
+        and namespace
+        and getattr(omega, "enabled", False)
+    )
+
+    def _omega_matches() -> tuple[list[dict], str | None]:
+        if not omega_enabled:
+            return [], None
+        try:
+            result = omega.search(namespace=namespace, text=question, limit=10)
+            return list(result.get("results") or []), None
+        except Exception as exc:
+            return [], type(exc).__name__
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pine_future = pool.submit(_pinecone_matches)
+        omega_future = pool.submit(_omega_matches)
+        matches = pine_future.result()
+        omega_results, omega_error = omega_future.result()
+
+    omega_divergent = 0
+    if omega_results:
+        top_score = max(
+            (float(r.get("score") or 0.0) for r in omega_results), default=0.0
+        )
+        for r in omega_results:
+            mid = r.get("canonicalMemoryId")
+            mem = by_id.get(mid or "")
+            if not mem:
+                # Omega returned a memory the canonical ledger no longer
+                # holds active (forgotten, superseded, or never exported).
+                # The join drops it — recall can never resurrect it — and
+                # the drop is counted so divergence is visible evidence.
+                omega_divergent += 1
+                continue
+            raw = float(r.get("score") or 0.0)
+            norm = raw / top_score if top_score > 0 else 0.0
+            hit = hits.get(mid)
+            if hit:
+                hit.score += semantic_weight * norm
+                hit.omega = True
+                hit.omega_score = raw
+            elif norm >= _OMEGA_ONLY_MIN_NORM:
+                hits[mid] = RecallHit(
+                    memory=mem,
+                    score=semantic_weight * norm,
+                    matched_terms=[],
+                    omega=True,
+                    omega_score=raw,
+                )
+    if meta is not None:
+        meta["omega"] = {
+            "enabled": omega_enabled,
+            "participated": bool(omega_results),
+            "hits": len(omega_results),
+            "divergent_dropped": omega_divergent,
+            "error": omega_error,
+        }
+
     for m in matches:
         mid = (m.get("metadata") or {}).get("memory_id")
         mem = by_id.get(mid)

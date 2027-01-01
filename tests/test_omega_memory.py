@@ -145,3 +145,35 @@ def test_omega_disabled_by_default_leaves_no_mirror_file(tmp_path):
     assert chat.status_code == 200
     assert chat.json()["intake"]["candidates"][0]["auto_approved"] is True
     assert not (tmp_path / "omega-memory.json").exists()
+
+
+def test_omega_corroborates_recall_end_to_end(tmp_path):
+    """The load-bearing property, end to end through the real bridge: a
+    paraphrase question with zero lexical overlap surfaces the memory only
+    because Omega's semantic retrieval finds it, and the response carries
+    the corroboration provenance."""
+    client, settings, _store = make_client(tmp_path)
+    mirror = OmegaMemoryMirror(
+        enabled=True,
+        file_path=settings.omega_memory_file,
+        bridge_path=BRIDGE,
+    )
+    teach = client.post(
+        "/agent/chat",
+        json={"message": "Remember that I prefer aisle seats on flights."},
+    )
+    assert teach.status_code == 200
+    assert teach.json()["intake"]["candidates"][0]["auto_approved"] is True
+    visitor = client.cookies["mc_visitor"]
+    assert wait_for(lambda: mirror.status(namespace=visitor)["activeCount"] == 1)
+
+    # "like"/"airplanes" share no content words with the claim, so lexical
+    # recall alone cannot surface it; only Omega can.
+    q = client.post("/agent/chat", json={"message": "what do I like on airplanes"})
+    assert q.status_code == 200
+    mems = q.json()["memories"]
+    assert mems, "omega-only recall surfaced nothing"
+    assert any(m["omega_corroborated"] for m in mems)
+    corroborated = next(m for m in mems if m["omega_corroborated"])
+    assert "aisle seats" in corroborated["claim"]
+    assert corroborated["omega_score"]

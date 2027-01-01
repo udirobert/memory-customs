@@ -74,7 +74,11 @@ Public verification routes fail closed and withhold claim text when invalid.
   like `/agent/profile`: anonymous callers see only their own visitor
   namespace or the shared demo namespace.
 - `GET /memory` — active memories for caller scope.
-- `POST /memory/query` — recall with provenance (lexical + semantic).
+- `POST /memory/query` — recall with provenance (lexical + Pinecone semantic
+  + Omega Memory semantic passes, all joined back to active canonical
+  memories). When the Omega mirror is enabled, memories it independently
+  retrieved for the question carry `omega_corroborated: true` and
+  `omega_score`; stale Omega entries are dropped at the canonical join.
 - `GET /memory/pending` — pending drafts in caller scope. Owner callers
   default to their `owner` namespace; pass `namespace=test` for the demo,
   visitor, and lab test queues, or an explicit namespace. Each draft includes

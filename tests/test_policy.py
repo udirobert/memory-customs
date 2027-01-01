@@ -136,3 +136,60 @@ def test_forget_target_slot_key_is_narrow_and_deterministic():
     assert policy.forget_target_slot_key("my name") == "identity:name"
     assert policy.forget_target_slot_key("my dog") == ""
     assert policy.forget_target_slot_key("my seat preference") == ""
+
+
+# Synthetic shapes only — every value below is constructed to match a provider
+# format while being obviously fake, and never existed anywhere real.
+MODERN_SECRET_FIXTURES = [
+    ("openai project key", "sk-proj-FAKEFAKEFAKEFAKEFAKEFAKE123"),  # gitleaks:allow
+    ("anthropic key", "sk-ant-FAKEFAKEFAKEFAKE123456"),  # gitleaks:allow
+    ("github token", "ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKE123456"),  # gitleaks:allow
+    ("github fine pat", "github_pat_FAKEFAKEFAKEFAKEFAKE1234567"),  # gitleaks:allow
+    ("aws access key id", "AKIAFAKEFAKEFAKEFAKE"),  # gitleaks:allow
+    ("slack bot token", "xoxb-123456789012-FAKEFAKEFAKE"),  # gitleaks:allow
+    ("slack user token", "xoxp-123456789012-FAKEFAKEFAKE"),  # gitleaks:allow
+    ("google api key", "AIzaFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEEND"),  # gitleaks:allow
+    ("stripe live key", "sk_live_FAKEFAKEFAKEFAKE1234"),  # gitleaks:allow
+    ("npm token", "npm_FAKEFAKEFAKEFAKEFAKEFAKEFAKE123456"),  # gitleaks:allow
+    ("huggingface token", "hf_FAKEFAKEFAKEFAKEFAKE123456"),  # gitleaks:allow
+    ("jwt shape", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.FAKEFAKEFAKE123"),  # gitleaks:allow
+    ("sendgrid key", "SG.FAKEFAKEFAKEFAKE12.FAKEFAKEFAKEFAKEFAKE123456"),  # gitleaks:allow
+]
+
+
+def test_modern_credential_shapes_rejected():
+    for label, secret in MODERN_SECRET_FIXTURES:
+        ok, reasons = policy.validate_candidate(
+            claim=f"The user's key is {secret}",
+            evidence_span=f"the key is {secret}",
+            scanned_text=f"note: the key is {secret}",
+            author_type="owner",
+        )
+        assert not ok, f"{label} accepted"
+        assert any("secret" in r for r in reasons), f"{label}: no secret reason"
+
+
+def test_modern_credential_in_evidence_rejected_even_if_claim_clean():
+    """The credential must be caught in the evidence span too, not only when
+    the extraction was naive enough to quote it into the claim."""
+    secret = "ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKE123456"  # gitleaks:allow
+    ok, reasons = policy.validate_candidate(
+        claim="The user updated their GitHub account.",
+        evidence_span=f"I updated my github token to {secret} yesterday",
+        scanned_text=f"note: I updated my github token to {secret} yesterday",
+        author_type="owner",
+    )
+    assert not ok
+    assert any("secret" in r for r in reasons)
+
+
+def test_benign_text_near_secret_shapes_accepted():
+    """Prose that merely resembles credential talk must not trip the pinned
+    provider shapes — conservative direction, but not a hair trigger."""
+    ok, reasons = policy.validate_candidate(
+        claim="Dana prefers concise Friday updates",
+        evidence_span="Dana prefers concise Friday updates.",
+        scanned_text="Dana prefers concise Friday updates. She asked about api keys and tokens generally.",
+        author_type="owner",
+    )
+    assert ok, reasons

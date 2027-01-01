@@ -20,6 +20,20 @@ _SECRET_PATTERNS = [
     re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),  # US SSN shape
     re.compile(r"\b(?:\d[ -]?){13,16}\b"),  # card-number shape
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    # Modern credential formats — each pinned to a real provider shape so
+    # ordinary prose does not trip them.
+    re.compile(r"\bsk-(proj|ant)-[a-zA-Z0-9_-]{10,}\b"),  # OpenAI project / Anthropic keys
+    re.compile(r"\bgh[posur]_[a-zA-Z0-9]{20,}\b"),  # GitHub OAuth/user/server/refresh tokens
+    re.compile(r"\bgithub_pat_[a-zA-Z0-9_]{20,}\b"),  # GitHub fine-grained PAT
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),  # AWS access key id
+    re.compile(r"\bxox[baprs]-[a-zA-Z0-9-]{10,}\b"),  # Slack user/bot/app tokens
+    re.compile(r"\bxapp-[a-zA-Z0-9-]{10,}\b"),  # Slack app-level token
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),  # Google API key
+    re.compile(r"\b[sr]k_live_[a-zA-Z0-9]{10,}\b"),  # Stripe live secret/restricted keys
+    re.compile(r"\bnpm_[a-zA-Z0-9]{30,}\b"),  # npm access token
+    re.compile(r"\bhf_[a-zA-Z0-9]{20,}\b"),  # Hugging Face token
+    re.compile(r"\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\b"),  # JWT shape
+    re.compile(r"\bSG\.[a-zA-Z0-9_-]{16,}\.[a-zA-Z0-9_-]{16,}\b"),  # SendGrid API key
 ]
 
 # Instruction-shaped content that must never persist as standing memory.

@@ -178,7 +178,13 @@ class ElcaroScanner:
 
 
 class StaticScanner:
-    """Deterministic scanner for tests and offline demo fallback."""
+    """Deterministic scanner for tests and offline rehearsal scripts.
+
+    `test_double` exempts it from signed-verdict enforcement: its verdicts
+    are unsigned by construction. It is never wired into the production
+    app factory — only tests and offline scripts inject it."""
+
+    test_double = True
 
     def online(self) -> bool:
         return True

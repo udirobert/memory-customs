@@ -51,7 +51,7 @@ owner approval queue — approve / edit / reject / contradiction review
    │
 SQLite canonical ledger on persistent Sprite disk   ← source of truth
    ├── Pinecone  — derived semantic recall index (rebuildable)
-   ├── Omega Memory — optional derived approved-memory mirror (feature-flagged)
+   ├── Omega Memory — encrypted mirror + semantic recall pass (feature-flagged)
    ├── Convex — derived redacted public audit/realtime projection (demo/lab only)
    └── control room + JSON API — audit, recall, pending queue, attack drill
 ```
@@ -74,8 +74,8 @@ Core guarantees:
   versioned ledger events; scan, policy, and approval stay fixed.
 - Optional Future AGI lanes are explicit and additive: local Agent Learning
   Kit evaluators check rehearsal outputs offline, and open-source Omega Memory
-  mirrors only approved canonical memories. Neither is represented as hosted
-  Future AGI API access.
+  mirrors only approved canonical memories while participating in recall
+  retrieval. Neither is represented as hosted Future AGI API access.
 
 ## Quickstart
 
@@ -119,9 +119,12 @@ entry and are optional/scoped so they cannot weaken the governance boundary:
   local/offline and `hosted_futureagi_api_used: false`.
 - `integrations/omega-memory` uses the open-source
   `@future-agi/omega-memory@1.9.3` file store as an optional encrypted mirror
-  of approved memories only. Supersession deactivates prior mirror records and
-  forgetting propagates through Omega verifiable deletion receipts. SQLite
-  remains canonical.
+  of approved memories only — and recall materially uses it: every question
+  runs an Omega semantic pass whose hits are joined back to active canonical
+  memories (stale entries drop at the join, counted as divergent), so
+  paraphrase questions surface memories lexical recall cannot. Supersession
+  deactivates prior mirror records and forgetting propagates through Omega
+  verifiable deletion receipts. SQLite remains canonical.
 
 Hosted Future AGI/Omega platform access is still waitlisted; no hosted API use
 is claimed. See [docs/FUTURE_AGI_HACKS.md](docs/FUTURE_AGI_HACKS.md).

@@ -3890,7 +3890,7 @@ function buildAgentContext(j, question){
       cards.push({
         tone:policySave ? 'policy' : 'mem', kind:policySave ? 'Policy-saved memory' : 'Approved memory', seal:sealFor(m),
         claim:m.claim, evidence:m.evidence_span,
-        meta:`${m.kind || 'memory'} · ${policySave ? 'policy-stamped · ' + policyLabel : 'approved'} ${String(m.approved_at || '').slice(0, 10)} · ${String(m.source_hash || '').slice(0, 12)}…`,
+        meta:`${m.kind || 'memory'} · ${policySave ? 'policy-stamped · ' + policyLabel : 'approved'} ${String(m.approved_at || '').slice(0, 10)} · ${String(m.source_hash || '').slice(0, 12)}…${m.omega_corroborated ? ' · omega-corroborated ✓' : ''}`,
         foot:`<a href="/receipt/${encodeURIComponent(m.memory_id || '')}" target="_blank" rel="noopener">verify receipt ↗</a>` +
           `<button type="button" class="ctx-link" onclick="correctMemory('${mid}', this)">correct</button>` +
           `<button type="button" class="ctx-link ctx-danger" onclick="forgetMemory('${mid}', this)">${policySave ? 'undo policy save' : 'forget source'}</button>` +

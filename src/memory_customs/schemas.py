@@ -115,6 +115,11 @@ class MemoryOut(BaseModel):
     namespace: str = "owner"
     approved_by: str = "owner"
     receipt_hash: str | None = None
+    # Set only on recall responses when the Omega Memory mirror independently
+    # returned this memory for the query — evidence that recall materially
+    # involves Omega rather than treating it as a write-only artifact.
+    omega_corroborated: bool = False
+    omega_score: float | None = None
 
 
 class IntakeResponse(BaseModel):

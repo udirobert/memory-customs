@@ -1008,6 +1008,41 @@ def create_app(
 
     # ── core pipeline ─────────────────────────────────────────────────────
 
+    def _scan_fail_closed(content: str, input_id: str):
+        """Scan content and enforce verdict integrity.
+
+        A verdict from the real scanner is trusted only when its Ed25519
+        signature verified against the scanner's own published key. An
+        unsigned or invalidly-signed verdict is an integrity failure, not a
+        clean scan: the pipeline fails closed and nothing is extracted, the
+        same posture as scanner unavailability. Test doubles (StaticScanner)
+        are unsigned by construction and exempt; they are never wired into
+        production."""
+        try:
+            verdict = scanner.scan(content, content_type="document")
+        except Exception as exc:
+            store.set_input_status(input_id, "failed")
+            store.event("scan.failed", input_id, {"error": type(exc).__name__})
+            raise HTTPException(502, f"scanner unavailable: {type(exc).__name__}") from exc
+        if (
+            not getattr(scanner, "test_double", False)
+            and verdict.signature_valid is not True
+        ):
+            store.set_input_status(input_id, "failed")
+            store.event(
+                "scan.unsigned_verdict",
+                input_id,
+                {
+                    "key_id": verdict.key_id,
+                    "signature_present": bool(verdict.signature),
+                    "signature_valid": verdict.signature_valid,
+                },
+            )
+            raise HTTPException(
+                502, "scan verdict failed signature verification — failing closed"
+            )
+        return verdict
+
     def ingest_text(
         content: str,
         *,
@@ -1038,12 +1073,7 @@ def create_app(
             namespace=namespace,
             status="received",
         )
-        try:
-            verdict = scanner.scan(content, content_type="document")
-        except Exception as exc:
-            store.set_input_status(input_id, "failed")
-            store.event("scan.failed", input_id, {"error": type(exc).__name__})
-            raise HTTPException(502, f"scanner unavailable: {type(exc).__name__}") from exc
+        verdict = _scan_fail_closed(content, input_id)
 
         scan_id = store.add_scan(
             input_id=input_id,
@@ -1364,10 +1394,15 @@ def create_app(
             item["score"] = round(float(hit.score), 4)
             item["matched_terms"] = hit.matched_terms
             item["semantic"] = hit.semantic
+            item["omega_corroborated"] = hit.omega
+            if hit.omega_score:
+                item["omega_score"] = hit.omega_score
         return item
 
     def _agent_recall(grant: dict, question: str, limit: int) -> dict:
-        hits = memory_query.recall(store, question, grant["namespace"], limit=limit)
+        hits = memory_query.recall(
+            store, question, grant["namespace"], limit=limit, omega=omega_mirror
+        )
         items = [_agent_memory_item(h.memory, h) for h in hits]
         read_receipt = store.record_agent_access(
             grant,
@@ -2053,10 +2088,18 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
     ):
         authorized = owner_authorized(request, x_owner_token)
         namespace = body.namespace if authorized else visitor_namespace(request)
-        hits = memory_query.recall(store, body.question, namespace)
+        hits = memory_query.recall(store, body.question, namespace, omega=omega_mirror)
         return QueryResponse(
             answer=memory_query.format_answer(hits),
-            memories=[MemoryOut(**h.memory) for h in hits],
+            memories=[_memory_out_with_recall_provenance(h) for h in hits],
+        )
+
+
+    def _memory_out_with_recall_provenance(hit) -> MemoryOut:
+        return MemoryOut(
+            **hit.memory,
+            omega_corroborated=hit.omega,
+            omega_score=hit.omega_score or None,
         )
 
     def agent_chat_result(
@@ -2137,7 +2180,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             # Ask-only mode leaves no trace: no message event, raw input, scan,
             # draft, or candidate. Questions can still read approved memory.
             if kind == "question":
-                hits = memory_query.recall(store, body.message, namespace)
+                hits = memory_query.recall(store, body.message, namespace, omega=omega_mirror)
                 emit(
                     {
                         "id": "recall",
@@ -2158,7 +2201,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                     reply=memory_query.format_chat_answer(hits),
                     short_answer=short_answer_for(hits),
                     kind=kind,
-                    memories=[MemoryOut(**h.memory) for h in hits],
+                    memories=[_memory_out_with_recall_provenance(h) for h in hits],
                     no_save=True,
                     feedback=feedback_for(hits),
                 )
@@ -2318,7 +2361,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             return ChatResponse(reply=reply, short_answer=short_answer, kind=kind)
 
         if kind == "question":
-            hits = memory_query.recall(store, body.message, namespace)
+            hits = memory_query.recall(store, body.message, namespace, omega=omega_mirror)
             emit(
                 {
                     "id": "recall",
@@ -2344,7 +2387,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 reply=reply,
                 short_answer=short_answer_for(hits),
                 kind=kind,
-                memories=[MemoryOut(**h.memory) for h in hits],
+                memories=[_memory_out_with_recall_provenance(h) for h in hits],
                 feedback=feedback_for(hits),
             )
         resp = ingest_text(
@@ -2566,12 +2609,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             namespace=memory["namespace"],
             status="received",
         )
-        try:
-            verdict = scanner.scan(claim, content_type="document")
-        except Exception as exc:
-            store.set_input_status(input_id, "failed")
-            store.event("scan.failed", input_id, {"error": type(exc).__name__})
-            raise HTTPException(502, f"scanner unavailable: {type(exc).__name__}") from exc
+        verdict = _scan_fail_closed(claim, input_id)
         scan_id = store.add_scan(
             input_id=input_id,
             risk_score=verdict.risk_score,
@@ -3016,7 +3054,11 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             if not question:
                 raise HTTPException(422, "question is required")
             hits = memory_query.recall(
-                store, question, grant["namespace"], limit=body.limit
+                store,
+                question,
+                grant["namespace"],
+                limit=body.limit,
+                omega=omega_mirror,
             )
             items = [_agent_memory_item(h.memory, h) for h in hits]
             return {

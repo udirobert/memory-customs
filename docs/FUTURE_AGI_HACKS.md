@@ -106,9 +106,39 @@ The bridge is a narrow process-local sidecar commanded by
   approve, delete, or alter canonical SQLite memory.
 
 Owner-only diagnostics are available at `/memory/omega/status` and
-`/memory/omega/search`. They are operations/evidence endpoints only; canonical
-agent recall still comes from the SQLite ledger. Regression coverage lives in
-`tests/test_omega_memory.py`.
+`/memory/omega/search`.
+
+### 2027-01-01 — Omega is now load-bearing in recall
+
+The critique that the mirror was "write-only compliance theater" is
+addressed: recall now runs an Omega semantic pass alongside lexical and
+Pinecone passes, with the canonical join preserved exactly:
+
+- `memory_query.recall()` queries the Omega mirror per question (in parallel
+  with Pinecone; one Omega search is a node subprocess of ~0.6s and must not
+  simply add latency). Every Omega hit is joined back to active canonical
+  ledger memories by `canonicalMemoryId` — forgotten, superseded, or
+  never-exported entries are dropped at the join and counted as divergent.
+- Measured on the deployment (synthetic probe namespace): the paraphrase
+  "what seat do I like on airplanes" retrieves "The user prefers aisle seats
+  on flights." with zero lexical overlap; generic queries ("what do you know
+  about me") and unrelated controls ("quantum computing") return nothing —
+  Omega's search is high-precision, so corroboration is meaningful evidence.
+- Responses carry the provenance: `omega_corroborated` + `omega_score` on
+  recalled memories in `/memory/query`, `/agent/chat`, and the agent-tool
+  recall path; evidence cards in the control room label corroborated
+  memories `omega-corroborated ✓`.
+- End-to-end regression proof in `tests/test_omega_memory.py`: teach a seat
+  preference, ask "what do I like on airplanes" (zero shared content words),
+  and the memory surfaces **only** through Omega with corroboration
+  provenance. Unit coverage of the blending, divergence dropping, and error
+  resilience is in `tests/test_semantic_recall.py`.
+
+SQLite remains the authority: Omega cannot surface anything the canonical
+ledger does not hold active, forget propagation already verifiably erases
+the Omega copy, and mirror failure degrades recall to lexical+Pinecone
+rather than blocking it. What changed is that recall now materially uses
+Omega — remove it and paraphrase recall measurably degrades.
 
 ## Implemented local evaluation lane (2026-12-31)
 
@@ -305,6 +335,37 @@ derived and best-effort. The deployment was moved to the owner-only
 `/tmp/memory-customs` ext4 path documented in `docs/OPERATIONS.md`, after
 which the clean 11/11 artifact above was captured. Earlier failure events stay
 in the append-only ledger as evidence; they are not edited away.
+
+### 2027-01-01 external design review implementation
+
+An independent agent (Manus) critiqued the live frontend the way a judge
+would — typing notes, firing attacks, checking recall across fresh browser
+profiles, probing rate limits — followed by a two-round debate. The full
+record is `docs/DESIGN_REVIEW.md`. All accepted findings are implemented
+and deployed:
+
+- broken blocked-state theater CSS fixed; desk panel now re-renders live
+  after mid-chat saves and forgets (new `/partials/memories` fragment);
+- hero receipt link is real (`/receipt/mem_4bb5790033864e0e`); verdict copy
+  no longer claims policy stops when extraction merely found nothing;
+- canonical vs Convex projection ledger heads are labeled distinctly and
+  the proof band live-updates after attacks;
+- visitor identity now rests on a first-party cookie (`mc_visitor`,
+  HttpOnly, SameSite=lax, 30 days, `Secure` in production) instead of a
+  request fingerprint alone, so a judge returning in a new tab keeps
+  their namespace;
+- attack lab surfaces 429 rate limiting and validation failures no longer
+  burn the shared attack budget (judges share venue egress IPs);
+- the headline promise is now "Agent memory with receipts." — matching the
+  delegated-policy demo reality — with a disclosed `#visitor-policy`
+  section, visually distinct policy stamps, and evidence cards expanded on
+  the latest turn;
+- public ledger view filters rehearsal/probe-matrix harness noise (events
+  remain in the verified chain).
+
+Live end-to-end verification on 2027-01-01: visitor teach → delegated
+policy save → new-conversation recall → forget, all correct against the
+production deployment. Suite: 187 passed, 3 skipped; ruff clean.
 
 ## Evidence to add before final submission
 

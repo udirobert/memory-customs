@@ -15,6 +15,22 @@ Nothing here is aspirational. Items are marked:
 - **rejected** — considered and deliberately not done, with reasoning
 - **deferred** — real but post-deadline
 
+## Implementation status — 2027-01-01: shipped
+
+Every accepted P0/P1 item below is implemented, deployed to
+`memory-customs-b3xki.sprites.app`, and verified live (commits `3602760`,
+`376cbdf`, `238df14`; suite 187 passed / 3 skipped, ruff clean). Live
+verification on 2027-01-01: teach → delegated-policy save →
+new-conversation recall (same browser cookie) → forget, all correct;
+visitor cookie carries `Secure` in production; SSE, receipts, sound cues,
+and the memories partial all return 200; owner routes still 403.
+
+One measurement worth knowing: the Sprites ingress rewrites `Host` to
+`relay.sprites.dev` and misreports `x-forwarded-proto` as `http` even for
+genuine HTTPS requests — the cookie's `Secure` attribute is driven by
+`x-forwarded-host` matching the configured public host instead (forging
+that header can only tighten the cookie, never loosen it).
+
 ## The central insight
 
 The page promises owner approval ("Agent memory that asks first.") while
