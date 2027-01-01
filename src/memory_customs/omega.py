@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -32,12 +33,18 @@ class OmegaMemoryMirror:
         enabled: bool,
         file_path: Path,
         bridge_path: Path,
-        timeout_s: float = 5.0,
+        timeout_s: float = 15.0,
     ) -> None:
         self.enabled = enabled
         self.file_path = file_path
         self.bridge_path = bridge_path
         self.timeout_s = timeout_s
+        # FileMemoryStore maintains an internal audit log, so even searches
+        # write; concurrent node processes can contend on the encrypted file.
+        # Every bridge operation is serialised per process — the mirror is a
+        # best-effort derived sidecar, so backpressure here never blocks the
+        # canonical pipeline beyond one subprocess timeout.
+        self._lock = threading.Lock()
 
     @property
     def available(self) -> bool:
@@ -60,14 +67,15 @@ class OmegaMemoryMirror:
             **payload,
         }
         try:
-            proc = subprocess.run(
-                ["node", str(self.bridge_path)],
-                input=json.dumps(body),
-                capture_output=True,
-                text=True,
-                timeout=self.timeout_s,
-                check=False,
-            )
+            with self._lock:
+                proc = subprocess.run(
+                    ["node", str(self.bridge_path)],
+                    input=json.dumps(body),
+                    capture_output=True,
+                    text=True,
+                    timeout=self.timeout_s,
+                    check=False,
+                )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise OmegaMirrorError(type(exc).__name__) from exc
         try:

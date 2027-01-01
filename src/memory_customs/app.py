@@ -692,7 +692,13 @@ def create_app(
             # SQLite remains canonical; recall joins against the ledger.
             pass
         try:
-            result = omega_mirror.upsert_memory(memory, supersede)
+            try:
+                result = omega_mirror.upsert_memory(memory, supersede)
+            except omega.OmegaMirrorError:
+                # cold node start under load can exceed even a generous
+                # timeout once; the export is a background task, so one
+                # retry costs nothing the user can feel
+                result = omega_mirror.upsert_memory(memory, supersede)
             store.event(
                 "memory.omega_exported",
                 memory_id,

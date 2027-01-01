@@ -49,7 +49,7 @@ class Settings:
     omega_memory_enabled: bool = False
     omega_memory_file: Path = Path("./data/omega-memory.json")
     omega_memory_bridge_path: Path | None = None
-    omega_memory_timeout_s: float = 5.0
+    omega_memory_timeout_s: float = 15.0
     # WorkOS AuthKit owner sign-in. Both must be set for /auth/* to activate.
     # WORKOS_API_KEY is the client_secret for the code exchange — WorkOS
     # requires it in the request body, which gateway connectors cannot inject,
@@ -132,7 +132,7 @@ class Settings:
                 if os.environ.get("MC_OMEGA_MEMORY_BRIDGE")
                 else None
             ),
-            omega_memory_timeout_s=float(os.environ.get("MC_OMEGA_MEMORY_TIMEOUT_S", "5")),
+            omega_memory_timeout_s=float(os.environ.get("MC_OMEGA_MEMORY_TIMEOUT_S", "15")),
             workos_client_id=os.environ.get("WORKOS_CLIENT_ID", ""),
             workos_api_key=os.environ.get("WORKOS_API_KEY", ""),
             workos_owner_email=os.environ.get("MC_OWNER_EMAIL", ""),
