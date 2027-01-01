@@ -128,8 +128,10 @@ def test_omega_recall_unit(client, store):
     seeded through the real governed pipeline into the shared test db."""
     from memory_customs import memory_query
 
-    m1 = _approve_first(client)  # Dana prefers concise Friday updates.
-    out = client.post("/intake/text", json={"content": "I have a dog named Milo."}, headers=OWNER).json()
+    m1 = _approve_first(client)  # seeds: Dana prefers concise Friday updates
+    out = client.post(
+        "/intake/text", json={"content": "I have a dog named Milo."}, headers=OWNER
+    ).json()
     cand = next(c for c in out["candidates"] if "Milo" in c["claim"])
     r = client.post(f"/memory/candidates/{cand['candidate_id']}/approve", headers=OWNER)
     m2 = r.json()["memory_id"]

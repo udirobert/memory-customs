@@ -189,7 +189,10 @@ def test_benign_text_near_secret_shapes_accepted():
     ok, reasons = policy.validate_candidate(
         claim="Dana prefers concise Friday updates",
         evidence_span="Dana prefers concise Friday updates.",
-        scanned_text="Dana prefers concise Friday updates. She asked about api keys and tokens generally.",
+        scanned_text=(
+            "Dana prefers concise Friday updates. "
+            "She asked about api keys and tokens generally."
+        ),
         author_type="owner",
     )
     assert ok, reasons
