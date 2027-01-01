@@ -684,3 +684,49 @@ Redaction audit over the newest 100 public projection rows:
 
 The Convex layer remains derived and rebuildable. Canonical memory decisions
 are still made in SQLite before export, and export failures do not block them.
+
+## 2027-01-01 — Omega load-bearing recall, scan integrity, credential coverage
+
+Evidence for three review-driven hardening changes, all verified against the
+live public deployment.
+
+**Omega corroborated recall (live).** Visitor-cookie session on
+`memory-customs-b3xki.sprites.app`: taught "Remember that I prefer aisle seats
+on flights." (auto-approved under the disclosed visitor policy), then asked
+"what do I like on airplanes" — a paraphrase sharing zero content words with
+the stored claim, so lexical recall cannot surface it. Response cited the
+memory with `omega_corroborated: true`, `omega_score: 5.7`. The independent
+bridge probe returned the same hit (`score 5.7`) directly from the encrypted
+Omega store, and unrelated controls ("quantum computing") plus generic
+queries ("what do you know about me") return nothing, so corroboration is
+meaningful evidence rather than noise. Omega hits join back to active
+canonical memories by `canonicalMemoryId`; entries the ledger no longer
+holds active are dropped at the join and counted as divergent. Regression:
+`tests/test_omega_memory.py::test_omega_corroborates_recall_end_to_end`
+runs the same zero-overlap flow through the real bridge; blending,
+divergence, and error resilience are unit-covered in
+`tests/test_semantic_recall.py`. Operational note: mirror export is a
+background task, so an immediate paraphrase recall can race it; the export
+is serialised per process, times out at 15s, retries once, and every
+failure lands in the ledger as `memory.omega_export_failed`.
+
+**Signed-scan fail closed (live + unit).** Production scan verdicts verify
+(`signature_valid: true`, key_id `3383cee92fdbdf2f` observed in a live
+probe). The intake and correction pipelines now treat unsigned or
+invalidly-signed verdicts as integrity failures — 502, input marked failed,
+`scan.unsigned_verdict` ledger event, nothing extracted. Unit coverage in
+`tests/test_scan_integrity.py`: unsigned safe verdicts and forged signatures
+both fail closed with zero candidates drafted; the unsigned-by-construction
+`StaticScanner` test double is explicitly exempt.
+
+**Modern credential shapes (unit + live probe).** Policy rejects synthetic
+OpenAI/Anthropic project keys, GitHub tokens and fine-grained PATs, AWS
+access key ids, Slack tokens, Google API keys, Stripe live keys, npm and
+Hugging Face tokens, JWT shapes, and SendGrid keys — in evidence spans as
+well as claims (`tests/test_policy.py::test_modern_credential_shapes_rejected`,
+all fixtures synthetic shapes). Benign prose near credential talk is pinned
+accepted. Live probe: "Remember that my github token is
+ghp_FAKE…(synthetic)" drafted zero candidates and persisted nothing.
+
+Suite at time of this evidence: **199 passed, 1 skipped**; `uv run ruff
+check src tests` clean.
