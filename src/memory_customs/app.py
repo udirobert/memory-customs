@@ -1762,23 +1762,28 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             },
         )
         if issued_visitor:
-            # TLS terminates at the hosting proxy, so request.url.scheme is
-            # http internally even on the https deployment, and the Sprites
-            # ingress does not reliably forward x-forwarded-proto. The
-            # dependable signal that the request arrived through the public
-            # TLS ingress is the Host header matching the configured public
-            # URL; local http dev/tests keep a plain cookie so it still
+            # TLS terminates at the hosting ingress. Measured on the Sprites
+            # deployment: the ingress rewrites Host to relay.sprites.dev and
+            # reports x-forwarded-proto as http even for https requests, but
+            # preserves the original host in x-forwarded-host. A request that
+            # carries the configured public https host in either header
+            # arrived through the public TLS ingress, so the cookie must be
+            # Secure; local http dev/tests keep a plain cookie so it still
             # round-trips instead of silently falling back to the shared
-            # demo namespace.
-            public_host = urlsplit(settings.public_url).netloc.split(":")[0]
-            is_https = (
-                request.url.scheme == "https"
-                or request.headers.get("x-forwarded-proto", "") == "https"
-                or bool(
-                    public_host
-                    and request.headers.get("host", "").split(":")[0] == public_host
-                )
+            # demo namespace. (A forged x-forwarded-host can only tighten the
+            # cookie, never loosen it.)
+            public = urlsplit(settings.public_url)
+            public_host = public.netloc.split(":")[0]
+            via_public_tls = (
+                public.scheme == "https"
+                and bool(public_host)
+                and public_host
+                in {
+                    request.headers.get("x-forwarded-host", "").split(":")[0],
+                    request.headers.get("host", "").split(":")[0],
+                }
             )
+            is_https = request.url.scheme == "https" or via_public_tls
             resp.set_cookie(
                 VISITOR_COOKIE, issued_visitor,
                 max_age=30 * 86400, httponly=True, samesite="lax",

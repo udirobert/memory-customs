@@ -465,8 +465,20 @@ def test_visitor_cookie_secure_flag_follows_public_ingress_host(tmp_path):
     st = Store(tmp_path / "t.db")
     app = create_app(settings=settings, scanner=StaticScanner(), store=st)
     with TestClient(app) as c:
-        # request arriving through the public TLS ingress: Host matches public_url
+        # direct: Host matches public_url
         r = c.get("/", headers={"host": "memory-customs-b3xki.sprites.app"})
+        cookie = r.headers.get("set-cookie", "")
+        assert "mc_visitor" in cookie
+        assert "Secure" in cookie
+        # via the Sprites ingress: Host rewritten, x-forwarded-host preserved
+        r = c.get(
+            "/",
+            headers={
+                "host": "relay.sprites.dev",
+                "x-forwarded-host": "memory-customs-b3xki.sprites.app",
+                "x-forwarded-proto": "http",
+            },
+        )
         cookie = r.headers.get("set-cookie", "")
         assert "mc_visitor" in cookie
         assert "Secure" in cookie
