@@ -1763,12 +1763,22 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
         )
         if issued_visitor:
             # TLS terminates at the hosting proxy, so request.url.scheme is
-            # http internally even on the https deployment; trust the
-            # forwarded proto. Local http dev/tests still round-trip the
-            # cookie instead of silently falling back to the shared demo
-            # namespace.
-            forwarded = request.headers.get("x-forwarded-proto", "")
-            is_https = request.url.scheme == "https" or forwarded == "https"
+            # http internally even on the https deployment, and the Sprites
+            # ingress does not reliably forward x-forwarded-proto. The
+            # dependable signal that the request arrived through the public
+            # TLS ingress is the Host header matching the configured public
+            # URL; local http dev/tests keep a plain cookie so it still
+            # round-trips instead of silently falling back to the shared
+            # demo namespace.
+            public_host = urlsplit(settings.public_url).netloc.split(":")[0]
+            is_https = (
+                request.url.scheme == "https"
+                or request.headers.get("x-forwarded-proto", "") == "https"
+                or bool(
+                    public_host
+                    and request.headers.get("host", "").split(":")[0] == public_host
+                )
+            )
             resp.set_cookie(
                 VISITOR_COOKIE, issued_visitor,
                 max_age=30 * 86400, httponly=True, samesite="lax",

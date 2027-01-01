@@ -3,6 +3,8 @@ verification pages (markup, copy, deep links, and shared badge tones)."""
 
 from __future__ import annotations
 
+from fastapi.testclient import TestClient
+
 from conftest import OWNER
 
 
@@ -443,3 +445,34 @@ def test_visitor_policy_disclosure_renders_only_when_lane_enabled(client):
     assert "not your personal stamp" in home
     assert "visitor-low-risk-memory@v2" in home
     assert 'href="#visitor-policy"' in home
+
+
+def test_visitor_cookie_secure_flag_follows_public_ingress_host(tmp_path):
+    """On the real deployment the cookie must be Secure (TLS ingress), while
+    local http tests keep a plain cookie so it round-trips."""
+    from memory_customs.app import create_app
+    from memory_customs.config import Settings
+    from memory_customs.scanner import StaticScanner
+    from memory_customs.store import Store
+
+    settings = Settings(
+        db_path=tmp_path / "t.db",
+        elcaro_base_url="http://unused.local",
+        elcaro_timeout_s=1.0,
+        owner_token="tok",
+        public_url="https://memory-customs-b3xki.sprites.app",
+    )
+    st = Store(tmp_path / "t.db")
+    app = create_app(settings=settings, scanner=StaticScanner(), store=st)
+    with TestClient(app) as c:
+        # request arriving through the public TLS ingress: Host matches public_url
+        r = c.get("/", headers={"host": "memory-customs-b3xki.sprites.app"})
+        cookie = r.headers.get("set-cookie", "")
+        assert "mc_visitor" in cookie
+        assert "Secure" in cookie
+        # plain local http: no Secure, so the cookie still round-trips
+        r2 = c.get("/")
+        cookie2 = r2.headers.get("set-cookie", "")
+        if "mc_visitor" in cookie2:
+            assert "Secure" not in cookie2
+    st.close()
