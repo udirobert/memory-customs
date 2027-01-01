@@ -306,12 +306,38 @@ needed) and plan to restore them after:
   consider 20 for a venue full of judges firing attacks at once.
 - `MC_AI_RATE_LIMIT_PER_MIN` (default 12) — chat/intake budget; consider 24.
 
+Applied on the live sprite 2027-01-01: `MC_RATE_LIMIT_PER_MIN=60`,
+`MC_ATTACK_RATE_LIMIT_PER_MIN=15`, `MC_AI_RATE_LIMIT_PER_MIN=24`. The attack
+budget was raised less than the maximum considered — it prices scan-API cost
+an abusive script can burn, and 15/min already covers several concurrent
+judges. Restore defaults after the judging window by recreating the service
+without these three keys.
+
 Validation failures (422) no longer consume these buckets — only attempts
 that actually reach the scanner do — but the limits are still per-IP.
 The attack lab renders 429s honestly ("The border is busy — try again in
 Ns") rather than failing silently.
 
-Pre-submission AuthKit task (manual, WorkOS dashboard): the hosted sign-in
-page domain reads `joyful-sail-42-staging.authkit.app`. Rename the AuthKit
-instance or configure a production/custom domain so judges never see
-"staging" in the URL bar.
+Pre-submission AuthKit task (manual, WorkOS dashboard, verified against
+WorkOS docs 2027-01-01): the hosted sign-in page domain reads
+`joyful-sail-42-staging.authkit.app` because the deployment uses the WorkOS
+**staging environment** (`sk_test_…` API key). The domain cannot be renamed —
+staging environments always use WorkOS-hosted domains. The fix is migrating
+to the production environment:
+
+1. Add billing information in the WorkOS dashboard (required to unlock
+   production; AuthKit itself is free under 1M MAU, no custom domain or
+   other paid add-on is needed — production default domains drop the
+   "-staging" marker).
+2. In the production environment, configure AuthKit redirect URIs for the
+   sprite's public callbacks and copy the production `WORKOS_CLIENT_ID` /
+   `WORKOS_API_KEY` into the `web` service environment (same
+   delete/recreate procedure used for the rate limits).
+3. Users do not carry over between environments: the first owner sign-in
+   against production creates a fresh WorkOS user. The app keys owner
+   identity off the email allowlist, so sign-in with the same email is
+   sufficient — verify end-to-end afterwards.
+
+An ego-browser attempt on 2027-01-01 stopped at the WorkOS sign-in wall;
+the dashboard steps need the owner's authenticated session and a billing
+decision, so they remain manual.

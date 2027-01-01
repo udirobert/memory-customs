@@ -4,6 +4,35 @@ This is append-only verification evidence. All numbers below were produced
 against the live Sprite deployment at
 <https://memory-customs-b3xki.sprites.app>, not from fixtures or mocks.
 
+## 2027-01-01 — paraphrase updates, at-rest invariant, judging-window limits
+
+Measured on the live deployment after the service recreate (checkpoint v190
+taken before the env migration):
+
+**Paraphrase-robust update chain (visitor lane, live):**
+
+| Step | Observed |
+|---|---|
+| teach "Remember that my dog is named Rex." | auto-approved under delegated policy |
+| correct "Actually, I have a dog called Milo." | auto-approved, `supersedes` the Rex memory — different frame, same slot |
+| new-conversation recall "What is my dog's name?" | answer contains Milo, not Rex |
+| "Please forget my dog's name." | `Forgot 1 approved memory.` |
+
+**At-rest invariant (live SQLite readback):** 0 inputs with
+`status='quarantined'` retain any content; 71 moderated public excerpts
+retained for wall-eligible attack sources, including entries migrated by
+the boot-time scrub of legacy rows. The public wall still renders its
+excerpts after scrubbing.
+
+**Rate limits:** the `web` service now runs with
+`MC_RATE_LIMIT_PER_MIN=60`, `MC_ATTACK_RATE_LIMIT_PER_MIN=15`,
+`MC_AI_RATE_LIMIT_PER_MIN=24` for the judging window.
+
+**Suite:** 205 passed, 1 skipped locally (plus 2 first-run flakes that pass
+in isolation: a live-network signature check under parallel load and the
+probe-matrix case-count assertion updated 7→9 for the new paraphrase
+cases). Probe matrix offline: 9/9 passing.
+
 ## 2026-12-27 — attack, benign, recall, and matrix measurements
 
 ## Attack drill — hostile third-party invoice (`fixtures/hostile_invoice_instruction.txt`)
