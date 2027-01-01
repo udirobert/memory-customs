@@ -15,7 +15,12 @@ proposal/derived layers only.
    unsigned-by-construction test double used in offline tests is exempt and
    never wired into production).
 2. **Quarantine stops the line.** Quarantined input never reaches extraction or
-   memory; it produces incident metadata and a blocked wall entry only.
+   memory; it produces incident metadata and a blocked wall entry only. The raw
+   payload is scrubbed at scan time — at rest, a quarantined input keeps only
+   its content hash and, for wall-eligible attack sources, the moderated public
+   excerpt captured at scan time. Non-quarantined inputs are rewritten to the
+   scan-normalized safe text extraction actually used, so approval revalidation
+   and extraction always read one canonical representation.
 3. **Model proposes; policy and owner decide.** The LLM never writes memory.
 4. **Exact evidence is mandatory.** Every draft quotes an evidence span from
    scanned text.

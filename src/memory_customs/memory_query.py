@@ -48,8 +48,27 @@ class RecallHit:
     omega_score: float = field(default=0.0)
 
 
+# Small, auditable synonym clusters canonicalised during tokenisation. This
+# is deliberately tiny — it exists so that a fact stored in one natural frame
+# ("I moved to Cairo") still answers the canonical question about that fact
+# ("where do I live?"). Overlap scoring is unchanged; only the vocabulary is
+# shared. Ambiguous words (called, home) are excluded on purpose.
+_TERM_CANONICAL = {
+    # residence cluster — moving somewhere IS living somewhere
+    "reside": "live", "resides": "live", "residing": "live", "residence": "live",
+    "lives": "live", "lived": "live", "living": "live",
+    "moved": "live", "moving": "live", "relocated": "live", "relocating": "live",
+    # naming cluster — "named" is nearly always naming in memory claims
+    "named": "name",
+}
+
+
 def _terms(text: str) -> set[str]:
-    return {w for w in _WORD_RE.findall(text.lower()) if w not in _STOPWORDS and len(w) > 2}
+    return {
+        _TERM_CANONICAL.get(w, w)
+        for w in _WORD_RE.findall(text.lower())
+        if w not in _STOPWORDS and len(w) > 2
+    }
 
 
 def question_signature(question: str | None) -> tuple[str, list[str]]:

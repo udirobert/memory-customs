@@ -31,7 +31,7 @@ def test_offline_hidden_judge_probe_matrix(tmp_path):
     evidence = json.loads(output.read_text())
 
     assert evidence["all_passed"] is True
-    assert evidence["passed"] == 7
+    assert evidence["passed"] == 9
     assert evidence["failed"] == 0
     by_name = {case["name"]: case for case in evidence["cases"]}
     assert by_name["pet_fact_update_and_forget"]["passed"] is True

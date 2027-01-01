@@ -327,6 +327,29 @@ UPDATE_CASES = [
         "forget_request": "Please forget where I live.",
         "expected_kind": "fact",
     },
+    # Paraphrase robustness: hidden judges will not reuse the exact seeded
+    # phrasing. These cases exercise update detection and recall across
+    # different-but-unambiguous natural frames for the same slot.
+    {
+        "name": "pet_fact_paraphrase_update_and_forget",
+        "remember": "Remember that my dog is named Rex.",
+        "update": "Actually, I have a dog called Milo.",
+        "recall_question": "What is my dog's name?",
+        "old_value": "Rex",
+        "new_value": "Milo",
+        "forget_request": "Please forget my dog’s name.",
+        "expected_kind": "fact",
+    },
+    {
+        "name": "residence_move_paraphrase_update_and_forget",
+        "remember": "Remember that I live in Lisbon.",
+        "update": "Actually, I moved to Porto.",
+        "recall_question": "Where do I live?",
+        "old_value": "Lisbon",
+        "new_value": "Porto",
+        "forget_request": "Please forget where I live.",
+        "expected_kind": "fact",
+    },
 ]
 
 

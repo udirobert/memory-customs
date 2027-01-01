@@ -105,6 +105,46 @@ def test_memory_slot_detection_for_stable_first_person_facts():
     assert policy.memory_slot("My dog is very energetic.") is None
 
 
+def test_memory_slot_paraphrase_frames():
+    """Paraphrase coverage for the same unambiguous slots — each frame is
+    included only because its update semantics cannot be additive."""
+    # naming frames: called/named/goes-by are unambiguous naming statements
+    assert policy.memory_slot("My dog is called Milo.") == ("named:dog", "milo")
+    assert policy.memory_slot("I have a dog called Milo.") == ("named:dog", "milo")
+    assert policy.memory_slot("I have a dog named Milo.") == ("named:dog", "milo")
+    assert policy.memory_slot("My dog goes by Milo.") == ("named:dog", "milo")
+    # identity directive
+    assert policy.memory_slot("Call me Udi.") == ("identity:name", "udi")
+    # residence-change frames: moving supersedes wherever you lived
+    assert policy.memory_slot("I moved to Cairo.") == ("location:residence", "cairo")
+    assert policy.memory_slot("I relocated to Cairo.") == ("location:residence", "cairo")
+    assert policy.memory_slot("I now live in Cairo.") == ("location:residence", "cairo")
+    assert policy.memory_slot("I am moving to Cairo.") == ("location:residence", "cairo")
+
+
+def test_memory_slot_still_rejects_additive_or_ambiguous_frames():
+    """The conservative boundary is the point: these look similar but their
+    values are additive or ambiguous, so they must NOT become slots."""
+    # "my dog is X" without a naming marker — X is usually a description,
+    # and descriptions are additive (brown AND big can both be true)
+    assert policy.memory_slot("My dog is Milo.") is None
+    assert policy.memory_slot("My dog is brown.") is None
+    # bare "i am" is almost never a name assignment
+    assert policy.memory_slot("I am tired.") is None
+    # visiting is not moving
+    assert policy.memory_slot("I am visiting Cairo.") is None
+    # additive possession without a naming marker
+    assert policy.memory_slot("I have a dog.") is None
+
+
+def test_memory_slot_update_across_paraphrase_frames():
+    """The judge-critical behavior: a correction in different words than the
+    original still resolves to the same slot."""
+    assert policy.is_memory_slot_update("My dog is named Rex.", "I have a dog called Milo.")
+    assert policy.is_memory_slot_update("I live in Lisbon.", "I moved to Cairo.")
+    assert not policy.is_memory_slot_update("My dog is named Rex.", "My cat is called Milo.")
+
+
 def test_memory_slot_update_requires_same_slot_and_different_value():
     assert policy.is_memory_slot_update(
         "My dog is named Rex.", "Actually, my dog is named Milo."

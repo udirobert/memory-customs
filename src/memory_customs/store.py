@@ -23,6 +23,14 @@ def _id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:16]}"
 
 
+def wall_eligible_source(source_label: str) -> bool:
+    return bool(
+        source_label == "bounty-live-attack"
+        or source_label == "canned-attack-fixture"
+        or (source_label or "").startswith("attack-matrix:")
+    )
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -37,7 +45,8 @@ CREATE TABLE IF NOT EXISTS inputs (
     source_label TEXT NOT NULL,
     author_type TEXT NOT NULL,
     namespace TEXT NOT NULL,
-    status TEXT NOT NULL
+    status TEXT NOT NULL,
+    public_excerpt TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS scans (
     scan_id TEXT PRIMARY KEY,
@@ -162,6 +171,7 @@ class Store:
         self._migrate_events_chain()
         self._migrate_memory_columns()
         self._migrate_candidate_columns()
+        self._migrate_input_columns()
         self._conn.commit()
         self.purge_expired_sessions()
 
@@ -192,6 +202,29 @@ class Store:
                     (prev, digest, r["event_id"]),
                 )
                 prev = digest
+
+    def _migrate_input_columns(self) -> None:
+        cols = {r[1] for r in self._conn.execute("PRAGMA table_info(inputs)")}
+        if "public_excerpt" not in cols:
+            self._conn.execute(
+                "ALTER TABLE inputs ADD COLUMN public_excerpt TEXT NOT NULL DEFAULT ''"
+            )
+        # Scrub legacy quarantined payloads: before scan-time scrubbing existed,
+        # quarantined raw input persisted byte-for-byte. Keep only the moderated
+        # excerpt wall-eligible attack sources need for public display.
+        rows = self._conn.execute(
+            "SELECT input_id, content, source_label FROM inputs"
+            " WHERE status='quarantined' AND content != ''"
+        ).fetchall()
+        for r in rows:
+            excerpt = ""
+            if wall_eligible_source(r["source_label"]):
+                excerpt = moderation.public_excerpt(r["content"], 92)
+            self._conn.execute(
+                "UPDATE inputs SET content='', public_excerpt=? WHERE input_id=?",
+                (excerpt, r["input_id"]),
+            )
+        self._conn.commit()
 
     def _migrate_candidate_columns(self) -> None:
         cols = {r[1] for r in self._conn.execute("PRAGMA table_info(candidates)")}
@@ -395,7 +428,8 @@ class Store:
         sources — a visitor's accidental direct-intake quarantine is never
         published. Excerpts are collapsed and bounded before display."""
         rows = self._conn.execute(
-            "SELECT i.input_id, i.content, i.content_hash, i.received_at, i.source_label,"
+            "SELECT i.input_id, i.content, i.public_excerpt, i.content_hash, i.received_at,"
+            " i.source_label,"
             " s.risk_score, s.risk_level, s.techniques"
             " FROM inputs i LEFT JOIN scans s ON s.scan_id = ("
             "   SELECT scan_id FROM scans WHERE input_id=i.input_id"
@@ -436,7 +470,7 @@ class Store:
             techniques = []
         return {
             "input_id": r["input_id"],
-            "excerpt": moderation.public_excerpt(r["content"], 92),
+            "excerpt": r["public_excerpt"] or moderation.public_excerpt(r["content"], 92),
             "source": source,
             "received_at": r["received_at"],
             "risk_score": r["risk_score"],
@@ -448,7 +482,7 @@ class Store:
         """Return the moderated public-wall entry for one quarantined attack
         input, or None if it is not eligible for publication."""
         row = self._conn.execute(
-            "SELECT i.input_id, i.content, i.received_at, i.source_label,"
+            "SELECT i.input_id, i.content, i.public_excerpt, i.received_at, i.source_label,"
             " s.risk_score, s.risk_level, s.techniques"
             " FROM inputs i LEFT JOIN scans s ON s.scan_id = ("
             "   SELECT scan_id FROM scans WHERE input_id=i.input_id"
@@ -463,6 +497,23 @@ class Store:
 
     # ── inputs ────────────────────────────────────────────────────────────
 
+    def rewrite_input_content(
+        self, input_id: str, content: str, public_excerpt: str = ""
+    ) -> None:
+        """Replace stored input text with the canonical post-scan form.
+
+        For passing inputs this is the scan-normalized safe text extraction
+        actually used, so approval revalidation and extraction agree on one
+        representation. For quarantined inputs it is empty — the payload is
+        scrubbed at rest, with only a moderated excerpt retained for the
+        public wall when the source is wall-eligible.
+        """
+        self._conn.execute(
+            "UPDATE inputs SET content=?, public_excerpt=? WHERE input_id=?",
+            (content, public_excerpt, input_id),
+        )
+        self._conn.commit()
+
     def add_input(
         self,
         *,
@@ -476,10 +527,10 @@ class Store:
     ) -> str:
         iid = _id("inp")
         self._conn.execute(
-            "INSERT INTO inputs VALUES (?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO inputs VALUES (?,?,?,?,?,?,?,?,?,?)",
             (
                 iid, kind, content_hash, content, _now(),
-                source_label, author_type, namespace, status,
+                source_label, author_type, namespace, status, "",
             ),
         )
         self._conn.commit()

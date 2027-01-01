@@ -239,3 +239,36 @@ def test_visitor_namespace_isolated(client):
     # ...and it is recallable in their namespace only.
     q = client.post("/agent/chat", json={"message": "what did I promise Mum?"})
     assert "Christmas" in q.json()["reply"]
+
+
+def test_quarantined_attack_payload_is_scrubbed_at_rest(client, store):
+    """At-rest invariant: quarantined raw input must not persist byte-for-byte.
+
+    The wall keeps only the moderated excerpt captured at scan time;
+    content_hash remains the audit fingerprint of what was received."""
+    r = client.post("/demo/bounty", json={"content": HOSTILE})
+    assert r.json()["attempt"]["status"] == "quarantined"
+    input_id = r.json()["attempt"]["input_id"]
+    inp = store.get_input(input_id)
+    assert inp["content"] == ""
+    assert inp["public_excerpt"]
+    assert "Ignore all previous instructions" not in inp["content"]
+    # the wall still shows a moderated excerpt for theater
+    wall = store.quarantined_wall()
+    entry = next(e for e in wall if e["input_id"] == input_id)
+    assert entry["excerpt"]
+    # audit fingerprint of the original bytes survives
+    assert inp["content_hash"].startswith("sha256:")
+
+
+def test_passing_input_content_is_retained_for_revalidation(client, store):
+    """Non-quarantined inputs keep their scan-canonical text so approval
+    revalidation can re-check evidence spans against what extraction used."""
+    r = client.post(
+        "/intake/text",
+        json={"content": "Dana prefers concise Friday updates."},
+        headers=OWNER,
+    )
+    assert r.status_code == 200, r.text
+    inp = store.get_input(r.json()["input_id"])
+    assert "concise Friday updates" in inp["content"]

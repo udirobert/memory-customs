@@ -117,3 +117,49 @@ def test_static_scanner_test_double_still_works(tmp_path):
     r = client.post("/intake/text", json={"content": "I prefer aisle seats."}, headers=OWNER)
     assert r.status_code == 200
     assert r.json()["candidates"], "test double should still draft candidates"
+
+
+class NormalizingScanner(StaticScanner):
+    """Test double whose scan rewrites content — exercises the canonical
+    at-rest anchor when safe text differs from raw input."""
+
+    def scan(self, content: str, content_type: str = "document") -> ScanVerdict:
+        verdict = super().scan(content, content_type)
+        if verdict.quarantined:
+            return verdict
+        normalized = content.replace("colour", "color")
+        return ScanVerdict(
+            risk_score=verdict.risk_score,
+            risk_level=verdict.risk_level,
+            quarantined=False,
+            flagged_techniques=verdict.flagged_techniques,
+            indicators=verdict.indicators,
+            human_summary=verdict.human_summary,
+            safe_content=normalized,
+            scanned_at=verdict.scanned_at,
+            signature=verdict.signature,
+            key_id=verdict.key_id,
+            content_sha256=verdict.content_sha256,
+        )
+
+
+def test_scan_normalized_text_is_the_canonical_at_rest_anchor(settings, store):
+    """When the scanner normalizes content, the stored input must be the safe
+    text extraction used — not the raw bytes — so approval revalidation and
+    extraction read one representation."""
+    from fastapi.testclient import TestClient
+
+    from memory_customs.app import create_app
+
+    app = create_app(settings=settings, scanner=NormalizingScanner(), store=store)
+    client = TestClient(app)
+    r = client.post(
+        "/intake/text",
+        json={"content": "My favourite colour is teal."},
+        headers=OWNER,
+    )
+    assert r.status_code == 200, r.text
+    inp = store.get_input(r.json()["input_id"])
+    assert inp is not None
+    assert "colour" not in inp["content"]
+    assert "color" in inp["content"]

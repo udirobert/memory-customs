@@ -213,3 +213,46 @@ def test_visitor_policy_v2_blocks_third_person_sensitive_and_additive_cases(clie
     claims = [m["claim"] for m in client.get("/memory").json()]
     assert len(claims) == 2
     assert store.get_memory(first_id)["superseded_by"] is None
+
+
+def test_visitor_policy_update_survives_paraphrased_frames(client, store):
+    """Hidden-judge robustness: the correction need not reuse the original
+    phrasing — any unambiguous frame for the same slot must supersede."""
+    _enable_visitor_policy(client)
+    _start_visitor(client)
+
+    remembered = _chat(client, "Remember that my dog is named Rex.")
+    initial = remembered["intake"]["candidates"][0]
+    assert initial["auto_approved"] is True
+    initial_id = initial["memory_id"]
+
+    # different frame for the same slot: "i have a dog called X"
+    updated = _chat(client, "Actually, I have a dog called Milo.")
+    update = updated["intake"]["candidates"][0]
+    assert update["auto_approved"] is True, update["review"]["policy"]["blockers"]
+    assert update["review"]["policy"]["supersedes"] == initial_id
+    assert store.get_memory(initial_id)["superseded_by"] == update["memory_id"]
+
+    recall = _chat(client, "What is my dog's name?")
+    assert "Milo" in recall["short_answer"]
+    assert "Rex" not in recall["short_answer"]
+
+
+def test_visitor_policy_update_survives_residence_paraphrase(client, store):
+    _enable_visitor_policy(client)
+    _start_visitor(client)
+
+    remembered = _chat(client, "Remember that I live in Lisbon.")
+    initial = remembered["intake"]["candidates"][0]
+    assert initial["auto_approved"] is True
+    initial_id = initial["memory_id"]
+
+    updated = _chat(client, "Actually, I moved to Cairo.")
+    update = updated["intake"]["candidates"][0]
+    assert update["auto_approved"] is True, update["review"]["policy"]["blockers"]
+    assert update["review"]["policy"]["supersedes"] == initial_id
+    assert store.get_memory(initial_id)["superseded_by"] == update["memory_id"]
+
+    recall = _chat(client, "Where do I live?")
+    assert "Cairo" in recall["short_answer"]
+    assert "Lisbon" not in recall["short_answer"]

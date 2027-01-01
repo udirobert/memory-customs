@@ -121,8 +121,37 @@ def memory_slot(claim: str) -> tuple[str, str] | None:
     if match:
         return ("identity:name", match.group(1).strip())
 
+    match = re.search(r"\bcall me\s+([a-z0-9][a-z0-9 '\-]{0,80})$", text)
+    if match:
+        return ("identity:name", match.group(1).strip())
+
     match = re.search(
-        r"\bmy ([a-z0-9][a-z0-9 '\-]{0,50}?) is named\s+"
+        r"\bmy ([a-z0-9][a-z0-9 '\-]{0,50}?) is (?:named|called)\s+"
+        r"([a-z0-9][a-z0-9 '\-]{0,80})$",
+        text,
+    )
+    if match:
+        subject = " ".join(match.group(1).split())
+        value = " ".join(match.group(2).split())
+        if subject and value:
+            return (f"named:{subject}", value)
+
+    # "i have a dog called/named milo" — the called/named marker is what makes
+    # this a naming statement rather than a description, so it is safe.
+    match = re.search(
+        r"\bi have (?:a|an)\s+([a-z0-9][a-z0-9 '\-]{0,50}?) (?:named|called)\s+"
+        r"([a-z0-9][a-z0-9 '\-]{0,80})$",
+        text,
+    )
+    if match:
+        subject = " ".join(match.group(1).split())
+        value = " ".join(match.group(2).split())
+        if subject and value:
+            return (f"named:{subject}", value)
+
+    # "my dog goes by milo" — naming, not description.
+    match = re.search(
+        r"\bmy ([a-z0-9][a-z0-9 '\-]{0,50}?) goes by\s+"
         r"([a-z0-9][a-z0-9 '\-]{0,80})$",
         text,
     )
@@ -143,7 +172,16 @@ def memory_slot(claim: str) -> tuple[str, str] | None:
         if aspect and value:
             return (f"favorite:{aspect}", value)
 
-    match = re.search(r"\bi live in\s+([a-z0-9][a-z0-9 '\-]{0,80})$", text)
+    match = re.search(r"\bi(?: now)? live in\s+([a-z0-9][a-z0-9 '\-]{0,80})$", text)
+    if match:
+        return ("location:residence", " ".join(match.group(1).split()))
+
+    # moving IS a residence change — "i moved to cairo" supersedes wherever
+    # the person lived before, which is exactly the slot semantics.
+    match = re.search(
+        r"\bi (?:moved|move|relocated|am moving) to\s+([a-z0-9][a-z0-9 '\-]{0,80})$",
+        text,
+    )
     if match:
         return ("location:residence", " ".join(match.group(1).split()))
 

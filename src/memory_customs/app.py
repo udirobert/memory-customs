@@ -41,6 +41,7 @@ from . import (
     deepgram,
     fireworks,
     memory_query,
+    moderation,
     notifications,
     omega,
     passport,
@@ -81,7 +82,7 @@ from .schemas import (
     ScanVerdictOut,
     TextIntakeRequest,
 )
-from .store import Store
+from .store import Store, wall_eligible_source
 
 FIXTURES = Path(__file__).resolve().parent.parent.parent / "fixtures"
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -1095,6 +1096,8 @@ def create_app(
             indicators=verdict.indicators,
         )
 
+        canonicalize_input_at_rest(input_id, content, verdict, source_label)
+
         out_candidates: list[CandidateOut] = []
         scan_meta = f"risk {verdict.risk_score} · {verdict.risk_level}"
         if verdict.signature_valid:
@@ -1832,6 +1835,31 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 path="/",
             )
         return resp
+
+    def canonicalize_input_at_rest(
+        input_id: str, content: str, verdict, source_label: str
+    ) -> str:
+        """Persist the scan-canonical form of an input and scrub payloads.
+
+        At rest, inputs never keep attacker or visitor raw bytes beyond the
+        scan: passing inputs are rewritten to the scan-normalized safe text
+        extraction actually used (so approval revalidation and extraction
+        read one representation), and quarantined inputs are scrubbed
+        entirely — wall-eligible attack sources keep only the moderated
+        public excerpt captured at scan time. content_hash remains the
+        audit fingerprint of what was received.
+        """
+        if verdict.quarantined:
+            excerpt = ""
+            if wall_eligible_source(source_label):
+                excerpt = moderation.public_excerpt(content, 92)
+            store.rewrite_input_content(input_id, "", excerpt)
+            return ""
+        safe_text = verdict.safe_content or content
+        if safe_text != content:
+            store.rewrite_input_content(input_id, safe_text)
+        return safe_text
+
 
     @app.post("/intake/text", response_model=IntakeResponse)
     def intake_text(
@@ -2629,6 +2657,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             signature_valid=verdict.signature_valid,
             indicators=verdict.indicators,
         )
+        canonicalize_input_at_rest(input_id, claim, verdict, "owner-correction")
         if verdict.quarantined:
             store.set_input_status(input_id, "quarantined")
             store.event(

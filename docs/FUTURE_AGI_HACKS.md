@@ -108,6 +108,30 @@ The bridge is a narrow process-local sidecar commanded by
 Owner-only diagnostics are available at `/memory/omega/status` and
 `/memory/omega/search`.
 
+### 2027-01-01 — paraphrase-robust updates + no raw input at rest
+
+Two lower-tier review items are now closed:
+
+- **Update detection survives paraphrasing.** The stable-slot recognizer
+  covers additional unambiguous frames: naming (`my dog is called X`,
+  `I have a dog named X`, `my dog goes by X`, `call me X`) and residence
+  changes (`I moved/relocated/am moving to X`, `I now live in X`). Frames
+  whose values are additive or ambiguous (`my dog is brown`, bare `I am X`,
+  visiting) are still rejected by design — wrong supersession is data loss.
+  Recall tokenisation canonicalises a small auditable residence/naming
+  synonym cluster so a fact stored as "I moved to Cairo" still answers
+  "where do I live?". The hidden-judge probe matrix gained two paraphrase
+  cases (9/9 passing), and end-to-end visitor-lane tests prove a correction
+  in different words than the original still supersedes.
+- **No raw input persists at rest.** Inputs are rewritten to their canonical
+  post-scan form as soon as the scan completes: passing inputs keep the
+  scan-normalized safe text extraction actually used (approval revalidation
+  and extraction now provably read one representation), and quarantined
+  inputs are scrubbed entirely — wall-eligible attack sources keep only the
+  moderated public excerpt captured at scan time; `content_hash` remains
+  the audit fingerprint. Existing quarantined rows are scrubbed by the
+  store migration on boot, including on the live deployment.
+
 ### 2027-01-01 — Omega is now load-bearing in recall
 
 The critique that the mirror was "write-only compliance theater" is
