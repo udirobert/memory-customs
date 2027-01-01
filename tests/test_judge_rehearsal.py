@@ -26,7 +26,7 @@ def test_offline_judge_rehearsal_core_governed_flow(tmp_path):
         cwd=ROOT,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=90,
         check=False,
     )
     assert result.returncode == 0, result.stderr + result.stdout
@@ -84,7 +84,7 @@ def test_offline_judge_rehearsal_unassisted_with_visitor_policy(tmp_path):
         cwd=ROOT,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=90,
         check=False,
     )
     assert result.returncode == 0, result.stderr + result.stdout

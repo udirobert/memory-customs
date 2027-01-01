@@ -91,7 +91,9 @@ def test_public_home_is_a_landing_page_before_the_demo_workspace(client):
     home = client.get("/").text
     assert "Approval-first memory for AI agents" in home
     assert "Agent memory" in home
-    assert "that asks first." in home
+    assert "with receipts." in home
+    assert "that asks first." not in home
+
     assert "bricolage" in home
     assert (
         "For developers and teams building assistants that remember users "
@@ -374,3 +376,70 @@ def test_verification_pages_use_shared_badge_tones(client):
     ).text
     assert "mc-badge-neutral" in missing_passport
     assert 'class="badge' not in missing_passport
+
+
+def test_memories_partial_renders_desk_panel_for_live_refresh(client):
+    _seed_owner_memory(client, "I prefer aisle seats on flights.")
+    r = client.get("/partials/memories", headers=OWNER)
+    assert r.status_code == 200, r.text
+    html = r.text
+    assert 'id="profile"' in html
+    assert "What I know about you" in html
+    assert "aisle seats" in html
+    assert "memitem" in html
+    # the partial is a fragment, not the full control room
+    assert "landing-hero" not in html
+    assert 'id="queue"' not in html
+
+
+def test_memories_partial_scoped_to_visitor_namespace(client):
+    # first visit issues a visitor cookie; the partial must serve the same
+    # namespace rather than the shared demo or owner memory
+    first = client.get("/")
+    assert first.status_code == 200
+    cookie = first.cookies.get("mc_visitor")
+    if cookie:  # cookie-aware client keeps it for the next request
+        r = client.get("/partials/memories")
+        assert r.status_code == 200
+        assert "owner" not in r.text.split('id="profile"', 1)[0].lower()
+    anon = client.get("/partials/memories")
+    assert anon.status_code == 200
+    assert 'id="profile"' in anon.text
+
+
+def test_desk_live_refresh_wiring_is_present(client):
+    home = client.get("/").text
+    assert "function refreshMemoriesPanel" in home
+    assert "/partials/memories" in home
+    assert "refreshMemoriesPanel()" in home
+
+
+def test_verdict_copy_distinguishes_empty_extraction_from_policy_stop(client):
+    home = client.get("/").text
+    assert "nothing quotable in that note" in home
+    assert "policy stopped everything before your desk" in home
+    assert "candidate(s)" not in home
+    assert "function pluralize" in home
+
+
+def test_theater_character_size_wins_over_cast_rule(client):
+    home = client.get("/").text
+    assert ".chr.tv-chr" in home
+
+
+def test_visitor_policy_disclosure_renders_only_when_lane_enabled(client):
+    # off by default in code: no disclosure, no policy mention in hero copy
+    home = client.get("/").text
+    assert 'id="visitor-policy"' not in home
+    r = client.post(
+        "/memory/controls",
+        json={"auto_approve_visitor_low_risk": True},
+        headers=OWNER,
+    )
+    assert r.status_code == 200, r.text
+    home = client.get("/").text
+    assert 'id="visitor-policy"' in home
+    assert "What the visitor policy allows" in home
+    assert "not your personal stamp" in home
+    assert "visitor-low-risk-memory@v2" in home
+    assert 'href="#visitor-policy"' in home

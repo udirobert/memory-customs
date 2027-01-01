@@ -24,6 +24,7 @@ Live demo: <https://memory-customs-b3xki.sprites.app> (public, synthetic data on
 | [docs/AGENT_ACCESS.md](docs/AGENT_ACCESS.md) | Agent keys, MCP setup, preview, and memory passports |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Sprite deployment, environment, connectors, and runbooks |
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | Append-only measured evidence with dates and commit context |
+| [docs/DESIGN_REVIEW.md](docs/DESIGN_REVIEW.md) | 2027-01-01 external design critique, debate, and decisions |
 | [docs/PRIOR_ART.md](docs/PRIOR_ART.md) | Prior-art and build-window disclosure |
 | [deploy/sprites/connector-smoke.json](deploy/sprites/connector-smoke.json) | Latest redacted connector smoke evidence |
 

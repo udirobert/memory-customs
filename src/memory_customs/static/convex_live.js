@@ -36,7 +36,7 @@
     scoreEl.appendChild(chip('quarantined', board.quarantinedAtScan));
     scoreEl.appendChild(chip('persisted without authority', board.persistedWithoutApprovedAuthority));
     scoreEl.appendChild(chip('chain', board.chainVerified ? 'verified' : 'broken'));
-    if (board.chainHead) scoreEl.appendChild(chip('head', String(board.chainHead).slice(0, 12) + '…'));
+    if (board.chainHead) scoreEl.appendChild(chip('projection head', String(board.chainHead).slice(0, 12) + '…'));
   }
 
   function eventTime(value) {

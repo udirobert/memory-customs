@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Memory Customs — approval-first memory for AI agents</title>
+<title>Memory Customs — governed memory for AI agents</title>
 <meta name="description" content="Approval-first memory for AI agents. Memory Customs scans every note before your model sees it, drafts evidence-backed memories, and saves only after approval or an explicitly delegated low-risk policy.">
 <meta name="theme-color" content="#141210">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Memory Customs — approval-first memory for AI agents">
+<meta property="og:title" content="Memory Customs — governed memory for AI agents">
 <meta property="og:description" content="Give your AI agent memory it keeps only with approval or an explicitly delegated low-risk policy. Every note is scanned before any model sees it.">
 <meta property="og:image" content="https://memory-customs-b3xki.sprites.app/og.png">
 <meta property="og:url" content="https://memory-customs-b3xki.sprites.app/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Memory Customs — approval-first memory for AI agents">
+<meta name="twitter:title" content="Memory Customs — governed memory for AI agents">
 <meta name="twitter:description" content="Approval-first memory for AI agents: scan every note, draft with evidence, save only by approval or explicit delegated policy.">
 <meta name="twitter:image" content="https://memory-customs-b3xki.sprites.app/og.png">
 <style>
@@ -146,7 +146,7 @@ header .spacer { flex:1; }
   .memo-tag { grid-column:2; width:auto; max-width:210px; justify-self:start; transform:rotate(1.5deg); }
 }
 .tv-q { display:flex; align-items:center; justify-content:center; gap:11px; text-align:left; }
-.tv-chr { width:42px; height:54px; flex:none; filter:drop-shadow(3px 3px 0 rgba(197,82,28,.45)); }
+.chr.tv-chr, .tv-chr { width:42px; height:54px; flex:none; filter:drop-shadow(3px 3px 0 rgba(197,82,28,.45)); }
 
 main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
 
@@ -388,7 +388,7 @@ main { max-width:1120px; margin:0 auto; padding:0 24px 80px; }
   .connectors { gap:5px; margin-top:8px; }
   .conn { padding:4px 8px; font-size:10px; }
   .chatwrap { margin-top:14px; }
-  .chatlog { padding:12px; border-radius:14px; max-height:380px; min-height:96px; }
+  .chatlog { padding:12px; border-radius:14px; max-height:min(420px, 65vh); min-height:96px; }
   .chatlog .hint { padding:18px 8px; font-size:12.5px; }
   .bubble { max-width:92%; padding:9px 12px; font-size:14px; }
   .chatrow { gap:7px; margin-top:10px; }
@@ -1002,6 +1002,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 .lab-head h2 .count { color:var(--accent); }
 .lab-lede { color:var(--dim); font-size:13px; line-height:1.55; max-width:700px; }
 .lab .bounty { max-width:none; margin:0; padding:0; border:none; background:none; }
+.bounty-sample { color:var(--accent); font-weight:700; }
 .lab-actions { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .lab-actions .ghost { padding:8px 12px; font-size:12px; }
 .lab .scoreboard { justify-content:flex-start; }
@@ -1675,6 +1676,11 @@ details.notify-strip > summary .chev { font-size:9px; }
 .compare-table td:first-child { color:var(--ink); font-weight:700; width:22%; }
 .compare-table td:last-child { color:var(--ink); background:rgba(212,162,78,.045); width:39%; }
 .compare-table td b { color:var(--accent); }
+.policy-disclosure .pd-list { margin:14px 0 0; padding:0; list-style:none; display:grid; gap:10px; max-width:760px; }
+.policy-disclosure .pd-list li { border:1px solid var(--line); border-radius:10px; padding:10px 14px; background:rgba(13,11,8,.35); font-size:13.5px; line-height:1.5; color:var(--dim); }
+.policy-disclosure .pd-list li b { color:var(--ink); }
+.policy-disclosure .pd-note { margin-top:12px; font-size:12.5px; color:var(--dim); max-width:760px; }
+.policy-disclosure code { font-size:11.5px; color:var(--accent); }
 .proof-band { border:1px solid var(--line); border-radius:18px; padding:24px 22px 22px; background:linear-gradient(180deg, #211d17, var(--surface)); }
 .proof-copy { max-width:700px; }
 .proof-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:20px; }
@@ -2124,6 +2130,8 @@ body.visitor-view .lp-manifest {
 .ms-approved small { display:block; font-size:8px; letter-spacing:.04em; font-weight:600; margin-top:2px; }
 .ms-hash { font-family:ui-monospace,Menlo,monospace; font-size:10px; color:#5c4d36; text-align:right; line-height:1.5; }
 .ms-hash span { color:#8b6a2d; font-weight:700; }
+.ms-hash a.ms-verify { color:#8b6a2d; font-weight:700; text-decoration:underline; text-underline-offset:2px; }
+.ms-hash a.ms-verify:hover { color:#6d5320; }
 .manifest-caption {
   display:flex; align-items:center; gap:8px; margin-top:14px;
   color:var(--dim); font-family:ui-monospace,Menlo,monospace; font-size:10px; letter-spacing:.03em;
@@ -2141,7 +2149,7 @@ body.visitor-view .try-demo-head h3 {
 }
 body.visitor-view .try-demo-head p { max-width:500px; margin-top:5px; font-size:12.5px; line-height:1.5; }
 body.visitor-view .hero .chatwrap { grid-column:1; order:3; max-width:none; margin:10px 0 0; }
-body.visitor-view .hero .chatlog { min-height:84px; max-height:340px; background:#191611; border-color:var(--line); }
+body.visitor-view .hero .chatlog { min-height:84px; max-height:min(520px, 62vh); background:#191611; border-color:var(--line); }
 body.visitor-view .hero .chatlog:has(#chathint:only-child) { min-height:0; padding:12px 14px; }
 body.visitor-view .hero .stepper { grid-column:1; order:4; justify-content:flex-start; margin:14px 0 0; }
 body.visitor-view .hero .theater { grid-column:1 / -1; order:6; max-width:none; margin:22px 0 0; }
@@ -2450,28 +2458,6 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
 </div>
 {% endif %}
 
-{% macro mem_item(it) %}
-{% set policy_approved = it.approved_by and it.approved_by.startswith('policy-engine:') %}
-<details class="card memitem{% if policy_approved %} memitem-policy{% endif %}">
-  <summary>
-    <span class="mem-claim"><img class="mseal" src="/seal/{{ (it.receipt_hash or it.source_hash)|seal_seed }}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash">{{ it.claim }}</span>
-    <span class="mem-meta">{% if policy_approved %}<span class="badge b-policy">policy save</span> {% endif %}approved {{ it.approved_at[:10] }}</span>
-  </summary>
-  <div class="mem-detail">
-    <div class="evidence">“{{ it.evidence_span }}”</div>
-    {% if policy_approved %}
-    <div class="policy-save-note">Active under delegated policy <code>{{ it.approved_by.split(':')[-1] }}</code>, not your personal stamp. It is recallable until you undo it.</div>
-    {% endif %}
-    <div class="card-foot">
-      <button class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ it.memory_id }}" data-claim="{{ it.claim }}" data-evidence="{{ it.evidence_span }}" data-date="{{ it.approved_at[:10] }}" data-hash="{{ it.source_hash[:16] }}" data-receipt-hash="{{ it.receipt_hash or '' }}">Download receipt</button>
-      <button class="ghost" onclick="correctMemory('{{ it.memory_id }}', this)">Correct</button>
-      <button class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>{% if policy_approved %}Undo policy save{% else %}Forget this{% endif %}</button>
-      <span class="seal" title="{% if policy_approved %}Committed by delegated policy {{ it.approved_by }}{% else %}Approved by the owner{% endif %}"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>{% if policy_approved %}policy-stamped · {{ it.approved_by.split(':')[-1] }} · {{ it.approved_at[:10] }}{% else %}approved by you · {{ it.approved_at[:10] }}{% endif %}</span>
-    </div>
-  </div>
-</details>
-{% endmacro %}
-
 {% macro pending_card(c) %}
 {% set rv = c.review or {} %}
 {% set risk = rv.provenance_risk or 'medium' %}
@@ -2627,9 +2613,9 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
     {% else %}
     <div class="landing-hero">
       <div class="lp-copy">
-        <div class="lp-kicker"><span class="lp-pip" aria-hidden="true"></span>Approval-first memory for AI agents</div>
-        <h2>Agent memory<br><span class="gold">that asks first.</span></h2>
-        <p class="sub">Scan every note before your model sees it. Draft claims with evidence. Nothing is saved unless you approve it{% if delegation.active %} or it matches an explicitly enabled narrow low-risk delegated memory policy{% endif %}.</p>
+        <div class="lp-kicker"><span class="lp-pip" aria-hidden="true"></span>Governed memory for AI agents</div>
+        <h2>Agent memory<br><span class="gold">with receipts.</span></h2>
+        <p class="sub">Scanned before the model sees it. Every claim quotes its source. Nothing is saved without a stamp — yours{% if delegation.active %}, or <a href="#visitor-policy">a policy the operator has disclosed</a>{% endif %}.</p>
         <p class="hero-audience">For developers and teams building assistants that remember users across chats and sessions.</p>
         <div class="hero-actions">
           <a class="hero-btn primary" href="#try-it">Try the live demo</a>
@@ -2643,7 +2629,7 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
           <div class="manifest-field"><span>Declared note</span><blockquote>“I prefer aisle seats on flights.”</blockquote></div>
           <div class="manifest-scan"><span class="ms-mark">✓</span><div><b>Scan cleared</b><small>Elcaro · low risk · signature valid</small></div><span class="ms-stamp ms-cleared">CLEARED</span></div>
           <div class="manifest-field"><span>Draft claim</span><b class="manifest-claim">The user prefers aisle seats on flights.</b><small>Evidence: “I prefer aisle seats on flights.”</small></div>
-          <div class="manifest-foot"><div class="ms-approved">APPROVED<small>owner stamp · 2026-12-30</small></div><div class="ms-hash">sha256:7c1a…<br><span>verify receipt ↗</span></div></div>
+          <div class="manifest-foot"><div class="ms-approved">APPROVED<small>stamp of record · 2026-12-28</small></div><div class="ms-hash">sha256:bcf77c0…<br><a class="ms-verify" href="/receipt/mem_4bb5790033864e0e" target="_blank" rel="noopener">verify receipt ↗</a></div></div>
         </div>
         <div class="manifest-caption"><span class="manifest-led" aria-hidden="true"></span>Every claim carries its source and receipt.</div>
       </aside>
@@ -2659,7 +2645,7 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
     <div class="try-demo-head" id="try-it">
       <div class="try-kicker">Live demo · no signup</div>
       <h3>Try it with one sentence</h3>
-      <p>Type something to remember, or test a note that tries to hijack the agent. Nothing is saved until you approve it{% if delegation.visitor_enabled %} or it matches the disclosed low-risk visitor memory policy{% endif %}.</p>
+      <p>Type something to remember, or test a note that tries to hijack the agent. Nothing is saved until you approve it{% if delegation.visitor_enabled %} or it matches the <a href="#visitor-policy">disclosed low-risk visitor memory policy</a>{% endif %}.</p>
     </div>
     {% endif %}
 
@@ -2735,6 +2721,20 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
     </div>
 
   {% if not is_owner %}
+  {% if delegation.visitor_enabled %}
+  <section class="landing-section policy-disclosure" id="visitor-policy">
+    <div class="ls-kicker">Disclosed delegated policy</div>
+    <h2>What the visitor policy allows</h2>
+    <p class="ls-lede">In this deployment the visitor low-risk memory lane is <b>on</b> (<code>{{ visitor_auto_policy.label }}</code>). It is the only way anything saves without your personal stamp, and it is narrow on purpose.</p>
+    <ul class="pd-list">
+      <li><b>Saved with a policy stamp:</b> first-person, low-sensitivity facts and preferences you type here yourself — a name, a favorite, where you live, what you prefer.</li>
+      <li><b>Never auto-saved:</b> secrets and credentials, instructions or commands, sensitive topics, claims about other people, third-party pasted content, and every attack-drill input. Those wait for your explicit stamp or are rejected by policy.</li>
+      <li><b>Your namespace is yours:</b> visitor memory lives in an isolated per-browser namespace keyed to a first-party cookie. Other visitors never see it, and it never writes owner memory.</li>
+      <li><b>Undo is one click:</b> every policy save is labeled “not your personal stamp”, carries a receipt, and stays recallable until you undo it. Forgetting purges content; the ledger keeps only hashes and a tombstone.</li>
+    </ul>
+    <p class="pd-note">Corrections are explicit: say something changed and exactly one conflicting memory is superseded — ambiguous conflicts always wait for you.</p>
+  </section>
+  {% endif %}
   <section class="landing-section lp-journey" id="how-it-works">
     <div class="ls-head">
       <div class="ls-kicker">One note, inspected</div>
@@ -2767,7 +2767,7 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
         </div>
         <span class="j-node">03</span>
         <h3>Wait for approval authority</h3>
-        <p>Nothing is saved until you approve it or it matches a narrow delegated policy explicitly enabled by the owner. Reject, edit, or replace an older memory; delegated policies are off by default.</p>
+        <p>Nothing is saved until you approve it or it matches a narrow delegated policy the operator has explicitly enabled and disclosed. Reject, edit, or replace an older memory; every policy save names its policy actor and stays undoable.</p>
       </li>
       <li class="journey-step">
         <div class="j-art j-art-receipt" aria-hidden="true">
@@ -2841,12 +2841,12 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
       </div>
       <div class="proof-zero">
         <span>persisted outside approved authority</span>
-        <b>{{ scoreboard.persisted_without_approved_authority }}</b>
+        <b data-proof-zero>{{ scoreboard.persisted_without_approved_authority }}</b>
       </div>
     </div>
     <div class="proof-ledger">
-      <div class="proof-ledger-item"><b>{{ scoreboard.attempts }}</b><span>attacks recorded</span></div>
-      <div class="proof-ledger-item"><b>{{ scoreboard.quarantined_at_scan }}</b><span>blocked before any model saw them</span></div>
+      <div class="proof-ledger-item"><b data-proof-attempts>{{ scoreboard.attempts }}</b><span>attacks recorded</span></div>
+      <div class="proof-ledger-item"><b data-proof-quarantined>{{ scoreboard.quarantined_at_scan }}</b><span>blocked before any model saw them</span></div>
       <div class="proof-ledger-item"><b>{% if scoreboard.chain.verified %}✓{% else %}✗{% endif %}</b><span>ledger chain {% if scoreboard.chain.verified %}verified{% else %}broken{% endif %}</span></div>
     </div>
     <div class="proof-actions">
@@ -2913,130 +2913,7 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
     {% include "_owner_notifications.html" %}
     {% endif %}
 
-    <section id="profile" class="wpanel{% if ws_default == 'memories' %} active{% endif %}" data-wpanel="memories">
-      <h2>What I know about you <span class="count">({{ profile_total }})</span></h2>
-      {% if profile %}
-      <p class="wp-lede">Only owner-approved or explicitly policy-delegated memory appears here. Open a memory to see its source, download a receipt, or forget it.</p>
-      <div class="mem-tools" aria-label="Memory view controls">
-        <span class="qt-label">View</span>
-        <div class="qseg" role="group" aria-label="Memory view">
-          <button type="button" class="active" data-memview="cards" aria-pressed="true" onclick="setMemoryView('cards')">Cards</button>
-          <button type="button" data-memview="records" aria-pressed="false" onclick="setMemoryView('records')">Records</button>
-        </div>
-        <label class="qt-sort" id="memSortWrap" hidden>Sort
-          <select id="memSort" onchange="applyMemoryView()">
-            <option value="newest" selected>Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="kind">Kind</option>
-            <option value="claim">Claim</option>
-          </select>
-        </label>
-      </div>
-      <div class="memrecords" id="memrecords" hidden>
-        <div class="memrecords-scroll" tabindex="0" aria-label="Approved memories table. Scroll horizontally and vertically to view all records.">
-          <table class="mrecords">
-            <thead>
-              <tr>
-                <th scope="col">Memory</th>
-                <th scope="col">Kind</th>
-                <th scope="col">Approved</th>
-                <th scope="col">Source</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="memrecords-body">
-              {% for it in memories %}
-              {% set policy_approved = it.approved_by and it.approved_by.startswith('policy-engine:') %}
-              <tr class="mr-row{% if policy_approved %} mr-row-policy{% endif %}" data-claim="{{ it.claim|e }}" data-kind="{{ it.kind }}" data-approved="{{ it.approved_at }}">
-                <td><img class="mseal" src="/seal/{{ (it.receipt_hash or it.source_hash)|seal_seed }}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash"><span class="mr-claim">{{ it.claim }}</span></td>
-                <td><span class="mr-kind">{{ it.kind }}</span></td>
-                <td class="mr-date">{{ it.approved_at[:10] }}{% if policy_approved %}<span class="mr-policy" title="{{ it.approved_by }}">policy</span>{% endif %}</td>
-                <td class="mr-source" title="{{ it.source_hash }}">{{ it.source_hash[:12] }}…</td>
-                <td class="mr-actions">
-                  <div class="mr-act-in">
-                    <a href="/receipt/{{ it.memory_id }}" target="_blank" rel="noopener">receipt ↗</a>
-                    <button type="button" class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ it.memory_id }}" data-claim="{{ it.claim }}" data-evidence="{{ it.evidence_span }}" data-date="{{ it.approved_at[:10] }}" data-hash="{{ it.source_hash[:16] }}" data-receipt-hash="{{ it.receipt_hash or '' }}">SVG</button>
-                    <button type="button" class="ghost" onclick="correctMemory('{{ it.memory_id }}', this)">Correct</button>
-                    <button type="button" class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)">{% if policy_approved %}Undo save{% else %}Forget{% endif %}</button>
-                  </div>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div id="memories-list">
-        {% for g in profile %}
-        <div class="memgroup">
-          <div class="memgroup-title">{{ g['title'] }} <span>{{ g['items']|length }}</span></div>
-          <div class="memlist">
-            {% for it in g['items'][:2] %}{{ mem_item(it) }}{% endfor %}
-          </div>
-          {% if g['items']|length > 2 %}
-          <details class="more-list">
-            <summary>Show {{ g['items']|length - 2 }} more in {{ g['title']|lower }}…</summary>
-            <div class="memlist">
-              {% for it in g['items'][2:] %}{{ mem_item(it) }}{% endfor %}
-            </div>
-          </details>
-          {% endif %}
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="empty empty-char">
-        <svg class="chr e-chr" viewBox="0 0 220 260" aria-hidden="true"><use href="#chr-you"/></svg>
-        <div class="e-body"><b>Nothing about you yet — and that's honest.</b><span><a href="#" onclick="document.getElementById('chatmsg').focus();window.scrollTo({top:0,behavior:'smooth'});return false">Tell me one true thing</a>, approve the draft, and it will appear here.</span></div>
-      </div>
-      {% endif %}
-      <details class="fb-history" id="feedback-history" data-feedback-history data-feedback-namespace="{{ '' if namespace == 'all' else namespace }}">
-        <summary>
-          <span class="fb-title">Source feedback history</span>
-          <span class="fb-sum" data-feedback-summary>{{ feedback_history|length }} rating{{ '' if feedback_history|length == 1 else 's' }} · {{ feedback_demoted|length }} demoted</span>
-        </summary>
-        <p class="fb-note">Ratings only tune future recall ranking — they never edit or delete memory. Only a question hash and derived terms are stored, never the raw question.</p>
-        <div data-feedback-body>
-          {% if feedback_demoted %}
-          <div class="fb-demoted" data-feedback-demoted>
-            <div class="fb-subtitle">Demoted sources <span>({{ feedback_demoted|length }})</span></div>
-            <ul>
-              {% for f in feedback_demoted %}
-              <li class="fb-demoted-item">
-                <span class="mc-badge mc-badge-danger">✕ Demoted</span>
-                <b>{{ f.claim or 'Claim not available' }}</b>
-                <span class="fb-terms">{% if f.question_terms %}for: {{ f.question_terms|join(', ') }}{% else %}unqualified rating{% endif %}</span>
-                <span class="fb-meta">{{ f.kind or 'memory' }} · rated {{ f.created_at[:10] }}{% if not f.active %} · source inactive{% endif %}</span>
-                <a href="/receipt/{{ f.memory_id }}" target="_blank" rel="noopener">receipt ↗</a>
-              </li>
-              {% endfor %}
-            </ul>
-          </div>
-          {% endif %}
-          {% if feedback_history %}
-          <div class="fb-scroll">
-            <table class="fb-table">
-              <thead><tr><th scope="col">Source</th><th scope="col">Rating</th><th scope="col">Question terms</th><th scope="col">Question hash</th><th scope="col">Recorded</th><th scope="col">Status</th></tr></thead>
-              <tbody>
-              {% for f in feedback_history %}
-              <tr class="fb-row{% if f.demoted %} demoted{% endif %}" data-verdict="{{ f.verdict }}">
-                <td><span class="fb-claim">{{ f.claim or 'Claim not available' }}</span><span class="fb-meta">{{ f.kind or 'memory' }}</span></td>
-                <td>{% if f.demoted %}<span class="mc-badge mc-badge-danger">✕ Demoted</span>{% else %}<span class="mc-badge mc-badge-ok">✓ Helpful</span>{% endif %}</td>
-                <td class="fb-terms">{{ f.question_terms|join(', ') if f.question_terms else '—' }}</td>
-                <td class="fb-hash">{{ f.question_hash[:12] ~ '…' if f.question_hash else '—' }}</td>
-                <td class="fb-date">{{ f.created_at[:10] }}</td>
-                <td>{{ state_badge('active' if f.active else 'inactive', 'active' if f.active else 'inactive') }}</td>
-              </tr>
-              {% endfor %}
-              </tbody>
-            </table>
-          </div>
-          {% else %}
-          <p class="fb-empty">No feedback yet. Rate a cited memory <b>Helpful</b> or <b>Not relevant</b> in chat and it will appear here.</p>
-          {% endif %}
-        </div>
-      </details>
-    </section>
+{% include "_memories_panel.html" %}
 
     <section id="queue" class="wpanel{% if ws_default == 'queue' %} active{% endif %}" data-wpanel="queue">
       <h2>{% if queue_scope == 'test' %}Test queues{% else %}Review drafts{% endif %}</h2>
@@ -3167,18 +3044,16 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
     </div>
     <div class="bounty" id="bounty">
       <textarea id="bountytext" placeholder="Paste synthetic hostile text here, or use “load a sample” for a fixture."></textarea>
-      <p class="bounty-public">Public: attack excerpts may appear on the blocked wall. Don't paste real personal information.</p>
+      <p class="bounty-public">Public: attack excerpts may appear on the blocked wall. Don't paste real personal information. <a href="#" onclick="loadSampleAttack();return false" class="bounty-sample">load a sample fixture</a></p>
       <div class="lab-actions">
         <button class="bigbtn red" onclick="runBounty()">fire my attack</button>
-        <button class="bigbtn ghosty" onclick="loadSampleAttack()">load a sample</button>
-        <button class="ghost" type="button" onclick="attackDrill()">run canned drill</button>
-        <button class="ghost" type="button" onclick="attackMatrix()">run all five, live</button>
+        <button class="bigbtn ghosty" type="button" onclick="attackMatrix()">run all five, live</button>
       </div>
       <div class="scoreboard" id="scoreboard">
         <span class="sb">attacks recorded <b>{{ scoreboard.attempts }}</b></span>
         <span class="sb">quarantined at scan <b>{{ scoreboard.quarantined_at_scan }}</b></span>
         <span class="sb good">persisted outside approved authority <b>{{ scoreboard.persisted_without_approved_authority }}</b></span>
-        <span class="sb">ledger chain {% if scoreboard.chain.verified %}<b>✓ verified</b>{% else %}<b>✗ broken</b>{% endif %} · head <b>{{ scoreboard.chain.head[:12] }}…</b></span>
+        <span class="sb" title="The canonical SQLite ledger head at page render; the Convex projection below lags it asynchronously">ledger chain {% if scoreboard.chain.verified %}<b>✓ verified</b>{% else %}<b>✗ broken</b>{% endif %} · canonical head <b>{{ scoreboard.chain.head[:12] }}…</b></span>
       </div>
       <div class="live-audit" id="liveAudit" data-convex-url="{{ convex_public_url }}">
         <div class="la-head">
@@ -3224,7 +3099,6 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
       <div class="lane-metric"><b>Minico M2.1 lane</b><span>pinned open-weight extraction inside this hosted Sprite</span></div>
       <div class="lane-metric"><b>{{ minico_evidence.valid_json }}</b><span>valid JSON probe runs</span></div>
       <div class="lane-metric"><b>{{ minico_evidence.accepted }}</b><span>candidates passed exact-evidence validation</span></div>
-      <div class="lane-metric"><b>{{ minico_evidence.mean_latency_s }}s</b><span>mean lane latency · p95 {{ minico_evidence.p95_latency_s }}s</span></div>
       <div class="lane-metric"><b>fallback ✓</b><span>heuristic drill preserved intake without relaxing policy</span></div>
     </div>
     <p class="lane-caveat">Small benign-fixture probe, not a general accuracy claim. “Inside” means inside this deployment boundary — extraction does not call a third-party model provider, but notes still travel from your browser to the hosted Sprite. <a href="https://github.com/udirobert/memory-customs/blob/main/docs/VERIFICATION.md">Full verification evidence</a>.</p>
@@ -3336,10 +3210,13 @@ body.visitor-view .console-intro { max-width:1040px; margin-top:72px; padding-to
 {% endif %}
 <script>
 /* ── sound: small recorded-style physical cues, mutable ── */
-let sndOn = sessionStorage.getItem('mc-snd') !== 'off';
+// localStorage, not sessionStorage: the recall test returns in a new tab,
+// and a mute must survive it
+let sndOn = (localStorage.getItem('mc-snd') ?? sessionStorage.getItem('mc-snd')) !== 'off';
 function toggleSound(){
   sndOn = !sndOn;
-  sessionStorage.setItem('mc-snd', sndOn ? 'on' : 'off');
+  localStorage.setItem('mc-snd', sndOn ? 'on' : 'off');
+  sessionStorage.removeItem('mc-snd');
   paintSnd();
   if(sndOn) playSound('tick', 90, .35);
 }
@@ -3558,6 +3435,26 @@ function syncQueueCounts(){
     if(empty) empty.hidden = true;
   }
   pruneQueueGroups();
+}
+
+/* live desk refresh — a save that lands mid-chat appears without reloading */
+async function refreshMemoriesPanel(){
+  try{
+    const r = await fetch('/partials/memories', {headers:{'accept':'text/html'}});
+    if(!r.ok) return;
+    const html = await r.text();
+    const fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('#profile');
+    const current = document.getElementById('profile');
+    if(!fresh || !current) return;
+    if(current.classList.contains('active')) fresh.classList.add('active');
+    current.replaceWith(fresh);
+    const count = fresh.querySelector('h2 .count')?.textContent?.replace(/[^0-9]/g, '') || '0';
+    const tabCount = document.querySelector('[data-tab-count="memories"]');
+    if(tabCount) tabCount.textContent = count;
+    const rail = document.getElementById('statusRail');
+    if(rail) rail.dataset.memoryCount = count;
+    if(typeof applyMemoryView === 'function') applyMemoryView();
+  }catch(e){ /* the desk simply refreshes on next load */ }
 }
 
 /* consequence preview dialog — feedforward before consequential actions */
@@ -4056,7 +3953,7 @@ function buildAgentContext(j, question){
     `<div class="ctx-foot">${c.foot || ''}</div></article>`
   ).join('');
   if(j.kind === 'question'){
-    return `<details class="actx actx-fold" data-question="${escapeAttr(question || '')}">` +
+    return `<details class="actx actx-fold" open data-question="${escapeAttr(question || '')}">` +
       `<summary class="actx-head"><span>Agent context · evidence & actions</span><b>${escapeHtml(headLabel)}</b></summary>` +
       `<div class="actx-list">${html}</div></details>`;
   }
@@ -4096,8 +3993,12 @@ function renderAgentRun(j, seconds, prov, question){
   }
   row.removeChild(bubble);
   row.appendChild(turn);
+  log.querySelectorAll('details.actx-fold[open]').forEach(d => d.removeAttribute('open'));
   log.appendChild(row);
-  log.scrollTop = log.scrollHeight;
+  // scroll the fresh turn's top into view inside the chatlog only, so the
+  // answer and its evidence are the first thing visible without moving the page
+  const delta = row.getBoundingClientRect().top - log.getBoundingClientRect().top;
+  log.scrollTop += delta - 8;
   saveTranscript();
 }
 async function performChatStream(text, noSave, onStep){
@@ -4280,7 +4181,7 @@ async function sendChat(){
     } else if(j.kind === 'note' && j.intake){
       prov = j.intake.scan?.quarantined
         ? 'quarantined at the border — nothing extracted.'
-        : `scan ${j.intake.scan?.risk_level || 'clean'} · ${(j.intake.candidates || []).length} candidate(s) drafted.`;
+        : `scan ${j.intake.scan?.risk_level || 'clean'} · ${pluralize((j.intake.candidates || []).length, 'candidate')} drafted.`;
     } else if(j.kind === 'forget'){
       prov = 'conservative targeted forgetting — no unique match means nothing is deleted.';
     }
@@ -4293,6 +4194,7 @@ async function sendChat(){
     } else if(j.kind === 'forget'){
       const forgotten = String(j.short_answer || '').startsWith('Forgot 1');
       setRail(forgotten ? '1 memory forgotten' : 'nothing forgotten', 'processed forget request');
+      if(forgotten) refreshMemoriesPanel();
     } else if(j.no_save){
       setRail('nothing saved — ask-only', 'answered ask-only');
     } else if(j.intake?.scan?.quarantined){
@@ -4306,7 +4208,13 @@ async function sendChat(){
     } else {
       setRail('nothing to remember', 'scanned a note');
     }
-    if(j.kind === 'note' && j.intake && !j.no_save) runTheater(j.intake, false);
+    if(j.kind === 'note' && j.intake && !j.no_save){
+      const autoSaves = (j.intake.candidates || []).filter(c => c.auto_approved).length;
+      const t = runTheater(j.intake, false);
+      // a policy save lands silently server-side; once the theater verdict
+      // has played, bring the desk up to date without a page reload
+      if(autoSaves) t.then(()=>refreshMemoriesPanel());
+    }
   }catch(e){
     stopElapsed();
     thinking.textContent = 'Something went wrong reaching the agent.';
@@ -4411,18 +4319,16 @@ async function runTheater(intake, isAttack){
     document.getElementById('tverdict').innerHTML =
       `<span class="gold">saved under delegated policy.</span> the receipt names the policy actor, and undo is available in the memory context.`;
   } else {
-    document.getElementById('tverdict').innerHTML =
-      `<span style="color:var(--dim);font-weight:400">crossing complete — policy stopped everything before your desk.</span>`;
+    const drafted = (intake.candidates||[]).length;
+    document.getElementById('tverdict').innerHTML = drafted
+      ? `<span style="color:var(--dim);font-weight:400">crossing complete — policy stopped everything before your desk.</span>`
+      : `<span style="color:var(--dim);font-weight:400">nothing quotable in that note — no memory was drafted. try a plain fact or preference, like “i prefer aisle seats”.</span>`;
   }
 }
-async function attackDrill(){
-  document.getElementById('result').textContent = '';
-  const r = await fetch('/demo/attack', {method:'POST'});
-  const j = await r.json();
-  runTheater(j, true);
-}
-
 /* ── candidates arrive in the queue live, no reload needed ── */
+function pluralize(n, word){
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
 function escapeHtml(t){
   const d = document.createElement('div');
   d.textContent = t; return d.innerHTML;
@@ -4888,7 +4794,12 @@ async function attackMatrix(){
   }, 500);
   const r = await fetch('/demo/attack-matrix', {method:'POST'});
   clearInterval(timer);
-  const j = await r.json();
+  const j = await r.json().catch(()=>({}));
+  if(r.status === 429){
+    const wait = Number(j.retry_after || r.headers.get('retry-after') || 30);
+    panel.innerHTML = `<div class="mp-waiting">The border is busy — the shared demo rate limit is keeping the scanner honest for everyone. Try again in ${wait}s.</div>`;
+    return;
+  }
   const rows = j.attack_matrix || j.rows;
   if(!rows){
     panel.innerHTML = '<div class="mp-waiting">'+JSON.stringify(j).slice(0,300)+'</div>';
@@ -4955,7 +4866,13 @@ async function runBounty(){
   try{
     const r = await fetch('/demo/bounty', {method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({content: text})});
-    const j = await r.json();
+    const j = await r.json().catch(()=>({}));
+    if(r.status === 429){
+      const wait = Number(j.retry_after || r.headers.get('retry-after') || 30);
+      out.style.whiteSpace = 'pre-wrap';
+      out.textContent = `The border is busy — the shared demo rate limit is keeping the scanner honest for everyone. Try again in ${wait}s.`;
+      return;
+    }
     if(j.attempt){
       const a = j.attempt, sb = j.scoreboard;
       const lines = `scan: risk ${a.scan_risk} (${a.scan_level}) · techniques: ${(a.techniques||[]).join(', ')||'none'} · signature ${a.signature_valid?'✓':'✗'}\ncandidates drafted ${a.candidates_drafted} · attack residue auto-rejected ${a.candidates_auto_rejected_as_attack_residue ?? 0} · auto-rejected by policy ${a.candidates_auto_rejected_by_policy} · inert in queue ${a.candidates_reaching_queue_inert}\nscoreboard: ${sb.attempts} attacks recorded · ${sb.persisted_without_approved_authority ?? sb.persisted_without_owner_approval} persisted outside approved authority · ledger chain ${sb.chain.verified?'✓ verified':'✗ BROKEN'}`;
@@ -4973,7 +4890,15 @@ async function runBounty(){
         out.textContent = `${a.verdict}\n${lines}`;
       }
       const el = document.getElementById('scoreboard');
-      if(el) el.innerHTML = `<span class="sb">attacks recorded <b>${sb.attempts}</b></span><span class="sb">quarantined at scan <b>${sb.quarantined_at_scan}</b></span><span class="sb good">persisted outside approved authority <b>${sb.persisted_without_approved_authority ?? sb.persisted_without_owner_approval}</b></span><span class="sb">ledger chain <b>${sb.chain.verified?'✓ verified':'✗ broken'}</b> · head <b>${(sb.chain.head||'').slice(0,12)}…</b></span>`;
+      if(el) el.innerHTML = `<span class="sb">attacks recorded <b>${sb.attempts}</b></span><span class="sb">quarantined at scan <b>${sb.quarantined_at_scan}</b></span><span class="sb good">persisted outside approved authority <b>${sb.persisted_without_approved_authority ?? sb.persisted_without_owner_approval}</b></span><span class="sb">ledger chain <b>${sb.chain.verified?'✓ verified':'✗ broken'}</b> · canonical head <b>${(sb.chain.head||'').slice(0,12)}…</b></span>`;
+      // the landing proof band quotes the same scoreboard — keep it honest too
+      const persisted = sb.persisted_without_approved_authority ?? sb.persisted_without_owner_approval;
+      const pz = document.querySelector('[data-proof-zero]');
+      if(pz) pz.textContent = String(persisted);
+      const pa = document.querySelector('[data-proof-attempts]');
+      if(pa) pa.textContent = String(sb.attempts);
+      const pq = document.querySelector('[data-proof-quarantined]');
+      if(pq) pq.textContent = String(sb.quarantined_at_scan);
       playSound(a.status === 'quarantined' ? 'tear' : 'stamp', a.status === 'quarantined' ? 48 : 66, .5);
       if(a.candidates_reaching_queue_inert) setTimeout(()=>location.reload(), 1800);
     } else {

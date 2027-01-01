@@ -68,6 +68,11 @@ Public verification routes fail closed and withhold claim text when invalid.
   `not_relevant` rating with the source claim, derived question terms, question
   hash, timestamp, and active status. Never returns raw question text.
 - `GET /agent/profile` — memory profile summary for caller namespace.
+- `GET /partials/memories` — HTML fragment re-render of the "What I know
+  about you" desk panel for the caller's namespace, used by the control room
+  to refresh the desk live after a policy save lands mid-chat. Scoped exactly
+  like `/agent/profile`: anonymous callers see only their own visitor
+  namespace or the shared demo namespace.
 - `GET /memory` — active memories for caller scope.
 - `POST /memory/query` — recall with provenance (lexical + semantic).
 - `GET /memory/pending` — pending drafts in caller scope. Owner callers

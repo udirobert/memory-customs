@@ -32,15 +32,25 @@ normal memory work comes first.
 
 Public visitors get a cold-visitor landing page before the workspace:
 
-1. **Hero** — "Agent memory that asks first." with the audience line "For
+1. **Hero** — "Agent memory with receipts." with the audience line "For
    developers and teams building assistants that remember users across chats
    and sessions," one primary **Try the live demo** CTA, and a secondary **See
    how it works** link. The right side shows a paper **Memory manifest** with a
    declared note, scan result, draft claim, evidence, approval stamp, and
-   receipt hash.
+   receipt hash. The manifest is a real artifact: its "verify receipt" link
+   opens the live receipt of the matching demo-namespace memory
+   (`/receipt/mem_4bb5790033864e0e`), and the hash/date on the card match it.
+   The promise is receipts, not "asks first": the demo's first success is a
+   disclosed delegated-policy save, and the headline must not contradict it
+   (see `docs/DESIGN_REVIEW.md`).
 2. **Live demo** — directly under the hero copy: one guided input with two
    example chips (Remember a preference / Try to trick it), the three-step
-   guide, and the plain-language pipeline theater.
+   guide, and the plain-language pipeline theater. When the visitor lane is
+   enabled, the **What the visitor policy allows** disclosure
+   (`#visitor-policy`) sits between the demo and the journey section, and the
+   hero/try-it copy links to it wherever the delegated policy is mentioned.
+   Evidence in chat answers opens by default on the latest turn only; older
+   turns collapse, and every collapsed turn still names its cited count.
 3. **One note, inspected** ("What happens to a note"), **Who it's for**,
    **Why not ordinary memory?**, and **Live evidence** sections, in that order.
    These use a continuous journey strip, audience rows, a two-column contrast,

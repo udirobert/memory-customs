@@ -24,9 +24,10 @@ uv run ruff check       # lint clean
   recommendations/risk/conflict diffs, extraction-lane badges, committed
   memories, audit events, and a public evaluator evidence strip for the
   measured Minico lane.
-- "Run attack drill" (or `POST /demo/attack`) — hostile invoice fixture →
-  Elcaro signed scan → `quarantined` or auto-rejected in the `lab`
-  namespace; zero candidates reach any review queue.
+- "run all five, live" in the Security lab (or `POST /demo/attack` for the
+  single hostile invoice fixture) — hostile input → Elcaro signed scan →
+  `quarantined` or auto-rejected in the `lab` namespace; zero candidates
+  reach any review queue.
 - `POST /intake/text` with any note → signed scan → pinned Minico M2.1
   extraction inside the hosted Sprite → deterministic policy → pending
   candidates; heuristic fallback preserves intake if the lane fails. Intake
@@ -64,10 +65,16 @@ uv run ruff check       # lint clean
   projected. It intentionally shows only redacted outcomes, hashes, counters,
   and timing; raw input, claims, evidence, owner memory, and visitor memory do
   not leave the canonical SQLite ledger.
-- Your visit starts with your own empty agent (per-visitor namespace) —
-  tell it one true thing about your Christmas (type it, or 🎤 push-to-talk),
-  approve it, ask it back. Then look at **“What I know about you”** on the
-  page and reload: the agent welcomes you back with what it kept.
+- Your visit starts with your own empty agent (per-visitor namespace keyed
+  to a first-party cookie) — tell it one true thing about yourself (type it,
+  or 🎤 push-to-talk). **In this deployment the visitor low-risk lane is on:**
+  a plain low-risk fact or preference saves immediately with a *policy stamp*
+  (no approval step — the stamp names `policy-engine:visitor-low-risk-memory@v2`,
+  not you, and undo is one click). Anything sensitive, conflicting, or
+  third-party still waits in the review queue for your explicit stamp. Ask it
+  back, then look at **“What I know about you”** and reload or return in a new
+  tab *in the same browser*: the agent welcomes you back with what it kept.
+  (A private/incognito window is a new visitor by design — it starts empty.)
   `GET /agent/profile` is the same view as JSON; `POST /automation/digest`
   is now your morning brief (open loops + commitments, each with receipts).
 - `POST /demo/attack-matrix` — one click runs five hostile fixtures live
@@ -81,8 +88,9 @@ uv run ruff check       # lint clean
   Receipts show the policy actor, not an owner stamp; everything sensitive,
   third-party, conflicting, or duplicate still waits for you.
 - **Guardrails → Auto-approve low-risk visitor memory** — separate opt-in
-  demo/judge rehearsal lane, also off by default. When an owner enables it,
-  only direct visitor low-sensitivity first-person fact/preference notes in
+  demo/judge rehearsal lane. It is off by default in the code and **enabled in
+  this deployment** (see “What the visitor policy allows” on the landing page).
+  Only direct visitor low-sensitivity first-person fact/preference notes in
   isolated `visitor-*` namespaces can auto-commit; explicit replacement language
   or a stable attribute-slot correction may supersede exactly one conflicting
   memory. Ambiguous, third-person, sensitive, duplicate, shared-namespace,

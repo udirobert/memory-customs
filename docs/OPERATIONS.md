@@ -294,3 +294,24 @@ scheduler to wake the agent.
 - Checkpoint before risky changes:
   `sprite checkpoint create -s memory-customs`.
 - Persistent memory survives sleep/wake; verify readback after wake.
+
+## Judging-window configuration (Future AGI, Jan 9–16)
+
+Judges may share one venue egress IP, and the demo rate limits are per-IP.
+Before the judging window, raise the limits via environment (no code change
+needed) and plan to restore them after:
+
+- `MC_RATE_LIMIT_PER_MIN` (default 30) — generic POST budget; consider 60.
+- `MC_ATTACK_RATE_LIMIT_PER_MIN` (default 6) — bounty/attack-matrix budget;
+  consider 20 for a venue full of judges firing attacks at once.
+- `MC_AI_RATE_LIMIT_PER_MIN` (default 12) — chat/intake budget; consider 24.
+
+Validation failures (422) no longer consume these buckets — only attempts
+that actually reach the scanner do — but the limits are still per-IP.
+The attack lab renders 429s honestly ("The border is busy — try again in
+Ns") rather than failing silently.
+
+Pre-submission AuthKit task (manual, WorkOS dashboard): the hosted sign-in
+page domain reads `joyful-sail-42-staging.authkit.app`. Rename the AuthKit
+instance or configure a production/custom domain so judges never see
+"staging" in the URL bar.

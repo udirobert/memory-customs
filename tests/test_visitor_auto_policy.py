@@ -52,7 +52,8 @@ def test_visitor_policy_supports_unassisted_remember_update_and_forget(client, s
     assert "policy save" in home
     assert "Undo policy save" in home
     assert "policy-stamped" in home
-    assert "explicitly enabled narrow low-risk delegated memory policy" in home
+    assert "What the visitor policy allows" in home
+    assert "the only way anything saves without your personal stamp" in home
     assert "lane-evidence" in home
 
     memories = client.get("/memory").json()

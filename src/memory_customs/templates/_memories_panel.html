@@ -1,0 +1,147 @@
+{% from "_macros.html" import state_badge %}
+{% macro mem_item(it) %}
+{% set policy_approved = it.approved_by and it.approved_by.startswith('policy-engine:') %}
+<details class="card memitem{% if policy_approved %} memitem-policy{% endif %}">
+  <summary>
+    <span class="mem-claim"><img class="mseal" src="/seal/{{ (it.receipt_hash or it.source_hash)|seal_seed }}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash">{{ it.claim }}</span>
+    <span class="mem-meta">{% if policy_approved %}<span class="badge b-policy">policy save</span> {% endif %}approved {{ it.approved_at[:10] }}</span>
+  </summary>
+  <div class="mem-detail">
+    <div class="evidence">“{{ it.evidence_span }}”</div>
+    {% if policy_approved %}
+    <div class="policy-save-note">Active under delegated policy <code>{{ it.approved_by.split(':')[-1] }}</code>, not your personal stamp. It is recallable until you undo it.</div>
+    {% endif %}
+    <div class="card-foot">
+      <button class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ it.memory_id }}" data-claim="{{ it.claim }}" data-evidence="{{ it.evidence_span }}" data-date="{{ it.approved_at[:10] }}" data-hash="{{ it.source_hash[:16] }}" data-receipt-hash="{{ it.receipt_hash or '' }}">Download receipt</button>
+      <button class="ghost" onclick="correctMemory('{{ it.memory_id }}', this)">Correct</button>
+      <button class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>{% if policy_approved %}Undo policy save{% else %}Forget this{% endif %}</button>
+      <span class="seal" title="{% if policy_approved %}Committed by delegated policy {{ it.approved_by }}{% else %}Approved by the owner{% endif %}"><svg class="you-mini" viewBox="0 0 64 64" aria-hidden="true"><use href="#chr-you-badge"/></svg>{% if policy_approved %}policy-stamped · {{ it.approved_by.split(':')[-1] }} · {{ it.approved_at[:10] }}{% else %}approved by you · {{ it.approved_at[:10] }}{% endif %}</span>
+    </div>
+  </div>
+</details>
+{% endmacro %}
+
+    <section id="profile" class="wpanel{% if ws_default == 'memories' %} active{% endif %}" data-wpanel="memories">
+      <h2>What I know about you <span class="count">({{ profile_total }})</span></h2>
+      {% if profile %}
+      <p class="wp-lede">Only owner-approved or explicitly policy-delegated memory appears here. Open a memory to see its source, download a receipt, or forget it.</p>
+      <div class="mem-tools" aria-label="Memory view controls">
+        <span class="qt-label">View</span>
+        <div class="qseg" role="group" aria-label="Memory view">
+          <button type="button" class="active" data-memview="cards" aria-pressed="true" onclick="setMemoryView('cards')">Cards</button>
+          <button type="button" data-memview="records" aria-pressed="false" onclick="setMemoryView('records')">Records</button>
+        </div>
+        <label class="qt-sort" id="memSortWrap" hidden>Sort
+          <select id="memSort" onchange="applyMemoryView()">
+            <option value="newest" selected>Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="kind">Kind</option>
+            <option value="claim">Claim</option>
+          </select>
+        </label>
+      </div>
+      <div class="memrecords" id="memrecords" hidden>
+        <div class="memrecords-scroll" tabindex="0" aria-label="Approved memories table. Scroll horizontally and vertically to view all records.">
+          <table class="mrecords">
+            <thead>
+              <tr>
+                <th scope="col">Memory</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Approved</th>
+                <th scope="col">Source</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="memrecords-body">
+              {% for it in memories %}
+              {% set policy_approved = it.approved_by and it.approved_by.startswith('policy-engine:') %}
+              <tr class="mr-row{% if policy_approved %} mr-row-policy{% endif %}" data-claim="{{ it.claim|e }}" data-kind="{{ it.kind }}" data-approved="{{ it.approved_at }}">
+                <td><img class="mseal" src="/seal/{{ (it.receipt_hash or it.source_hash)|seal_seed }}.svg" alt="" loading="lazy" title="Customs seal derived from this receipt's hash"><span class="mr-claim">{{ it.claim }}</span></td>
+                <td><span class="mr-kind">{{ it.kind }}</span></td>
+                <td class="mr-date">{{ it.approved_at[:10] }}{% if policy_approved %}<span class="mr-policy" title="{{ it.approved_by }}">policy</span>{% endif %}</td>
+                <td class="mr-source" title="{{ it.source_hash }}">{{ it.source_hash[:12] }}…</td>
+                <td class="mr-actions">
+                  <div class="mr-act-in">
+                    <a href="/receipt/{{ it.memory_id }}" target="_blank" rel="noopener">receipt ↗</a>
+                    <button type="button" class="ghost receipt-btn" onclick="downloadReceipt(this)" data-id="{{ it.memory_id }}" data-claim="{{ it.claim }}" data-evidence="{{ it.evidence_span }}" data-date="{{ it.approved_at[:10] }}" data-hash="{{ it.source_hash[:16] }}" data-receipt-hash="{{ it.receipt_hash or '' }}">SVG</button>
+                    <button type="button" class="ghost" onclick="correctMemory('{{ it.memory_id }}', this)">Correct</button>
+                    <button type="button" class="ghost" onclick="forgetMemory('{{ it.memory_id }}', this)">{% if policy_approved %}Undo save{% else %}Forget{% endif %}</button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="memories-list">
+        {% for g in profile %}
+        <div class="memgroup">
+          <div class="memgroup-title">{{ g['title'] }} <span>{{ g['items']|length }}</span></div>
+          <div class="memlist">
+            {% for it in g['items'][:2] %}{{ mem_item(it) }}{% endfor %}
+          </div>
+          {% if g['items']|length > 2 %}
+          <details class="more-list">
+            <summary>Show {{ g['items']|length - 2 }} more in {{ g['title']|lower }}…</summary>
+            <div class="memlist">
+              {% for it in g['items'][2:] %}{{ mem_item(it) }}{% endfor %}
+            </div>
+          </details>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty empty-char">
+        <svg class="chr e-chr" viewBox="0 0 220 260" aria-hidden="true"><use href="#chr-you"/></svg>
+        <div class="e-body"><b>Nothing about you yet — and that's honest.</b><span><a href="#" onclick="document.getElementById('chatmsg').focus();window.scrollTo({top:0,behavior:'smooth'});return false">Tell me one true thing</a>, approve the draft, and it will appear here.</span></div>
+      </div>
+      {% endif %}
+      <details class="fb-history" id="feedback-history" data-feedback-history data-feedback-namespace="{{ '' if namespace == 'all' else namespace }}">
+        <summary>
+          <span class="fb-title">Source feedback history</span>
+          <span class="fb-sum" data-feedback-summary>{{ feedback_history|length }} rating{{ '' if feedback_history|length == 1 else 's' }} · {{ feedback_demoted|length }} demoted</span>
+        </summary>
+        <p class="fb-note">Ratings only tune future recall ranking — they never edit or delete memory. Only a question hash and derived terms are stored, never the raw question.</p>
+        <div data-feedback-body>
+          {% if feedback_demoted %}
+          <div class="fb-demoted" data-feedback-demoted>
+            <div class="fb-subtitle">Demoted sources <span>({{ feedback_demoted|length }})</span></div>
+            <ul>
+              {% for f in feedback_demoted %}
+              <li class="fb-demoted-item">
+                <span class="mc-badge mc-badge-danger">✕ Demoted</span>
+                <b>{{ f.claim or 'Claim not available' }}</b>
+                <span class="fb-terms">{% if f.question_terms %}for: {{ f.question_terms|join(', ') }}{% else %}unqualified rating{% endif %}</span>
+                <span class="fb-meta">{{ f.kind or 'memory' }} · rated {{ f.created_at[:10] }}{% if not f.active %} · source inactive{% endif %}</span>
+                <a href="/receipt/{{ f.memory_id }}" target="_blank" rel="noopener">receipt ↗</a>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+          {% if feedback_history %}
+          <div class="fb-scroll">
+            <table class="fb-table">
+              <thead><tr><th scope="col">Source</th><th scope="col">Rating</th><th scope="col">Question terms</th><th scope="col">Question hash</th><th scope="col">Recorded</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+              {% for f in feedback_history %}
+              <tr class="fb-row{% if f.demoted %} demoted{% endif %}" data-verdict="{{ f.verdict }}">
+                <td><span class="fb-claim">{{ f.claim or 'Claim not available' }}</span><span class="fb-meta">{{ f.kind or 'memory' }}</span></td>
+                <td>{% if f.demoted %}<span class="mc-badge mc-badge-danger">✕ Demoted</span>{% else %}<span class="mc-badge mc-badge-ok">✓ Helpful</span>{% endif %}</td>
+                <td class="fb-terms">{{ f.question_terms|join(', ') if f.question_terms else '—' }}</td>
+                <td class="fb-hash">{{ f.question_hash[:12] ~ '…' if f.question_hash else '—' }}</td>
+                <td class="fb-date">{{ f.created_at[:10] }}</td>
+                <td>{{ state_badge('active' if f.active else 'inactive', 'active' if f.active else 'inactive') }}</td>
+              </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="fb-empty">No feedback yet. Rate a cited memory <b>Helpful</b> or <b>Not relevant</b> in chat and it will appear here.</p>
+          {% endif %}
+        </div>
+      </details>
+    </section>

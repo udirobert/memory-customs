@@ -125,6 +125,32 @@ def _redact_ledger_events(events: list[dict]) -> list[dict]:
     return redacted
 
 
+def _is_harness_event(event: dict) -> bool:
+    """Operational rehearsal/verification-harness noise, not demo evidence.
+
+    Probe-matrix and cleanup scripts reject their fixture candidates in bulk
+    with machine-generated reasons; those rejections are real ledger events
+    (and stay in the verified chain) but they are not visitor or judge
+    interactions, so the public demo ledger view omits them.
+    """
+    payload = event.get("payload") or {}
+    if not isinstance(payload, dict):
+        return False
+    text = " ".join(
+        str(payload.get(k) or "") for k in ("reason", "note", "source", "detail")
+    ).lower()
+    markers = (
+        "probe matrix",
+        "probe_matrix",
+        "verification_cleanup",
+        "browser_verification",
+        "review_annotation_probe",
+        "rehearsal cleanup",
+        "test harness",
+    )
+    return any(m in text for m in markers)
+
+
 def create_app(
     settings: Settings | None = None,
     scanner: Scanner | None = None,
@@ -319,7 +345,17 @@ def create_app(
                     return limited
                 bucket.append(now)
                 hits[bucket_key] = bucket
-        return await call_next(request)
+        response = await call_next(request)
+        # Validation failures never reached the scanner, so they don't
+        # consume the tighter attack/ai/audio demo budget — otherwise a few
+        # malformed probes (or judges sharing one venue egress IP) burn the
+        # window without ever exercising the border.
+        if request.method == "POST" and response.status_code == 422:
+            for bucket_key, _limit in buckets:
+                bucket = hits.get(bucket_key, [])
+                if now in bucket:
+                    bucket.remove(now)
+        return response
 
     def _same_origin_request(request: Request) -> bool:
         if request.headers.get("sec-fetch-site") == "cross-site":
@@ -1645,11 +1681,15 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             pending,
             controls=review_annotation_controls(authorized),
         )
-        events = _redact_ledger_events(
-            store.recent_events(50)
-            if authorized
-            else store.recent_events(50, public_only=True)
-        )
+        if authorized:
+            events = _redact_ledger_events(store.recent_events(50))
+        else:
+            public_events = [
+                e
+                for e in store.recent_events(200, public_only=True)
+                if not _is_harness_event(e)
+            ][:50]
+            events = _redact_ledger_events(public_events)
         feedback_items = feedback_entries(namespace)
         resp = TEMPLATES.TemplateResponse(
             request,
@@ -1722,13 +1762,17 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
             },
         )
         if issued_visitor:
+            # TLS terminates at the hosting proxy, so request.url.scheme is
+            # http internally even on the https deployment; trust the
+            # forwarded proto. Local http dev/tests still round-trip the
+            # cookie instead of silently falling back to the shared demo
+            # namespace.
+            forwarded = request.headers.get("x-forwarded-proto", "")
+            is_https = request.url.scheme == "https" or forwarded == "https"
             resp.set_cookie(
                 VISITOR_COOKIE, issued_visitor,
                 max_age=30 * 86400, httponly=True, samesite="lax",
-                # Secure on the real (https) deployment; conditional so local
-                # http dev/tests still round-trip the cookie instead of
-                # silently falling back to the shared demo namespace.
-                secure=request.url.scheme == "https",
+                secure=is_https,
                 path="/",
             )
         return resp
@@ -2694,6 +2738,40 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
                 "never silently overwritten."
             ),
         }
+
+    @app.get("/partials/memories", response_class=HTMLResponse)
+    def memories_panel_partial(
+        request: Request,
+        x_owner_token: str | None = Header(default=None),
+    ):
+        """Live re-render of the 'What I know about you' desk panel, so a
+        save that lands mid-chat can appear without a full page reload."""
+        authorized = owner_authorized(request, x_owner_token)
+        namespace = public_namespace(request, authorized)
+        memories = [
+            MemoryOut(
+                **{
+                    **m,
+                    "receipt_hash": receipts.proof_for_memory(store, m)["receipt_hash"],
+                }
+            )
+            for m in store.active_memories(namespace)
+        ]
+        feedback_items = feedback_entries(namespace)
+        return TEMPLATES.TemplateResponse(
+            request,
+            "_memories_panel.html",
+            {
+                "memories": memories,
+                "profile": memory_query.profile_groups(store, namespace),
+                "profile_total": len(memories),
+                "feedback_history": feedback_items,
+                "feedback_demoted": [f for f in feedback_items if f["demoted"]],
+                "namespace": namespace or "all",
+                "is_owner": authorized,
+                "ws_default": "",
+            },
+        )
 
     # ── owner-managed agent grants (Memory Passport access) ──────────────
 
