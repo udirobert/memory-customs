@@ -176,3 +176,54 @@ giant 0, the four-gate theater (fixed), the receipt verification page,
 the conflict card, the hazard tape, "not your personal stamp", "code
 decides what becomes memory — models only propose", the honest
 disclaimers that name their own limits.
+
+## Craft overhaul round — shipped 2027-01-01 (commit 2406abe)
+
+A second external review round produced eight concept frames; the adopted
+work followed one principle: the craft that wins is the craft that proves.
+What shipped, and how each frame was resolved:
+
+- **#6 stamp system — adopted.** Red is now hostile-only. Scan results are
+  outline CLEARED (a machine scan, not a decision), human approval is solid
+  green APPROVED, delegated-policy saves are dashed amber AUTO-SAVED with
+  "not your personal stamp" microcopy. Shape and weight carry the semantics,
+  not just color.
+- **#4 redacted wall — adopted.** Moderation markers (`[email redacted]`
+  etc.) render as ink redaction bars with the turbulence filter. The visual
+  redaction is literally honest: the bar appears exactly where the
+  moderation layer redacted.
+- **#3 ledger hash continuity — adopted as schematic, not photorealism.**
+  Each ledger row shows its inbound hash fragment (dim) and its own
+  fragment (bright); adjacent rows share the handoff, hover cross-highlights
+  twins, and the verified chain head fragment is shown in the proof band.
+  Known limitation: the visitor-filtered ledger is not chain-adjacent, so
+  fragment twinning is exact only in the unfiltered owner view.
+- **#2 border gate — mined, not adopted.** The conveyor skeuomorphism was
+  rejected (wrong design language, motion as decoration). Adopted the two
+  honest pieces: real server-measured scan/extraction timing chips in the
+  theater gates, and quarantined notes now physically drop into a
+  quarantine bin at the scan gate instead of merely ending.
+- **#8 ink hero — adopted as static/procedural bake.** Banknote-engraving
+  frame and hatch on the manifest (pure CSS, no shader), subtle pointer
+  tilt on fine-pointer devices, reduced-motion safe.
+- **#1 hero replay — adopted only as its honest kernel.** One scan-beam
+  pass over the manifest on page load ending in the stamp-in; no canned
+  loop, no scripted crossing.
+- **#5 receipt thermal print — adopted.** Torn zigzag bottom edge on the
+  receipt panel. The claim stays serif deliberately: document hierarchy
+  beats thermal literalism.
+- **#7 director mode — adopted as video-production tooling.** Press D on
+  the visitor view: a scripted end-to-end crossing (teach, theater, desk,
+  hostile, quarantine, wall, ledger) over the real DOM with an on-screen
+  scene indicator; Escape aborts. Exists to capture the demo video; judges
+  are async, so it is capture tooling, not a presentation mode.
+
+Noise cuts shipped with the round: audience filler section removed
+(positioning line folded into the comparison), feedback history hidden
+while empty, mobile header no longer wraps to three rows, emoji replaced
+with consistent inline SVG icons, headings bright ink sentence case,
+Elcaro defined inline at first mention.
+
+Verification: 204 passed / 4 skipped on the Daytona remote runner, ruff
+clean, live smoke of the full judge flow against production including
+omega-corroborated paraphrase recall.

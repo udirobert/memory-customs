@@ -53,3 +53,19 @@ uv run ruff check
 Also verify connector readback, persistent memory across Sprite sleep/wake,
 and the attack drill before submission. Do not claim connectors work from
 configuration alone; verify a real write/query/upload/readback path.
+
+## Remote verification workflow (added 2027-01-01)
+
+The Mac is CPU/space constrained — run the suite in the Daytona sandbox, not
+locally. The session scripts live in /tmp (recreate if gone):
+
+- `/tmp/mc-sync-test.sh` — tars the working tree (src, tests, scripts,
+  deploy, docs, fixtures, root markdown, omega bridge manifests), copies it
+  to the sandbox, extracts, strips macOS `._*` artifacts, runs pytest.
+- `/tmp/mc-ruff.sh` — ruff check in the sandbox.
+- Sandbox id in `/tmp/mc-sandbox-id` (2 CPU / 4GB / 10GB, persistent,
+  uv-synced `.venv` with dev extras already installed).
+
+For local visual iteration only, a lightweight render server is fine:
+`PYTHONPATH=src .venv/bin/python /tmp/mc_devserver.py` (StaticScanner, port
+8402, no test suite — that part is cheap).
