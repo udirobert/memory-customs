@@ -1070,6 +1070,7 @@ def create_app(
         if is_attack_source(source_label):
             namespace = settings.lab_namespace
 
+        intake_started = time.monotonic()
         content_hash = "sha256:" + hashlib.sha256(content.encode()).hexdigest()
         input_id = store.add_input(
             kind=kind,
@@ -1080,7 +1081,9 @@ def create_app(
             namespace=namespace,
             status="received",
         )
+        scan_started = time.monotonic()
         verdict = _scan_fail_closed(content, input_id)
+        scan_ms = int((time.monotonic() - scan_started) * 1000)
 
         scan_id = store.add_scan(
             input_id=input_id,
@@ -1148,6 +1151,10 @@ def create_app(
                 status="quarantined",
                 scan=scan_out(verdict, scan_id),
                 candidates=[],
+                timings={
+                    "scan_ms": scan_ms,
+                    "total_ms": int((time.monotonic() - intake_started) * 1000),
+                },
             )
         notify(
             {
@@ -1387,6 +1394,11 @@ def create_app(
             scan=scan_out(verdict, scan_id),
             candidates=out_candidates,
             extraction=extraction_meta,
+            timings={
+                "scan_ms": scan_ms,
+                "extract_ms": extraction_run.latency_ms,
+                "total_ms": int((time.monotonic() - intake_started) * 1000),
+            },
         )
 
     # ── scoped agent actions + MCP tools ─────────────────────────────────
@@ -2480,7 +2492,7 @@ GET  /seal/{{seed}}.svg     deterministic visual seal for a receipt hash
         elif resp.candidates:
             reply = (
                 f"Scanned clean ({resp.scan.risk_level}, signed). I drafted "
-                f"{len(resp.candidates)} memory candidate(s) — nothing is remembered "
+                f"{len(resp.candidates)} memory candidate{'s' if len(resp.candidates) != 1 else ''} — nothing is remembered "
                 "until you stamp it in the queue."
             )
             short_answer = (

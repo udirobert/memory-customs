@@ -109,8 +109,9 @@ def test_public_home_is_a_landing_page_before_the_demo_workspace(client):
     assert 'class="nav-cta" href="#try-it"' in home
     assert "What happens to a note" in home
     assert 'class="journey"' in home
-    assert "Built for agents that remember people" in home
-    assert 'class="who-list"' in home
+    assert "Built for agents that remember people" not in home
+    assert 'class="who-list"' not in home
+    assert "Not a chatbot and not a vector database." in home
     assert "A memory layer with a gate in front of it" in home
     assert 'class="why-board"' in home
     assert 'class="compare-table"' not in home
@@ -135,7 +136,6 @@ def test_public_home_is_a_landing_page_before_the_demo_workspace(client):
         'class="landing-hero"',
         'id="try-it"',
         'id="how-it-works"',
-        'id="who-its-for"',
         'id="why"',
         'id="proof"',
         'id="demo-workspace"',

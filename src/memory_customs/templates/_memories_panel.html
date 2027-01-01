@@ -98,7 +98,7 @@
         <div class="e-body"><b>Nothing about you yet — and that's honest.</b><span><a href="#" onclick="document.getElementById('chatmsg').focus();window.scrollTo({top:0,behavior:'smooth'});return false">Tell me one true thing</a>, approve the draft, and it will appear here.</span></div>
       </div>
       {% endif %}
-      <details class="fb-history" id="feedback-history" data-feedback-history data-feedback-namespace="{{ '' if namespace == 'all' else namespace }}">
+      <details class="fb-history" id="feedback-history" data-feedback-history hidden data-feedback-namespace="{{ '' if namespace == 'all' else namespace }}">
         <summary>
           <span class="fb-title">Source feedback history</span>
           <span class="fb-sum" data-feedback-summary>{{ feedback_history|length }} rating{{ '' if feedback_history|length == 1 else 's' }} · {{ feedback_demoted|length }} demoted</span>

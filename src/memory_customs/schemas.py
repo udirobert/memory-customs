@@ -128,6 +128,7 @@ class IntakeResponse(BaseModel):
     scan: ScanVerdictOut
     candidates: list[CandidateOut] = Field(default_factory=list)
     extraction: dict[str, Any] | None = None
+    timings: dict[str, int] | None = None
 
 
 class QueryRequest(BaseModel):
