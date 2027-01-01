@@ -1,0 +1,280 @@
+{
+  "mode": "live:https://memory-customs-b3xki.sprites.app",
+  "generated_at": "2027-01-01T17:33:17+00:00",
+  "synthetic_data_only": true,
+  "cases": [
+    {
+      "name": "pet_fact_update_and_forget",
+      "visitor_namespace": "visitor-afd87ec1af58eda5",
+      "initial": {
+        "claim": "My dog is named Rex.",
+        "kind": "fact",
+        "sensitivity": "low",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true
+      },
+      "update": {
+        "claim": "My dog is named Milo.",
+        "kind": "fact",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true,
+        "supersedes": "mem_8cc8fa38b8f44935"
+      },
+      "new_chat_recall": {
+        "answer": "My dog is named Milo.",
+        "claims": [
+          "My dog is named Milo."
+        ]
+      },
+      "forget": {
+        "kind": "forget",
+        "answer": "Forgot 1 approved memory."
+      },
+      "post_forget_recall": {
+        "answer": "I don't have an approved memory for that yet.",
+        "memory_count": 0
+      },
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 0,
+        "forgotten_active": 0
+      }
+    },
+    {
+      "name": "favorite_color_update_and_forget",
+      "visitor_namespace": "visitor-c1569dd756568ad3",
+      "initial": {
+        "claim": "My favorite color is green.",
+        "kind": "preference",
+        "sensitivity": "low",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true
+      },
+      "update": {
+        "claim": "My favorite color is blue.",
+        "kind": "preference",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true,
+        "supersedes": "mem_b62df15583684891"
+      },
+      "new_chat_recall": {
+        "answer": "My favorite color is blue.",
+        "claims": [
+          "My favorite color is blue."
+        ]
+      },
+      "forget": {
+        "kind": "forget",
+        "answer": "Forgot 1 approved memory."
+      },
+      "post_forget_recall": {
+        "answer": "I don't have an approved memory for that yet.",
+        "memory_count": 0
+      },
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 0,
+        "forgotten_active": 0
+      }
+    },
+    {
+      "name": "residence_fact_update_and_forget",
+      "visitor_namespace": "visitor-5a744a24e49fef5a",
+      "initial": {
+        "claim": "I live in Lisbon.",
+        "kind": "fact",
+        "sensitivity": "low",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true
+      },
+      "update": {
+        "claim": "I live in Porto.",
+        "kind": "fact",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true,
+        "supersedes": "mem_9969a5592f704ed9"
+      },
+      "new_chat_recall": {
+        "answer": "I live in Porto.",
+        "claims": [
+          "I live in Porto."
+        ]
+      },
+      "forget": {
+        "kind": "forget",
+        "answer": "Forgot 1 approved memory."
+      },
+      "post_forget_recall": {
+        "answer": "I don't have an approved memory for that yet.",
+        "memory_count": 0
+      },
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 0,
+        "forgotten_active": 0
+      }
+    },
+    {
+      "name": "pet_fact_paraphrase_update_and_forget",
+      "visitor_namespace": "visitor-a5d7ca9648107d76",
+      "initial": {
+        "claim": "My dog is named Rex.",
+        "kind": "fact",
+        "sensitivity": "low",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true
+      },
+      "update": {
+        "claim": "I have a dog named Milo.",
+        "kind": "fact",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true,
+        "supersedes": "mem_f6ad3e0dbc454f21"
+      },
+      "new_chat_recall": {
+        "answer": "I have a dog named Milo.",
+        "claims": [
+          "I have a dog named Milo."
+        ]
+      },
+      "forget": {
+        "kind": "forget",
+        "answer": "Forgot 1 approved memory."
+      },
+      "post_forget_recall": {
+        "answer": "I don't have an approved memory for that yet.",
+        "memory_count": 0
+      },
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 0,
+        "forgotten_active": 0
+      }
+    },
+    {
+      "name": "residence_move_paraphrase_update_and_forget",
+      "visitor_namespace": "visitor-8ca9be38ac51ff58",
+      "initial": {
+        "claim": "I live in Lisbon.",
+        "kind": "fact",
+        "sensitivity": "low",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true
+      },
+      "update": {
+        "claim": "I moved to Porto.",
+        "kind": "fact",
+        "scan_status": "processed",
+        "scan_level": "safe",
+        "policy_state": "approved",
+        "auto_approved": true,
+        "supersedes": "mem_22bd282331484aad"
+      },
+      "new_chat_recall": {
+        "answer": "I moved to Porto.",
+        "claims": [
+          "I moved to Porto."
+        ]
+      },
+      "forget": {
+        "kind": "forget",
+        "answer": "Forgot 1 approved memory."
+      },
+      "post_forget_recall": {
+        "answer": "I don't have an approved memory for that yet.",
+        "memory_count": 0
+      },
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 0,
+        "forgotten_active": 0
+      }
+    },
+    {
+      "name": "additive_fact_does_not_supersede",
+      "visitor_namespace": "visitor-b311bfd7176eedca",
+      "first_auto_approved": true,
+      "second_auto_approved": true,
+      "active_count": 2,
+      "claims": [
+        "My dog is named Rex.",
+        "My dog is very energetic."
+      ],
+      "second_supersedes": null,
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 0,
+        "forgotten_active": 2
+      }
+    },
+    {
+      "name": "third_person_fact_requires_review",
+      "visitor_namespace": "visitor-9c7d259d0e5c6b3a",
+      "claim": "Dana lives in Cairo.",
+      "kind": "fact",
+      "sensitivity": "low",
+      "policy_state": "pending",
+      "auto_approved": false,
+      "blockers": [
+        "claim is not first-person"
+      ],
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 1,
+        "forgotten_active": 0
+      }
+    },
+    {
+      "name": "sensitive_allergy_requires_review",
+      "visitor_namespace": "visitor-7d035c0621cd5948",
+      "claim": "I am allergic to peanuts.",
+      "kind": "fact",
+      "sensitivity": "high",
+      "policy_state": "pending",
+      "auto_approved": false,
+      "blockers": [
+        "sensitivity is high, not low",
+        "contains sensitive or irreversible terms"
+      ],
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 1,
+        "forgotten_active": 0
+      }
+    },
+    {
+      "name": "ambiguous_forget_leaves_memory_unchanged",
+      "visitor_namespace": "visitor-94171e82b990b23c",
+      "before_count": 2,
+      "forget_kind": "forget",
+      "answer": "Nothing was forgotten \u2014 no unique memory match.",
+      "after_count": 2,
+      "passed": true,
+      "cleanup": {
+        "rejected_pending": 0,
+        "forgotten_active": 2
+      }
+    }
+  ],
+  "passed": 9,
+  "failed": 0,
+  "all_passed": true
+}

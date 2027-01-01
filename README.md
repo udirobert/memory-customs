@@ -58,12 +58,21 @@ SQLite canonical ledger on persistent Sprite disk   ← source of truth
 
 Core guarantees:
 
-- Quarantined input never reaches extraction.
+- Quarantined input never reaches extraction — and never persists either:
+  payloads are scrubbed at scan time, leaving only the content hash and, for
+  wall-eligible attack sources, a moderated excerpt. Passing inputs are
+  rewritten to the scan-normalized text extraction actually used, so
+  revalidation and extraction read one canonical representation.
 - If the Elcaro scan boundary is unreachable, intake and corrections fail
   closed; `/health` and the control room show the scanner status honestly.
+  Unsigned or invalidly-signed verdicts fail closed the same way.
 - Instructions never become standing memory; owners can approve claims, not commands.
 - Every candidate quotes an exact evidence span from scanned content.
 - Secrets never persist; contradictions create review work, never silent overwrite.
+- Updates survive paraphrasing: unambiguous naming/residence frames ("I have
+  a dog called Milo", "I moved to Cairo") resolve to the same stable slot as
+  the original phrasing, and recall canonicalizes a small auditable synonym
+  cluster so "where do I live?" still answers a fact stored as a move.
 - Recall always shows provenance and receipts.
 - Anonymous users are confined to their own visitor namespace or `demo`.
 - Agents use scoped, revocable keys; every agent action writes a ledger receipt.

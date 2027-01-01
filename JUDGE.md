@@ -106,10 +106,12 @@ The additive Future AGI lanes are live and publicly evidenced:
   10/10 steps passing, with `@future-agi/agent-learning-kit@0.4.1`
   `LocalEvaluator` checks passing offline. The artifact explicitly says
   `hosted_futureagi_api_used: false`; no hosted access is claimed.
-- `deploy/sprites/live-probe-matrix-v2-2026-12-31.json` — hidden-judge style
-  matrix, 7/7 passing: pet/name, favorite, residence, additive facts,
-  third-person review-only, sensitive allergy review-only, and ambiguous
-  forget safety.
+- `deploy/sprites/live-probe-matrix-v3-2027-01-01.json` — hidden-judge style
+  matrix, 9/9 passing live: pet/name, favorite, and residence updates;
+  paraphrased corrections in different words than the original ("I have a
+  dog called Milo" after "my dog is named Rex"; "I moved to Porto" after
+  "I live in Lisbon"); additive facts, third-person review-only, sensitive
+  allergy review-only, and ambiguous forget safety.
 - `deploy/sprites/live-omega-verification-2026-12-31.json` — open-source
   `@future-agi/omega-memory@1.9.3` mirror verification, 11/11 steps passing:
   approved-memory mirror write, supersession inactive filtering, canonical

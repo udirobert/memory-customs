@@ -283,15 +283,20 @@ In this lane the offline drill reports `core_governed_flow_passed: true`,
 
 `scripts/judge_probe_matrix.py` broadens rehearsal beyond the seat-preference
 happy path while still using fresh synthetic visitor namespaces. Offline with
-the visitor policy enabled, the matrix currently covers seven cases:
+the visitor policy enabled, the matrix currently covers nine cases:
 
 1. pet-name fact update, new-chat recall, and curly-apostrophe targeted forget;
 2. favorite-color preference update and forget;
 3. residence fact update and forget;
-4. additive dog facts remain additive rather than superseding the dog's name;
-5. a third-person fact (`Dana lives in Cairo`) remains review-only;
-6. sensitive allergy wording remains review-only;
-7. an ambiguous forget request leaves memory unchanged.
+4. paraphrased pet-name correction (`my dog is named Rex` corrected with
+   `I have a dog called Milo`) still supersedes and recalls correctly;
+5. paraphrased residence correction (`I live in Lisbon` corrected with
+   `I moved to Porto`) still supersedes, and `where do I live?` recall
+   survives the move-frame through recall synonym canonicalization;
+6. additive dog facts remain additive rather than superseding the dog's name;
+7. a third-person fact (`Dana lives in Cairo`) remains review-only;
+8. sensitive allergy wording remains review-only;
+9. an ambiguous forget request leaves memory unchanged.
 
 Run it with:
 
@@ -302,10 +307,11 @@ uv run python scripts/judge_probe_matrix.py \
 uv run pytest -q tests/test_judge_probe_matrix.py
 ```
 
-The offline matrix currently passes 7/7. The public Sprite artifact at
-`deploy/sprites/live-probe-matrix-v2-2026-12-31.json` also passes 7/7 with the
+The offline matrix currently passes 9/9. The public Sprite artifact at
+`deploy/sprites/live-probe-matrix-v3-2027-01-01.json` also passes 9/9 with the
 live scanner, Minico extraction lane, v2 visitor policy, canonical recall, and
-targeted forgetting. It is a readiness probe, not a promise that every natural
+targeted forgetting (superseding `…-v2-2026-12-31.json`, 7/7 before the
+paraphrase cases existed). It is a readiness probe, not a promise that every natural
 phrasing will pass extraction or the hosted scanner; scanner false positives
 still fail closed honestly.
 

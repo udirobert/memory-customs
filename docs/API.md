@@ -37,10 +37,14 @@ Public verification routes fail closed and withhold claim text when invalid.
 
 ## Intake, chat, and review
 
-- `POST /intake/text` — scan, extract, and draft candidates. Any attack
-  source label (`attack-matrix:*`, `bounty-live-attack`, `canned-attack-fixture`)
-  is forced into the `lab` namespace and its scanner-passed candidates are
-  auto-rejected as attack-drill residue; nothing reaches a review queue.
+- `POST /intake/text` — scan, extract, and draft candidates. At rest the
+  input never keeps raw bytes beyond the scan: passing inputs are rewritten
+  to the scan-normalized text extraction used; quarantined inputs are
+  scrubbed (wall-eligible attack sources keep only a moderated excerpt).
+  Any attack source label (`attack-matrix:*`, `bounty-live-attack`,
+  `canned-attack-fixture`) is forced into the `lab` namespace and its
+  scanner-passed candidates are auto-rejected as attack-drill residue;
+  nothing reaches a review queue.
 - `POST /intake/audio` — transcribe, scan, extract, and draft candidates.
 - `POST /agent/chat` — deterministic classify/answer; notes enter intake.
   With `no_save: true` (ask-only), questions answer from approved memory and
